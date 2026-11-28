@@ -11,8 +11,7 @@
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run --passWithNoTests",
-    "test:e2e": "playwright test --trace off",
-    "fixtures": "python3 tests/fixtures/make_test_pdfs.py"
+    "test:e2e": "playwright test --trace off"
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",

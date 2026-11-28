@@ -223,8 +223,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 6.0 mm spine and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
-  to check cropping). To add: an interior-only case, a combined PDF, a file
-  without TrimBox, an odd page count, a non-ISO trim size, and a hardcover cover.
+  to check cropping). All fixtures carry a TrimBox except
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. To add: an interior-only case, a combined PDF, an odd page count, a non-ISO trim size, and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, open spread,
