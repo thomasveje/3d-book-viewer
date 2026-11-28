@@ -43,6 +43,18 @@ test('recalculates when bleed and paper are edited', async ({ page }) => {
   await expect(page.locator('#block')).toHaveText('4.8 mm (80 µm per sheet)');
 });
 
+test('ignores empty paper and impossible bleed while typing', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-caliper').fill('');
+  await page.locator('#in-grammage').fill('');
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await page.locator('#in-bleed').fill('200');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await page.locator('#in-bleed').fill('0');
+  await expect(page.locator('#trim')).toHaveText('154 × 216 mm');
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+});
+
 test('says so when the file is not a PDF', async ({ page }) => {
   await page.goto('/');
   await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
