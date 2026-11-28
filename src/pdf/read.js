@@ -1,0 +1,20 @@
+import { readTrimBoxes } from './boxes.js';
+
+// Read what M1 needs from an interior PDF. `pdfjs` is the pdf.js module (browser or Node build).
+// Page count and page size come from pdf.js; the TrimBox from our own reader, which may fail.
+export async function readInterior(pdfjs, bytes) {
+  const task = pdfjs.getDocument({ data: bytes.slice() }); // pdf.js takes ownership of its copy
+  try {
+    const doc = await task.promise;
+    const page = await doc.getPage(1);
+    let trimBox = null;
+    try {
+      trimBox = (await readTrimBoxes(bytes))[0];
+    } catch (e) {
+      console.warn('TrimBox not readable, using the default bleed:', e.message);
+    }
+    return { pages: doc.numPages, view: page.view, trimBox };
+  } finally {
+    task.destroy();
+  }
+}

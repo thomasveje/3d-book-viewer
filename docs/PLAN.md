@@ -124,10 +124,18 @@ not replace the printer.
 - **PDF engine:** pdf.js (`pdfjs-dist`, Apache-2.0), bundled into the viewer so
   nothing is fetched at runtime.
 - **Trim size** = interior page size − 2 × interior bleed.
-- **Bleed detection:** read `/TrimBox` (and `/BleedBox`) from the PDF. PDF/X
+- **Bleed detection:** read `/TrimBox` from the PDF. PDF/X
   files are required to have a TrimBox, so most printer-ready exports have it.
-  Bleed = (rendered page size − TrimBox size) / 2. Fall back to the 3 mm default,
-  and always allow manual override. Crop marks/slug count as extra "bleed".
+  Bleed per edge = distance from the page box (pdf.js `view`) to the TrimBox.
+  Fall back to the 3 mm default, and always allow manual override. Crop
+  marks/slug count as extra "bleed".
+- **Reading the TrimBox (decision 2026-11-28):** pdf.js does not expose page
+  boxes other than the crop box, so a small reader of our own
+  (`src/pdf/boxes.js`) finds each page's TrimBox: xref tables and streams,
+  compressed object streams (Flate via the built-in `DecompressionStream`) and
+  incremental updates. No pdf-lib: it is unmaintained, and extracting its box
+  code would mean vendoring most of its parser. If our reader fails (e.g. an
+  encrypted PDF), the 3 mm default is used and shown as a default.
 - **Classifying files** (wizard step 1): compare page sizes. A page roughly
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
