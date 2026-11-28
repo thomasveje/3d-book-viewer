@@ -8,12 +8,12 @@ jobs:
     runs-on: ubuntu-latest
     # Browsers and their system libraries come preinstalled; keep the tag equal to @playwright/test in package.json.
     container: mcr.microsoft.com/playwright:v1.63.0-noble
-    env:
-      HOME: /root  # Firefox refuses to start as root in a container without this
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npm run test:e2e
+      # Firefox won't run as root with HOME owned by pwuser. Set it inside the command, not as job/step env,
+      # so the runner's own docker CLI keeps its HOME and doesn't warn.
+      - run: HOME=/root npm run test:e2e
