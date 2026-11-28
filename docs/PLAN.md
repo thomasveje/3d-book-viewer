@@ -130,7 +130,10 @@ Two candidates:
 | Effort | more maths (matrices, meshes, picking) | less: cameras, controls, raycasting, shadows built in |
 | Quality ceiling | fine for this | real shadows, materials, easier to polish |
 
-Both work offline once vendored. **Open question:** which one?
+Both work offline once vendored.
+
+**Decision (2026-11-28): three.js**, vendored into the repo (MIT) and inlined
+into the single-file build like pdf.js.
 
 ## 6. Interaction & UI
 
@@ -186,7 +189,7 @@ Both work offline once vendored. **Open question:** which one?
 3. Which tool you typeset in (InDesign, Affinity, Scribus, LaTeX, …)? Affects
    bleed/TrimBox detection.
 4. Which OS and browser you'll use it on.
-5. Plain WebGL vs three.js (section 5).
+5. ~~Plain WebGL vs three.js~~ → three.js (section 5).
 6. Single offline HTML file, or is a small local app (e.g. `npx`/Python server) OK?
 7. The "more input on what I need to build": features, priorities, things
    you've seen elsewhere that you want (e.g. standing book view, export of
