@@ -3,6 +3,7 @@ from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor, white, black
 import pikepdf
+import re
 
 TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
 PAGES = 120
@@ -139,6 +140,34 @@ def add_trimbox_incrementally(src, dst):
     open(dst, "wb").write(data + update)
 
 
+def swap_trimbox_corners(src, dst):
+    """Write each TrimBox as [x1 y1 x0 y0]: the spec allows a rectangle's corners in either order."""
+    with pikepdf.open(src) as pdf:
+        for page in pdf.pages:
+            t = page.obj.TrimBox
+            page.obj.TrimBox = pikepdf.Array([t[2], t[3], t[0], t[1]])
+        pdf.save(dst)
+
+
+def overlong_lengths(src, dst):
+    """Make each object and xref stream's /Length one byte too long, counting the EOL before `endstream`,
+    as some producers do. The digit count stays the same, so no byte offset moves."""
+    def bump(m):
+        n = str(int(m[2]) + 1).encode()
+        assert len(n) == len(m[2]), "a length crosses a power of ten; pick another source file"
+        return m[1] + n
+    data, count = re.subn(rb"(/Type /(?:ObjStm|XRef) /Length )(\d+)", bump, open(src, "rb").read())
+    assert count >= 2, "no object or xref stream found"
+    open(dst, "wb").write(data)
+
+
+def rotate_page(src, dst, index):
+    """Give one page /Rotate 90, as some tools do for a landscape page: rotated pages must be rejected."""
+    with pikepdf.open(src) as pdf:
+        pdf.pages[index].obj.Rotate = 90
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -153,7 +182,13 @@ if __name__ == "__main__":
     with pikepdf.open(f"{out}/interior.pdf") as pdf:
         pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)
     add_trimbox_incrementally(f"{out}/interior_no_trimbox.pdf", f"{out}/interior_incremental.pdf")
-    # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
-    cover(f"{out}/cover.pdf", 6.0, inside=True)
+    swap_trimbox_corners(f"{out}/interior.pdf", f"{out}/interior_trimbox_swapped.pdf")
+    overlong_lengths(f"{out}/interior_objstreams.pdf", f"{out}/interior_overlong_length.pdf")
+    rotate_page(f"{out}/interior.pdf", f"{out}/interior_rotated.pdf", 59)  # mid-book, so checking page 1 is not enough
+    # Owner password only: pdf.js opens it, our TrimBox reader refuses it, so it exercises the 3 mm fallback.
+    with pikepdf.open(f"{out}/interior.pdf") as pdf:
+        pdf.save(f"{out}/interior_encrypted.pdf", encryption=pikepdf.Encryption(owner="o", user=""))
+    # 120 pages = 60 sheets; default paper 117 um -> 7.02 mm, plus 2 x 0.3 mm cover card = 7.6 mm
+    cover(f"{out}/cover.pdf", 7.6, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
     print("ok")

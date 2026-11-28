@@ -124,10 +124,21 @@ not replace the printer.
 - **PDF engine:** pdf.js (`pdfjs-dist`, Apache-2.0), bundled into the viewer so
   nothing is fetched at runtime.
 - **Trim size** = interior page size − 2 × interior bleed.
-- **Bleed detection:** read `/TrimBox` (and `/BleedBox`) from the PDF. PDF/X
+- **Bleed detection:** read `/TrimBox` from the PDF. PDF/X
   files are required to have a TrimBox, so most printer-ready exports have it.
-  Bleed = (rendered page size − TrimBox size) / 2. Fall back to the 3 mm default,
-  and always allow manual override. Crop marks/slug count as extra "bleed".
+  Bleed per edge = distance from the page box (pdf.js `view`) to the TrimBox.
+  Fall back to the 3 mm default, and always allow manual override. Crop
+  marks/slug count as extra "bleed".
+- **Reading the TrimBox (decision 2026-11-28):** pdf.js does not expose page
+  boxes other than the crop box, so a small reader of our own
+  (`src/pdf/boxes.js`) finds each page's TrimBox: xref tables and streams,
+  compressed object streams (Flate via the built-in `DecompressionStream`) and
+  incremental updates. No pdf-lib: it is unmaintained, and extracting its box
+  code would mean vendoring most of its parser. If our reader fails (e.g. an
+  encrypted PDF), the 3 mm default is used and shown as a default.
+- **Rotated pages (decision 2026-11-28):** a page with `/Rotate` ≠ 0 is
+  rejected with a message, not supported. Print PDFs almost never use it, and
+  supporting it would mean mapping every size and bleed edge through the rotation.
 - **Classifying files** (wizard step 1): compare page sizes. A page roughly
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
@@ -227,10 +238,10 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 ## 9. Testing
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
-  (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 6.0 mm spine and
+  (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update. CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, open spread,
