@@ -185,6 +185,9 @@ if __name__ == "__main__":
     swap_trimbox_corners(f"{out}/interior.pdf", f"{out}/interior_trimbox_swapped.pdf")
     overlong_lengths(f"{out}/interior_objstreams.pdf", f"{out}/interior_overlong_length.pdf")
     rotate_page(f"{out}/interior.pdf", f"{out}/interior_rotated.pdf", 59)  # mid-book, so checking page 1 is not enough
+    # Owner password only: pdf.js opens it, our TrimBox reader refuses it, so it exercises the 3 mm fallback.
+    with pikepdf.open(f"{out}/interior.pdf") as pdf:
+        pdf.save(f"{out}/interior_encrypted.pdf", encryption=pikepdf.Encryption(owner="o", user=""))
     # 120 pages = 60 sheets; default paper 117 um -> 7.02 mm, plus 2 x 0.3 mm cover card = 7.6 mm
     cover(f"{out}/cover.pdf", 7.6, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
