@@ -1,0 +1,13 @@
+# generated test PDFs and screenshots
+tests/fixtures/out/
+tests/screenshots/
+# build output
+dist/
+node_modules/
+__pycache__/
+.DS_Store
+
+# local Claude Code settings
+.claude/settings.local.json
+test-results/
+playwright-report/
