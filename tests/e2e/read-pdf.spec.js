@@ -93,3 +93,11 @@ test('rejects a PDF with a rotated page and says which', async ({ page }) => {
   await expect(page.locator('#status')).toContainText('Page 60 is rotated');
   await expect(page.locator('#result')).toBeHidden();
 });
+
+test('reloads when the same PDF is picked again', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-bleed').fill('0');
+  await expect(page.locator('#bleed')).toHaveText('0 mm (entered)');
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await expect(page.locator('#bleed')).toHaveText('3 mm (from the TrimBox)');
+});
