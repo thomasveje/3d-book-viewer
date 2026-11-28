@@ -24,7 +24,7 @@ wrapped around the right spine, and pages you can turn in 3D. It reads the
 
 ## Development
 
-Needs Node 20+ (and Python with `reportlab` for the test PDFs).
+Needs Node 22+ (and Python with `reportlab` for the test PDFs).
 
 ```
 npm ci
