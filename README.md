@@ -5,6 +5,8 @@ as the physical object it will become: right size, right thickness, cover
 wrapped around the right spine, and pages you can turn in 3D. It reads the
 **same PDFs you send to the printer** and nothing is uploaded anywhere.
 
+**Live page:** https://thomasveje.github.io/3d-book-viewer/
+
 > **Status: planning.** No viewer code yet. See [`docs/PLAN.md`](docs/PLAN.md)
 > for the draft design and open questions.
 
