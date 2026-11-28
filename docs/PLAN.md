@@ -230,14 +230,27 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   stands in for Safari) of fixed states: closed front, spine, back, open spread,
   mid-turn, wrong-spine mismatch, interior-only (coverless block).
 
-## 10. Milestones (proposal)
+## 10. Milestones
 
-1. Skeleton, fixtures, PDF classification and detection, spine/region maths with tests. *(no 3D yet)*
-2. Closed book as a 3D box with orbit camera: supplied cover mapped (case A) or bare page block (case B).
-3. Open book, page blocks, page textures from the interior PDF.
-4. Page-turn animation with curl, picking, slider, presets.
-5. Wizard, check report + mismatch visualisation, hardcover, combined PDF (case C).
-6. Build and deploy to GitHub Pages, cross-browser screenshot tests, README with screenshots.
+Agreed 2026-11-28. Milestones are sequential; each one is tracked as a GitHub
+milestone that groups its issues and PRs. **Every milestone ends live on the
+hosted page** and passing in Chromium, Firefox and WebKit, so each step is a
+usable viewer, not a half-built part.
+
+The page block comes before covers: every case needs the block, and covers
+are added on top of it.
+
+| # | Milestone | Scope | Done when |
+|---|---|---|---|
+| M1 | Read the PDF | Drop an interior PDF; show page count, trim size, bleed (TrimBox or 3 mm fallback), sheets and expected block thickness from default paper. Paper and bleed editable. No 3D yet. | Every fixture is detected correctly (unit tests) and it works live in all three browsers. |
+| M2 | Closed book, interior only (case B) | The bare block in 3D at true size and thickness: page 1 is the front, the last page the back, striped edges. Orbit camera, Front / Spine / Back presets. | Screenshot tests of front, spine and back pass; an A5, 120-page fixture measures 148 × 210 × 7.0 mm in the model. |
+| M3 | Open and page through | Spreads across the gutter, page turn with curl, click / arrow keys, spread slider, "pp. 42–43" label. Pages rendered on demand with a texture cache. | Screenshots of an open spread and a mid-turn pass; the full-bleed spread lines up across the gutter; a 1000-page PDF stays smooth. |
+| M4 | Paperback with cover (case A) | Cover PDF wrapped around the physical block, inside cover included. Spine check report; switch between paper-based and cover-based spine. | Correct-spine fixture reports OK; wrong-spine fixture reports an error and the artwork visibly creeps in 3D. |
+| M5 | Wizard | File classification incl. combined PDF (case C), the five wizard steps (section 2), settings remembered in the browser. | Every fixture case (A, B, C, odd page count, mixed sizes) is classified and flagged correctly. |
+| M6 | Hardcover | Boards, overhang, hinge, wrap, board edges, hardcover spine check. | A hardcover fixture wraps correctly and its spine check passes. |
+
+M1–M6 together are v1. **After v1:** a realistic gutter (curved spine, hidden
+inner margin; see section 5).
 
 ## 11. Open questions
 
