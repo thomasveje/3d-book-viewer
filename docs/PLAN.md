@@ -29,6 +29,12 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 | B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back, and the spine is the bare block. Thickness = block only. |
 | C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
 
+Both ways of supplying the cover are supported: as **its own file** (case A)
+or as **the first page(s) of one full print PDF** (case C). A separate cover
+file can be loaded together with the interior or later, and can be added,
+replaced or removed at any time without reloading the interior; without a
+cover the book is shown as in case B.
+
 ### Hard requirements
 - **Generic.** No assumptions about a specific book. Every value is detected
   from the PDF where possible, otherwise taken from a default, and always editable.
@@ -65,8 +71,8 @@ values (spine calculator, cover template) enters those instead.
 Shown when PDFs are loaded; every step shows what was detected and lets the
 user change it. It can be skipped ("use detected + defaults") and reopened.
 
-1. **Files:** drop one or two PDFs. The viewer classifies them (interior /
-   cover / combined, case A–C) and shows its guess.
+1. **Files:** drop one or two PDFs, at once or one at a time. The viewer
+   classifies them (interior / cover / combined, case A–C) and shows its guess.
 2. **Detected geometry:** page count, trim size, bleed (from TrimBox when
    present), cover spread size. Odd page counts and pages of different sizes are
    flagged.
@@ -230,14 +236,28 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   stands in for Safari) of fixed states: closed front, spine, back, open spread,
   mid-turn, wrong-spine mismatch, interior-only (coverless block).
 
-## 10. Milestones (proposal)
+## 10. Milestones
 
-1. Skeleton, fixtures, PDF classification and detection, spine/region maths with tests. *(no 3D yet)*
-2. Closed book as a 3D box with orbit camera: supplied cover mapped (case A) or bare page block (case B).
-3. Open book, page blocks, page textures from the interior PDF.
-4. Page-turn animation with curl, picking, slider, presets.
-5. Wizard, check report + mismatch visualisation, hardcover, combined PDF (case C).
-6. Build and deploy to GitHub Pages, cross-browser screenshot tests, README with screenshots.
+Agreed 2026-11-28. Milestones are sequential, and this table is the only
+record of them (no GitHub milestones); PRs name the milestone they belong to,
+e.g. "M1: …". **Every milestone ends live on the
+hosted page** and passing in Chromium, Firefox and WebKit, so each step is a
+usable viewer, not a half-built part.
+
+The page block comes before covers: every case needs the block, and covers
+are added on top of it.
+
+| # | Milestone | Scope | Done when |
+|---|---|---|---|
+| M1 | Read the PDF | Drop an interior PDF; show page count, trim size, bleed (TrimBox or 3 mm fallback), sheets and expected block thickness from default paper. Paper and bleed editable. No 3D yet. | Every fixture is detected correctly (unit tests) and it works live in all three browsers. |
+| M2 | Closed book, interior only (case B) | The bare block in 3D at true size and thickness: page 1 is the front, the last page the back, striped edges. Orbit camera, Front / Spine / Back presets. | Screenshot tests of front, spine and back pass; an A5, 120-page fixture measures 148 × 210 × 7.0 mm in the model. |
+| M3 | Open and page through | Spreads across the gutter, page turn with curl, click / arrow keys, spread slider, "pp. 42–43" label. Pages rendered on demand with a texture cache. | Screenshots of an open spread and a mid-turn pass; the full-bleed spread lines up across the gutter; a 1000-page PDF stays smooth. |
+| M4 | Paperback with cover (case A) | Cover PDF wrapped around the physical block, inside cover included. Cover loaded separately from the interior: added, replaced or removed at any time without reloading the interior. Spine check report; switch between paper-based and cover-based spine. | Correct-spine fixture reports OK; wrong-spine fixture reports an error and the artwork visibly creeps in 3D; adding, swapping and removing a cover on a loaded interior works (e2e test). |
+| M5 | Wizard | File classification incl. combined PDF (case C), the five wizard steps (section 2), settings remembered in the browser. | Every fixture case (A, B, C, odd page count, mixed sizes) is classified and flagged correctly. |
+| M6 | Hardcover | Boards, overhang, hinge, wrap, board edges, hardcover spine check. | A hardcover fixture wraps correctly and its spine check passes. |
+
+M1–M6 together are v1. **After v1:** a realistic gutter (curved spine, hidden
+inner margin; see section 5).
 
 ## 11. Open questions
 
