@@ -29,10 +29,11 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 | B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back, and the spine is the bare block. Thickness = block only. |
 | C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
 
-In case A the cover and interior are **separate files that can be loaded
-separately**: together, or the interior first and the cover added later. The
-cover can be added, replaced or removed at any time without reloading the
-interior; without a cover the book is shown as in case B.
+Both ways of supplying the cover are supported: as **its own file** (case A)
+or as **the first page(s) of one full print PDF** (case C). A separate cover
+file can be loaded together with the interior or later, and can be added,
+replaced or removed at any time without reloading the interior; without a
+cover the book is shown as in case B.
 
 ### Hard requirements
 - **Generic.** No assumptions about a specific book. Every value is detected
@@ -237,8 +238,9 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 ## 10. Milestones
 
-Agreed 2026-11-28. Milestones are sequential; each one is tracked as a GitHub
-milestone that groups its issues and PRs. **Every milestone ends live on the
+Agreed 2026-11-28. Milestones are sequential, and this table is the only
+record of them (no GitHub milestones); PRs name the milestone they belong to,
+e.g. "M1: …". **Every milestone ends live on the
 hosted page** and passing in Chromium, Firefox and WebKit, so each step is a
 usable viewer, not a half-built part.
 
