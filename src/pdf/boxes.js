@@ -111,9 +111,21 @@ class Parser {
   }
 }
 
-async function inflate(data) {
+async function decompress(data) {
   const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate'));
   return new Uint8Array(await new Response(stream).arrayBuffer());
+}
+
+async function inflate(data) {
+  for (let end = data.length; ; end--) {
+    try {
+      return await decompress(data.subarray(0, end));
+    } catch (e) {
+      // Some producers count the EOL before `endstream` in /Length, and the decoder rejects
+      // trailing bytes: drop up to two trailing whitespace bytes and retry.
+      if (end <= data.length - 2 || !WS.has(data[end - 1])) throw e;
+    }
+  }
 }
 
 // PNG predictors (10–15): every row starts with a filter-type byte.

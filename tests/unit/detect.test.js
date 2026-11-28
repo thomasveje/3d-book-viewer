@@ -14,6 +14,8 @@ const cases = [
   ['interior_objstreams', 120, 148, 210, 3, true],
   ['interior_no_trimbox', 120, 148, 210, 3, false],
   ['interior_incremental', 120, 148, 210, 3, true], // TrimBox added by an incremental update
+  ['interior_trimbox_swapped', 120, 148, 210, 3, true], // corners written as [x1 y1 x0 y0]
+  ['interior_overlong_length', 120, 148, 210, 3, true], // stream /Length counts the EOL before endstream
   ['interior_odd', 121, 148, 210, 3, true],
   ['interior_170x240_5mm', 120, 170, 240, 5, true],
   ['interior_no_bleed', 120, 148, 210, 0, true],

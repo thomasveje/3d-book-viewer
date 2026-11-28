@@ -12,7 +12,10 @@ export const DEFAULTS = Object.freeze({
 // Without a TrimBox, every edge gets the default.
 export function detectBleed(view, trimBox, fallback = DEFAULTS.bleed) {
   if (!trimBox) return { left: fallback, bottom: fallback, right: fallback, top: fallback, detected: false };
-  const [x0, y0, x1, y1] = view, [t0, u0, t1, u1] = trimBox;
+  const [x0, y0, x1, y1] = view; // pdf.js has already put `view` in [x0 y0 x1 y1] order
+  // The spec allows a rectangle's corners in either order, so sort the TrimBox's.
+  const [t0, t1] = [trimBox[0], trimBox[2]].sort((a, b) => a - b);
+  const [u0, u1] = [trimBox[1], trimBox[3]].sort((a, b) => a - b);
   const mm = (v) => Math.max(0, Math.round(v * PT * 100) / 100);
   return { left: mm(t0 - x0), bottom: mm(u0 - y0), right: mm(x1 - t1), top: mm(y1 - u1), detected: true };
 }
