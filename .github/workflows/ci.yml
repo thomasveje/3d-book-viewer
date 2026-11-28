@@ -15,5 +15,3 @@ jobs:
       - run: npm ci
       - run: npm test
       - run: npm run test:e2e
-        env:
-          HOME: /root  # Firefox won't start as root in the container without it; step-level so the runner's docker CLI keeps its own HOME
