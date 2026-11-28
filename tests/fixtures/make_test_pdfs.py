@@ -1,0 +1,129 @@
+"""Generate printer-style test PDFs: an interior with bleed and a one-page cover spread."""
+from reportlab.lib.units import mm
+from reportlab.pdfgen import canvas
+from reportlab.lib.colors import HexColor, white, black
+
+TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
+PAGES = 120
+
+
+def interior(path):
+    W, H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
+    c = canvas.Canvas(path, pagesize=(W, H))
+    for n in range(1, PAGES + 1):
+        recto = n % 2 == 1
+        x0, y0 = BLEED, BLEED  # trim origin
+        inner = 18 * mm
+        outer = 14 * mm
+        left = x0 + (inner if recto else outer)
+        right = x0 + TRIM_W - (outer if recto else inner)
+        if n == 1:
+            c.setFont("Times-Bold", 26)
+            c.drawCentredString(x0 + TRIM_W / 2, y0 + TRIM_H * 0.62, "The Test Book")
+            c.setFont("Times-Italic", 13)
+            c.drawCentredString(x0 + TRIM_W / 2, y0 + TRIM_H * 0.56, "a typesetting dummy")
+        elif n in (40, 41):
+            # full-bleed spread image across the gutter
+            c.setFillColor(HexColor("#2b5d7c"))
+            c.rect(0, 0, W, H, fill=1, stroke=0)
+            c.setFillColor(HexColor("#e8b04a"))
+            cx = W if n == 40 else 0
+            c.circle(cx, H * 0.55, 60 * mm, fill=1, stroke=0)
+            c.setFillColor(white)
+            c.setFont("Helvetica-Bold", 14)
+            c.drawCentredString(x0 + TRIM_W / 2, y0 + 12 * mm, f"full-bleed spread  –  page {n}")
+        else:
+            c.setFont("Times-Italic", 9)
+            head = "The Test Book" if not recto else f"Chapter {1 + n // 20}"
+            c.drawCentredString((left + right) / 2, y0 + TRIM_H - 12 * mm, head)
+            c.setFont("Times-Roman", 10.5)
+            y = y0 + TRIM_H - 22 * mm
+            words = ("Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod "
+                     "tempor incididunt ut labore et dolore magna aliqua").split()
+            i = n
+            while y > y0 + 22 * mm:
+                line, k = [], 0
+                while c.stringWidth(" ".join(line + [words[(i + k) % len(words)]]), "Times-Roman", 10.5) < right - left:
+                    line.append(words[(i + k) % len(words)])
+                    k += 1
+                c.drawString(left, y, " ".join(line))
+                i += k
+                y -= 13.5
+            c.setFont("Times-Roman", 10)
+            px = right if recto else left
+            (c.drawRightString if recto else c.drawString)(px, y0 + 10 * mm, str(n))
+            # thumb tab bleeding off the outer edge
+            c.setFillColor(HexColor("#c0392b"))
+            ty = y0 + TRIM_H - (30 + (n // 20) * 22) * mm
+            if recto:
+                c.rect(x0 + TRIM_W - 5 * mm, ty, 5 * mm + BLEED, 16 * mm, fill=1, stroke=0)
+            else:
+                c.rect(0, ty, BLEED + 5 * mm, 16 * mm, fill=1, stroke=0)
+            c.setFillColor(black)
+        c.showPage()
+    c.save()
+
+
+def cover(path, spine_mm, inside=False):
+    S = spine_mm * mm
+    W, H = 2 * BLEED + 2 * TRIM_W + S, TRIM_H + 2 * BLEED
+    c = canvas.Canvas(path, pagesize=(W, H))
+    back_x = BLEED
+    spine_x = BLEED + TRIM_W
+    front_x = spine_x + S
+    c.setFillColor(HexColor("#1f3a2e"))
+    c.rect(0, 0, W, H, fill=1, stroke=0)
+    # spine band in a different colour so misfits are obvious
+    c.setFillColor(HexColor("#d9a441"))
+    c.rect(spine_x, 0, S, H, fill=1, stroke=0)
+    c.setFillColor(HexColor("#1f3a2e"))
+    c.saveState()
+    c.translate(spine_x + S / 2, BLEED + TRIM_H - 15 * mm)
+    c.rotate(-90)
+    c.setFont("Helvetica-Bold", min(10, spine_mm * 1.6))
+    c.drawString(0, -min(10, spine_mm * 1.6) * 0.35, "THE TEST BOOK  ·  A. Author")
+    c.restoreState()
+    # front
+    c.setStrokeColor(HexColor("#d9a441"))
+    c.setLineWidth(1.2)
+    c.rect(front_x + 8 * mm, BLEED + 8 * mm, TRIM_W - 16 * mm, TRIM_H - 16 * mm, stroke=1, fill=0)
+    c.setFillColor(white)
+    c.setFont("Times-Bold", 30)
+    c.drawCentredString(front_x + TRIM_W / 2, BLEED + TRIM_H * 0.6, "The Test Book")
+    c.setFont("Times-Italic", 14)
+    c.drawCentredString(front_x + TRIM_W / 2, BLEED + TRIM_H * 0.52, "A. Author")
+    c.setFillColor(HexColor("#d9a441"))
+    c.circle(front_x + TRIM_W / 2, BLEED + TRIM_H * 0.3, 18 * mm, fill=1, stroke=0)
+    # back
+    c.setFillColor(white)
+    c.setFont("Times-Italic", 11)
+    for i, t in enumerate(["A book for testing a 3D preview.", "The spine is %.1f mm wide." % spine_mm,
+                           "Bleed is 3 mm on every edge."]):
+        c.drawString(back_x + 16 * mm, BLEED + TRIM_H - (30 + 7 * i) * mm, t)
+    c.setFillColor(white)
+    c.rect(back_x + TRIM_W - 50 * mm, BLEED + 14 * mm, 36 * mm, 20 * mm, fill=1, stroke=0)
+    c.setFillColor(black)
+    c.setFont("Helvetica", 7)
+    c.drawCentredString(back_x + TRIM_W - 32 * mm, BLEED + 22 * mm, "BARCODE")
+    c.showPage()
+    if inside:
+        c.setFillColor(HexColor("#f3ead8"))
+        c.rect(0, 0, W, H, fill=1, stroke=0)
+        c.setFillColor(HexColor("#555555"))
+        c.setFont("Times-Italic", 11)
+        c.drawCentredString(BLEED + TRIM_W / 2, H / 2, "inside front cover")
+        c.drawCentredString(front_x + TRIM_W / 2, H / 2, "inside back cover")
+        c.showPage()
+    c.save()
+
+
+if __name__ == "__main__":
+    import sys
+    out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
+    import os
+    os.makedirs(out, exist_ok=True)
+    interior(f"{out}/interior.pdf")
+    # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
+    cover(f"{out}/cover.pdf", 6.0, inside=True)
+    cover(f"{out}/cover_wrong_spine.pdf", 12.0)
+    print("ok")

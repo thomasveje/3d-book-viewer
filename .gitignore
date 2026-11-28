@@ -1,0 +1,8 @@
+# generated test PDFs and screenshots
+tests/fixtures/out/
+tests/screenshots/
+# build output
+dist/
+node_modules/
+__pycache__/
+.DS_Store
