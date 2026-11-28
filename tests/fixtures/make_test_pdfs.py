@@ -1,18 +1,20 @@
-"""Generate printer-style test PDFs: an interior with bleed and a one-page cover spread."""
+"""Generate printer-style test PDFs: interiors with and without bleed, and one-page cover spreads."""
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor, white, black
+import pikepdf
 
 TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
 PAGES = 120
 
 
-def interior(path, trimbox=True):
+def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, bleed=BLEED):
+    TRIM_W, TRIM_H, BLEED = trim_w, trim_h, bleed  # shadow the A5 defaults for this file
     W, H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
     if trimbox:
         c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
-    for n in range(1, PAGES + 1):
+    for n in range(1, pages + 1):
         recto = n % 2 == 1
         x0, y0 = BLEED, BLEED  # trim origin
         inner = 18 * mm
@@ -127,6 +129,12 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     interior(f"{out}/interior.pdf")
     interior(f"{out}/interior_no_trimbox.pdf", trimbox=False)  # exercises the 3 mm bleed fallback
+    interior(f"{out}/interior_odd.pdf", pages=121)  # odd page count: 61 sheets, last leaf blank on the back
+    interior(f"{out}/interior_170x240_5mm.pdf", trim_w=170 * mm, trim_h=240 * mm, bleed=5 * mm)  # non-ISO, non-3 mm
+    interior(f"{out}/interior_no_bleed.pdf", bleed=0)  # TrimBox equals the page
+    # Same interior re-saved the way many modern tools write PDFs: compressed object streams and an xref stream.
+    with pikepdf.open(f"{out}/interior.pdf") as pdf:
+        pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)
     # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
     cover(f"{out}/cover.pdf", 6.0, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
