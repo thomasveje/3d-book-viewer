@@ -1,20 +1,26 @@
 # 3d-book-viewer
 
-An offline viewer that shows a book you are typesetting as a real 3D object, with
-thickness, spine and page-turn animation. It reads the **same PDFs you send to
-the printer**: the cover as one wide spread and the interior with bleed.
+A browser-based viewer that shows any book, supplied as its print-ready PDF,
+as the physical object it will become: right size, right thickness, cover
+wrapped around the right spine, and pages you can turn in 3D. It reads the
+**same PDFs you send to the printer** and nothing is uploaded anywhere.
 
 > **Status: planning.** No viewer code yet. See [`docs/PLAN.md`](docs/PLAN.md)
 > for the draft design and open questions.
 
 ## Planned features
 
-- Runs entirely offline from a single HTML file. Your PDFs never leave your computer.
+- Works for any book: interior PDF plus cover PDF, interior only (a plain
+  cover is generated on the computed spine), or one combined PDF.
+- Paperback and hardcover.
+- European defaults (ISO 216 sizes, 3 mm bleed, paper in g/m²), all editable
+  through a setup wizard.
 - Rotate the book to check the front, spine, back and page edges.
 - Open the book and turn pages with a 3D page-curl animation.
 - Checks the cover's spine width against page count × paper thickness, and
   shows a misfit the way it would look in print.
-- Paperback and hardcover.
+- Runs in current Firefox, Chrome, Edge and Safari on any OS. Nothing to
+  install: open a web page or a single offline HTML file.
 
 ## Repository layout
 
