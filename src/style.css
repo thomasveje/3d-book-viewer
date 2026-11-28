@@ -1,0 +1,11 @@
+:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+body { max-width: 40rem; margin: 2rem auto; padding: 0 1rem; line-height: 1.4; }
+.drop { display: block; border: 2px dashed GrayText; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; }
+.drop.over { border-color: Highlight; }
+.drop input { display: block; margin: 0 auto 0.5rem; }
+dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+dt { font-weight: 600; }
+dd { margin: 0; }
+fieldset label { display: flex; justify-content: space-between; gap: 1rem; margin: 0.4rem 0; }
+fieldset input { width: 7rem; }
+.note { font-size: 0.85em; opacity: 0.8; }

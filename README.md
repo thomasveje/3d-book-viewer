@@ -7,8 +7,9 @@ wrapped around the right spine, and pages you can turn in 3D. It reads the
 
 **Live page:** https://thomasveje.github.io/3d-book-viewer/
 
-> **Status: planning.** No viewer code yet. See [`docs/PLAN.md`](docs/PLAN.md)
-> for the draft design and open questions.
+> **Status: M1.** Drop an interior PDF to see its page count, trim size, bleed
+> and block thickness; no 3D yet. See [`docs/PLAN.md`](docs/PLAN.md) for the
+> design and milestones.
 
 ## Planned features
 
