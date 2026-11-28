@@ -54,7 +54,7 @@ function show() {
 $('in-bleed').addEventListener('input', (e) => {
   const v = Number(e.target.value);
   if (!book || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, detected: book.bleed.detected, edited: true };
+  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
   const trim = trimSize(book.view, bleed);
   if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
   book.bleed = bleed;
@@ -74,7 +74,11 @@ $('in-caliper').addEventListener('input', (e) => {
   if (book) show();
 });
 
-$('file').addEventListener('change', (e) => e.target.files[0] && load(e.target.files[0]));
+$('file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
+  if (file) load(file);
+});
 const drop = $('drop');
 drop.addEventListener('dragover', () => drop.classList.add('over'));
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));

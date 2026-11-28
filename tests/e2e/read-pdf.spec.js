@@ -6,6 +6,7 @@ const open = async (page, name) => {
   await page.goto('/');
   await page.locator('#file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
   await expect(page.locator('#result')).toBeVisible();
+  await expect(page.locator('#file')).toHaveValue(''); // so picking the same file again reloads it
 };
 
 test('shows the measurements of an A5 interior with a TrimBox', async ({ page }) => {
