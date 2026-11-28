@@ -26,7 +26,8 @@ async function load(file) {
     $('result').hidden = false;
     show();
   } catch (e) {
-    $('status').textContent = `Could not read ${file.name} as a PDF: ${e.message}`;
+    $('result').hidden = true;
+    $('status').textContent = `Could not read ${file.name}: ${e.message}`;
   }
 }
 

@@ -48,3 +48,10 @@ test('says so when the file is not a PDF', async ({ page }) => {
   await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
 });
+
+test('rejects a PDF with a rotated page and says which', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_rotated.pdf');
+  await expect(page.locator('#status')).toContainText('Page 60 is rotated');
+  await expect(page.locator('#result')).toBeHidden();
+});
