@@ -10,8 +10,8 @@ wrapped around the right spine, and pages you can turn in 3D. It reads the
 
 ## Planned features
 
-- Works for any book: interior PDF plus cover PDF, interior only (a plain
-  cover is generated on the computed spine), or one combined PDF.
+- Works for any book: interior PDF plus cover PDF, interior only (shown as
+  the bound page block, as if the cover were removed), or one combined PDF.
 - Paperback and hardcover.
 - European defaults (ISO 216 sizes, 3 mm bleed, paper in g/m²), all editable
   through a setup wizard.

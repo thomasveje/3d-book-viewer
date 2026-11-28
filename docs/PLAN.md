@@ -26,7 +26,7 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 | Case | Files | What the viewer does |
 |---|---|---|
 | A. Interior + cover | Interior PDF (one page per book page, usually with bleed) and cover PDF (page 1: the outside spread back · spine · front with bleed or wrap; optional page 2: the inside spread) | Wraps the supplied cover around the block and checks the spine. |
-| B. Interior only | Interior PDF, no cover | Generates a plain neutral cover (colour configurable) on the spine computed from page count and paper. The book is still the right size and thickness. |
+| B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back, and the spine is the bare block. Thickness = block only. |
 | C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
 
 ### Hard requirements
@@ -110,8 +110,8 @@ not replace the printer.
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
    - *cover spine*, to see the design as intended.
-5. Case B (no cover): there is nothing to check. The generated cover uses the
-   expected spine.
+5. Case B (no cover): there is nothing to check. The block thickness is the
+   expected block from the paper calculation (no cover material).
 
 ## 4. Reading the PDFs
 
@@ -155,6 +155,9 @@ axis at x = 0, head of the pages toward +y.
 
 The book is a stack of **items**: `0 = front cover`, `1…N = paper leaves`,
 `N+1 = back cover`. State `k` = how many items have been turned to the left.
+In case B (no cover) items 0 and N+1 are simply absent: the outer faces of the
+block are page 1 and the last page, and the spine is the glued edge of the
+block (paper colour, fine stripe pattern like the other edges).
 
 - k = 0: closed, front cover up. k = N+2: closed, back cover up.
 - Unturned items stack on the right (back cover at the bottom), turned ones on the left
@@ -226,12 +229,12 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Unit tests for detection, the spine maths and the cover regions.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, open spread,
-  mid-turn, wrong-spine mismatch, interior-only.
+  mid-turn, wrong-spine mismatch, interior-only (coverless block).
 
 ## 10. Milestones (proposal)
 
 1. Skeleton, fixtures, PDF classification and detection, spine/region maths with tests. *(no 3D yet)*
-2. Closed book as a 3D box with orbit camera: supplied cover mapped (case A) or generated cover (case B).
+2. Closed book as a 3D box with orbit camera: supplied cover mapped (case A) or bare page block (case B).
 3. Open book, page blocks, page textures from the interior PDF.
 4. Page-turn animation with curl, picking, slider, presets.
 5. Wizard, check report + mismatch visualisation, hardcover, combined PDF (case C).
@@ -239,7 +242,5 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 ## 11. Open questions
 
-1. Generated cover for case B: plain neutral colour only, or also show the
-   book's title page on the front so it is recognisable?
-2. Is the hosted page (option 1 in section 8) acceptable, or must the
+1. Is the hosted page (option 1 in section 8) acceptable, or must the
    single offline file be the main way to use it?
