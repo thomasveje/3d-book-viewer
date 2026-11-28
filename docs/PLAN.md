@@ -32,8 +32,8 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 ### Hard requirements
 - **Generic.** No assumptions about a specific book. Every value is detected
   from the PDF where possible, otherwise taken from a default, and always editable.
-- **Offline / private.** PDFs never leave the user's computer. No uploads, no
-  server-side processing, no CDN at runtime.
+- **Private.** PDFs never leave the user's computer. No uploads, no
+  server-side processing, no third-party CDN at runtime.
 - **True 3D**, not a flat 2D flipbook with a fake 3D animation: the book has a
   width (spine), the page block shows its edges, the camera can orbit.
 - **Cross-browser, any OS.** Current Firefox, Chrome and Edge must work;
@@ -203,17 +203,16 @@ raycasting, shadows and materials out of the box.
 
 ## 8. Packaging and browser support
 
-**Least friction** for the user means: nothing to install. Two ways to open
-the same build:
+**Least friction** for the user means: nothing to install. **Decision
+(2026-11-28): a hosted static page** (GitHub Pages) is the main way to use it.
+Open a URL, drop in the PDFs. All processing happens in the browser; the PDFs
+are never uploaded. Everything the page needs (three.js, pdf.js and its worker)
+is served from the same site, no third-party CDN.
 
-1. **Hosted page** (e.g. GitHub Pages): open a URL. All processing is still in
-   the browser; the PDFs are never uploaded.
-2. **Single file** `dist/book3d.html`, everything inlined (pdf.js + worker as
-   Blob URLs, three.js), opened straight from disk for fully offline use.
-   Needs testing: module worker from a Blob URL on `file://`, with fallback to
-   pdf.js's main-thread "fake worker".
+A single offline file (`dist/book3d.html`, everything inlined) is a possible
+later extra, not a v1 requirement.
 
-Source lives in `src/` (HTML, CSS, JS modules); a small build step produces both.
+Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
 (should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2.
@@ -238,9 +237,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 3. Open book, page blocks, page textures from the interior PDF.
 4. Page-turn animation with curl, picking, slider, presets.
 5. Wizard, check report + mismatch visualisation, hardcover, combined PDF (case C).
-6. Build (hosted + single file), cross-browser screenshot tests, README with screenshots.
+6. Build and deploy to GitHub Pages, cross-browser screenshot tests, README with screenshots.
 
 ## 11. Open questions
 
-1. Is the hosted page (option 1 in section 8) acceptable, or must the
-   single offline file be the main way to use it?
+None at the moment.

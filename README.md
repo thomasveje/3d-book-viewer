@@ -20,7 +20,7 @@ wrapped around the right spine, and pages you can turn in 3D. It reads the
 - Checks the cover's spine width against page count × paper thickness, and
   shows a misfit the way it would look in print.
 - Runs in current Firefox, Chrome, Edge and Safari on any OS. Nothing to
-  install: open a web page or a single offline HTML file.
+  install: it's a web page, and your PDFs stay on your computer.
 
 ## Repository layout
 
