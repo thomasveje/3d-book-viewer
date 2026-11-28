@@ -41,6 +41,7 @@ python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (py
 
 ## Workflow
 - Work on a branch and open a PR to `main`; CI must be green.
+- One concern per PR: unrelated changes (e.g. a CI fix and a docs change) go in separate PRs.
 - Add or update tests with every behaviour change: unit tests for maths and
   detection, a Playwright screenshot for anything visual.
 - Reference screenshots are generated on Linux (in CI or a Linux container),
