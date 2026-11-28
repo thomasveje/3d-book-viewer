@@ -230,7 +230,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 6.0 mm spine and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, and one saved with compressed object streams and an xref stream. CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update. CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, open spread,

@@ -122,6 +122,23 @@ def cover(path, spine_mm, inside=False):
     c.save()
 
 
+def add_trimbox_incrementally(src, dst):
+    """Append an incremental update that gives page 1 a TrimBox, the way an editor saves changes.
+    The old page object stays in the file; a reader must use the newer one from the update."""
+    with pikepdf.open(src) as pdf:
+        page = pdf.pages[0].obj
+        num, mb = page.objgen[0], [float(v) for v in page.MediaBox]
+        body = page.unparse(resolved=True).decode("latin-1")
+        size, root = len(pdf.objects) + 1, pdf.Root.objgen[0]
+    data = open(src, "rb").read()
+    prev = int(data[data.rindex(b"startxref") + 9:].split()[0])
+    trim = f"/TrimBox [ {BLEED} {BLEED} {mb[2] - BLEED} {mb[3] - BLEED} ]"
+    obj = f"{num} 0 obj\n{body[:-2]}{trim} >>\nendobj\n".encode("latin-1")
+    xref_at = len(data) + 1
+    update = b"\n" + obj + f"xref\n{num} 1\n{len(data) + 1:010d} 00000 n \ntrailer\n<< /Size {size} /Root {root} 0 R /Prev {prev} >>\nstartxref\n{xref_at + len(obj)}\n%%EOF\n".encode()
+    open(dst, "wb").write(data + update)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -135,6 +152,7 @@ if __name__ == "__main__":
     # Same interior re-saved the way many modern tools write PDFs: compressed object streams and an xref stream.
     with pikepdf.open(f"{out}/interior.pdf") as pdf:
         pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    add_trimbox_incrementally(f"{out}/interior_no_trimbox.pdf", f"{out}/interior_incremental.pdf")
     # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
     cover(f"{out}/cover.pdf", 6.0, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
