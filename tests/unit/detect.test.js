@@ -19,7 +19,7 @@ const cases = [
   ['interior_odd', 121, 148, 210, 3, true],
   ['interior_170x240_5mm', 120, 170, 240, 5, true],
   ['interior_no_bleed', 120, 148, 210, 0, true],
-  ['cover', 2, 302, 210, 3, true], // 2 × 148 + 6.0 mm spine
+  ['cover', 2, 303.6, 210, 3, true], // 2 × 148 + 7.6 mm spine
   ['cover_wrong_spine', 1, 308, 210, 3, true],
 ];
 
@@ -31,6 +31,10 @@ describe('fixtures are detected correctly', () => {
     expect(bleed).toEqual({ left: b, bottom: b, right: b, top: b, detected });
     expect(trimSize(info.view, bleed)).toEqual({ width: w, height: h });
   });
+});
+
+it('rejects a PDF with a rotated page', async () => {
+  await expect(readInterior(pdfjs, fixture('interior_rotated'))).rejects.toThrow('Page 60 is rotated');
 });
 
 describe('TrimBox reader', () => {

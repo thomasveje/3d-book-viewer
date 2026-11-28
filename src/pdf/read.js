@@ -14,6 +14,10 @@ export async function readInterior(pdfjs, bytes) {
   const task = pdfjs.getDocument({ data: bytes });
   try {
     const doc = await task.promise;
+    // Rotated pages are not supported (PLAN.md section 4); pdf.js resolves inherited /Rotate.
+    for (let i = 1; i <= doc.numPages; i++) {
+      if ((await doc.getPage(i)).rotate) throw new Error(`Page ${i} is rotated (/Rotate); rotated pages are not supported.`);
+    }
     const page = await doc.getPage(1);
     return { pages: doc.numPages, view: page.view, trimBox };
   } finally {

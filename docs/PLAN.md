@@ -136,6 +136,9 @@ not replace the printer.
   incremental updates. No pdf-lib: it is unmaintained, and extracting its box
   code would mean vendoring most of its parser. If our reader fails (e.g. an
   encrypted PDF), the 3 mm default is used and shown as a default.
+- **Rotated pages (decision 2026-11-28):** a page with `/Rotate` ≠ 0 is
+  rejected with a message, not supported. Print PDFs almost never use it, and
+  supporting it would mean mapping every size and bleed edge through the rotation.
 - **Classifying files** (wizard step 1): compare page sizes. A page roughly
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
@@ -235,10 +238,10 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 ## 9. Testing
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
-  (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 6.0 mm spine and
+  (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update. CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, open spread,

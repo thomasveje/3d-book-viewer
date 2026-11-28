@@ -161,6 +161,13 @@ def overlong_lengths(src, dst):
     open(dst, "wb").write(data)
 
 
+def rotate_page(src, dst, index):
+    """Give one page /Rotate 90, as some tools do for a landscape page: rotated pages must be rejected."""
+    with pikepdf.open(src) as pdf:
+        pdf.pages[index].obj.Rotate = 90
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -177,7 +184,8 @@ if __name__ == "__main__":
     add_trimbox_incrementally(f"{out}/interior_no_trimbox.pdf", f"{out}/interior_incremental.pdf")
     swap_trimbox_corners(f"{out}/interior.pdf", f"{out}/interior_trimbox_swapped.pdf")
     overlong_lengths(f"{out}/interior_objstreams.pdf", f"{out}/interior_overlong_length.pdf")
-    # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
-    cover(f"{out}/cover.pdf", 6.0, inside=True)
+    rotate_page(f"{out}/interior.pdf", f"{out}/interior_rotated.pdf", 59)  # mid-book, so checking page 1 is not enough
+    # 120 pages = 60 sheets; default paper 117 um -> 7.02 mm, plus 2 x 0.3 mm cover card = 7.6 mm
+    cover(f"{out}/cover.pdf", 7.6, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
     print("ok")
