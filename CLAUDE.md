@@ -35,11 +35,15 @@ npm run dev             # dev server (src/)
 npm test                # unit tests (Vitest, tests/unit/)
 npm run test:e2e        # build + Playwright in Chromium, Firefox, WebKit (tests/e2e/)
 npm run build           # static site in dist/ (deployed to GitHub Pages from main)
-pip install -r tests/fixtures/requirements.txt && npm run fixtures   # test PDFs
+pip install -r tests/fixtures/requirements.txt
+python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (python3 on Linux/macOS)
 ```
 
 ## Workflow
 - Work on a branch and open a PR to `main`; CI must be green.
 - Add or update tests with every behaviour change: unit tests for maths and
   detection, a Playwright screenshot for anything visual.
+- Reference screenshots are generated on Linux (in CI or a Linux container),
+  never on Windows or macOS: Playwright stores them per OS and fonts/WebGL
+  render differently, so CI has no baseline for anything made elsewhere.
 - New input edge cases get a fixture in `tests/fixtures/make_test_pdfs.py`.

@@ -7,9 +7,11 @@ TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
 PAGES = 120
 
 
-def interior(path):
+def interior(path, trimbox=True):
     W, H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
+    if trimbox:
+        c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
     for n in range(1, PAGES + 1):
         recto = n % 2 == 1
         x0, y0 = BLEED, BLEED  # trim origin
@@ -68,6 +70,7 @@ def cover(path, spine_mm, inside=False):
     S = spine_mm * mm
     W, H = 2 * BLEED + 2 * TRIM_W + S, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
+    c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
     back_x = BLEED
     spine_x = BLEED + TRIM_W
     front_x = spine_x + S
@@ -123,6 +126,7 @@ if __name__ == "__main__":
     import os
     os.makedirs(out, exist_ok=True)
     interior(f"{out}/interior.pdf")
+    interior(f"{out}/interior_no_trimbox.pdf", trimbox=False)  # exercises the 3 mm bleed fallback
     # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
     cover(f"{out}/cover.pdf", 6.0, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
