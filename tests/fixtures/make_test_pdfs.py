@@ -1,18 +1,20 @@
-"""Generate printer-style test PDFs: an interior with bleed and a one-page cover spread."""
+"""Generate printer-style test PDFs: interiors with and without bleed, and one-page cover spreads."""
 from reportlab.lib.units import mm
 from reportlab.pdfgen import canvas
 from reportlab.lib.colors import HexColor, white, black
+import pikepdf
 
 TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
 PAGES = 120
 
 
-def interior(path, trimbox=True):
+def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, bleed=BLEED):
+    TRIM_W, TRIM_H, BLEED = trim_w, trim_h, bleed  # shadow the A5 defaults for this file
     W, H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
     if trimbox:
         c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
-    for n in range(1, PAGES + 1):
+    for n in range(1, pages + 1):
         recto = n % 2 == 1
         x0, y0 = BLEED, BLEED  # trim origin
         inner = 18 * mm
@@ -120,6 +122,23 @@ def cover(path, spine_mm, inside=False):
     c.save()
 
 
+def add_trimbox_incrementally(src, dst):
+    """Append an incremental update that gives page 1 a TrimBox, the way an editor saves changes.
+    The old page object stays in the file; a reader must use the newer one from the update."""
+    with pikepdf.open(src) as pdf:
+        page = pdf.pages[0].obj
+        num, mb = page.objgen[0], [float(v) for v in page.MediaBox]
+        body = page.unparse(resolved=True).decode("latin-1")
+        size, root = len(pdf.objects) + 1, pdf.Root.objgen[0]
+    data = open(src, "rb").read()
+    prev = int(data[data.rindex(b"startxref") + 9:].split()[0])
+    trim = f"/TrimBox [ {BLEED} {BLEED} {mb[2] - BLEED} {mb[3] - BLEED} ]"
+    obj = f"{num} 0 obj\n{body[:-2]}{trim} >>\nendobj\n".encode("latin-1")
+    xref_at = len(data) + 1
+    update = b"\n" + obj + f"xref\n{num} 1\n{len(data) + 1:010d} 00000 n \ntrailer\n<< /Size {size} /Root {root} 0 R /Prev {prev} >>\nstartxref\n{xref_at + len(obj)}\n%%EOF\n".encode()
+    open(dst, "wb").write(data + update)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -127,6 +146,13 @@ if __name__ == "__main__":
     os.makedirs(out, exist_ok=True)
     interior(f"{out}/interior.pdf")
     interior(f"{out}/interior_no_trimbox.pdf", trimbox=False)  # exercises the 3 mm bleed fallback
+    interior(f"{out}/interior_odd.pdf", pages=121)  # odd page count: 61 sheets, last leaf blank on the back
+    interior(f"{out}/interior_170x240_5mm.pdf", trim_w=170 * mm, trim_h=240 * mm, bleed=5 * mm)  # non-ISO, non-3 mm
+    interior(f"{out}/interior_no_bleed.pdf", bleed=0)  # TrimBox equals the page
+    # Same interior re-saved the way many modern tools write PDFs: compressed object streams and an xref stream.
+    with pikepdf.open(f"{out}/interior.pdf") as pdf:
+        pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)
+    add_trimbox_incrementally(f"{out}/interior_no_trimbox.pdf", f"{out}/interior_incremental.pdf")
     # 120 pages = 60 sheets; 90 um paper -> 5.4 mm, plus 2 x 0.3 mm cover card = 6.0 mm
     cover(f"{out}/cover.pdf", 6.0, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
