@@ -43,7 +43,7 @@ function show() {
   const amount = edges.every((e) => e === edges[0])
     ? `${fmt(edges[0], 2)} mm`
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
-  const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox found';
+  const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm`;
   $('bleed').textContent = `${amount} (${source})`;

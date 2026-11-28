@@ -18,10 +18,12 @@ test('shows the measurements of an A5 interior with a TrimBox', async ({ page })
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
 });
 
-test('falls back to the default bleed without a TrimBox', async ({ page }) => {
+test('falls back to the default bleed without a readable TrimBox', async ({ page }) => {
   await open(page, 'interior_no_trimbox');
-  await expect(page.locator('#bleed')).toHaveText('3 mm (default, no TrimBox found)');
+  await expect(page.locator('#bleed')).toHaveText('3 mm (default, no TrimBox read)');
   await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await open(page, 'interior_encrypted'); // has a TrimBox, but our reader refuses encrypted PDFs
+  await expect(page.locator('#bleed')).toHaveText('3 mm (default, no TrimBox read)');
 });
 
 test('detects a non-ISO size with 5 mm bleed and an odd page count', async ({ page }) => {
