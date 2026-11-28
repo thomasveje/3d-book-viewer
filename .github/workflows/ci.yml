@@ -14,4 +14,6 @@ jobs:
         with: { node-version: 24, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npm run test:e2e
+      # Firefox won't run as root with HOME owned by pwuser. Set it inside the command, not as job/step env,
+      # so the runner's own docker CLI keeps its HOME and doesn't warn.
+      - run: HOME=/root npm run test:e2e
