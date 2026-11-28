@@ -10,10 +10,11 @@ const $ = (id) => document.getElementById(id);
 const fmt = (v, digits = 1) => v.toLocaleString('en', { maximumFractionDigits: digits });
 let book = null; // { pages, view, bleed }
 let loading = 0; // only the most recent load may update the page
+let cal = caliper(DEFAULTS.grammage, DEFAULTS.volume); // last valid caliper, µm; inputs may be empty while retyping
 
 $('in-grammage').value = DEFAULTS.grammage;
 $('in-volume').value = DEFAULTS.volume;
-$('in-caliper').value = caliper(DEFAULTS.grammage, DEFAULTS.volume);
+$('in-caliper').value = cal;
 
 async function load(file) {
   const me = ++loading;
@@ -38,7 +39,6 @@ async function load(file) {
 function show() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
-  const cal = Number($('in-caliper').value); // empty while retyping: keep the last block thickness
   const edges = [bleed.left, bleed.right, bleed.top, bleed.bottom];
   const amount = edges.every((e) => e === edges[0])
     ? `${fmt(edges[0], 2)} mm`
@@ -48,7 +48,7 @@ function show() {
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm`;
   $('bleed').textContent = `${amount} (${source})`;
   $('sheets').textContent = sheets(pages);
-  if (cal > 0) $('block').textContent = `${fmt(blockThickness(pages, cal), 2)} mm (${fmt(cal)} µm per sheet)`;
+  $('block').textContent = `${fmt(blockThickness(pages, cal), 2)} mm (${fmt(cal)} µm per sheet)`;
 }
 
 $('in-bleed').addEventListener('input', (e) => {
@@ -64,17 +64,23 @@ for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const c = caliper(Number($('in-grammage').value), Number($('in-volume').value));
     if (!(c > 0)) return; // empty or zero while retyping
-    $('in-caliper').value = Math.round(c * 10) / 10;
+    cal = $('in-caliper').value = Math.round(c * 10) / 10;
     if (book) show();
   });
 }
-$('in-caliper').addEventListener('input', () => book && show());
+$('in-caliper').addEventListener('input', (e) => {
+  if (!(Number(e.target.value) > 0)) return;
+  cal = Number(e.target.value);
+  if (book) show();
+});
 
 $('file').addEventListener('change', (e) => e.target.files[0] && load(e.target.files[0]));
 const drop = $('drop');
-drop.addEventListener('dragover', (e) => { e.preventDefault(); drop.classList.add('over'); });
+drop.addEventListener('dragover', () => drop.classList.add('over'));
 drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-drop.addEventListener('drop', (e) => {
+// The whole page takes the drop, so a near miss doesn't make the browser open the PDF itself.
+document.addEventListener('dragover', (e) => e.preventDefault());
+document.addEventListener('drop', (e) => {
   e.preventDefault();
   drop.classList.remove('over');
   if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);

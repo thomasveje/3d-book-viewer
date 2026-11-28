@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
 
 // Fixtures from tests/fixtures/make_test_pdfs.py.
@@ -53,6 +54,28 @@ test('ignores empty paper and impossible bleed while typing', async ({ page }) =
   await page.locator('#in-bleed').fill('0');
   await expect(page.locator('#trim')).toHaveText('154 × 216 mm');
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  // A new book while the caliper box is still empty gets its own thickness.
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_odd.pdf');
+  await expect(page.locator('#pages')).toHaveText('121 (odd: the last leaf has a blank back)');
+  await expect(page.locator('#block')).toHaveText('7.14 mm (117 µm per sheet)');
+});
+
+test('reads a PDF dropped on the box or elsewhere on the page', async ({ page }) => {
+  const dropFile = async (selector, name) => {
+    const b64 = readFileSync(`tests/fixtures/out/${name}.pdf`).toString('base64');
+    const dataTransfer = await page.evaluateHandle(([b64, name]) => {
+      const dt = new DataTransfer();
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      dt.items.add(new File([bytes], `${name}.pdf`, { type: 'application/pdf' }));
+      return dt;
+    }, [b64, name]);
+    await page.dispatchEvent(selector, 'drop', { dataTransfer });
+  };
+  await page.goto('/');
+  await dropFile('#drop', 'interior');
+  await expect(page.locator('#pages')).toHaveText('120');
+  await dropFile('h1', 'interior_odd');
+  await expect(page.locator('#name')).toHaveText('interior_odd.pdf');
 });
 
 test('says so when the file is not a PDF', async ({ page }) => {
