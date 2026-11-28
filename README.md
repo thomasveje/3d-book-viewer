@@ -22,19 +22,19 @@ wrapped around the right spine, and pages you can turn in 3D. It reads the
 - Runs in current Firefox, Chrome, Edge and Safari on any OS. Nothing to
   install: it's a web page, and your PDFs stay on your computer.
 
-## Repository layout
+## Development
+
+Needs Node 20+ (and Python with `reportlab` for the test PDFs).
 
 ```
-docs/PLAN.md                    draft design, maths and open questions
-src/                            viewer source (to come)
-tests/fixtures/make_test_pdfs.py  generates printer-style test PDFs
+npm ci
+npm run dev        # dev server
+npm test           # unit tests
+npm run test:e2e   # browser tests in Chromium, Firefox and WebKit
+npm run build      # static site in dist/
 ```
 
-Generate the test PDFs (needs Python with `reportlab`):
-
-```
-python3 tests/fixtures/make_test_pdfs.py   # writes tests/fixtures/out/
-```
+See [`CLAUDE.md`](CLAUDE.md) for the project rules and conventions.
 
 ## License
 
