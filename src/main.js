@@ -7,6 +7,9 @@ import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
+// Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
+const asset = (dir) => new URL(`pdfjs/${dir}/`, document.baseURI).href;
+const PDFJS_ASSETS = { wasmUrl: asset('wasm'), cMapUrl: asset('cmaps'), iccUrl: asset('iccs'), standardFontDataUrl: asset('standard_fonts') };
 
 const $ = (id) => document.getElementById(id);
 // The maths is exact; this is where numbers get rounded, to 0.1 mm for sizes and 0.01 mm for bleed.
@@ -64,7 +67,7 @@ async function load(file) {
   state.status = `Reading ${file.name}…`;
   update();
   try {
-    const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
+    const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     state.book?.doc.loadingTask.destroy();
     state.book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
