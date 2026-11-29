@@ -26,7 +26,7 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 | Case | Files | What the viewer does |
 |---|---|---|
 | A. Interior + cover | Interior PDF (one page per book page, usually with bleed) and cover PDF (page 1: the outside spread back · spine · front with bleed or wrap; optional page 2: the inside spread) | Wraps the supplied cover around the block and checks the spine. |
-| B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back, and the spine is the bare block. Thickness = block only. |
+| B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back (blank paper when the page count is odd: the last leaf has an unprinted back), and the spine is the bare block. Thickness = block only. |
 | C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
 
 Both ways of supplying the cover are supported: as **its own file** (case A)

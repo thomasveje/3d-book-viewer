@@ -2,6 +2,7 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
+import { outerPages, renderPage } from './pdf/render.js';
 import { blockBox } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from './book.js';
@@ -63,6 +64,25 @@ function update() {
   scene?.setBlock(blockBox(trim, thickness));
 }
 
+// Render the pages on the outside of the block for the current bleed. Only the latest call may show its pages.
+let rendering = 0;
+async function renderOuter() {
+  if (!scene || !state.book) return;
+  const me = ++rendering;
+  const { doc, pages, bleed } = state.book;
+  $('scene').dataset.pages = 'rendering'; // for tests
+  const n = outerPages(pages);
+  try {
+    const front = await renderPage(doc, n.front, bleed);
+    const back = n.back && (await renderPage(doc, n.back, bleed));
+    if (me !== rendering) return;
+    scene.setPages({ front, back });
+    $('scene').dataset.pages = 'done';
+  } catch (e) {
+    if (me === rendering) console.warn('Could not render the pages:', e.message);
+  }
+}
+
 async function load(file) {
   const me = ++state.loading;
   state.status = `Reading ${file.name}…`;
@@ -76,7 +96,9 @@ async function load(file) {
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
+    scene?.setPages({ front: null, back: null }); // not the previous book's pages while this one renders
     scene?.view('front'); // a new book starts square on to its front
+    renderOuter();
   } catch (e) {
     if (me !== state.loading) return;
     state.book?.doc.loadingTask.destroy();
@@ -98,6 +120,7 @@ $('in-bleed').addEventListener('input', (e) => {
   if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
   state.book.bleed = bleed;
   update();
+  renderOuter(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
