@@ -19,11 +19,15 @@ jobs:
       # Firefox won't run as root with HOME owned by pwuser. Set it inside the command, not as job/step env,
       # so the runner's own docker CLI keeps its HOME and doesn't warn.
       - run: HOME=/root npm run test:e2e
+      # The e2e tests ran against this build in dist/, so exactly that goes live.
+      - if: github.ref == 'refs/heads/main'
+        uses: actions/upload-pages-artifact@v5
+        with: { path: dist }
 
   # The hosted page only changes when the tests on main have passed.
   deploy:
     needs: test
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -32,12 +36,5 @@ jobs:
     concurrency: { group: pages, cancel-in-progress: true }
     environment: { name: github-pages, url: '${{ steps.deploy.outputs.page_url }}' }
     steps:
-      - uses: actions/checkout@v7
-      - uses: actions/setup-node@v7
-        with: { node-version: 24, cache: npm }
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/upload-pages-artifact@v5
-        with: { path: dist }
       - id: deploy
         uses: actions/deploy-pages@v5
