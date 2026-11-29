@@ -243,12 +243,10 @@ later extra, not a v1 requirement.
 
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
-**App state (M2):** M1 keeps its state in loose module variables in
-`main.js` and writes the panel from one `show()`. When the 3D scene arrives,
-this becomes one state object (the open document, measurements, bleed, paper)
-and one update function that feeds both the panel and the scene. The scene gets
-its own module; the geometry it is built from stays in pure, unit-tested
-functions.
+**App state (M2):** `main.js` keeps one state object (the open document,
+measurements, bleed, paper) and one update function that draws the panel from
+it; the 3D scene is fed from the same function. The scene gets its own module;
+the geometry it is built from stays in pure, unit-tested functions.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
 (should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2.
