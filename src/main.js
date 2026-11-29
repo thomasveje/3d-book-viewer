@@ -29,6 +29,7 @@ try {
 } catch (e) {
   console.warn('No 3D view:', e.message);
   $('scene').hidden = true;
+  $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
 // The one app state (PLAN.md section 8). Change it, then call update().
