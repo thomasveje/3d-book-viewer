@@ -48,16 +48,14 @@ python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (py
   never on Windows or macOS: Playwright stores them per OS and fonts/WebGL
   render differently, so CI has no baseline for anything made elsewhere.
   CI runs in `mcr.microsoft.com/playwright:v1.63.0-noble`; to make or update
-  baselines locally, make the test PDFs and run the tests in the same image
+  baselines locally, run `tests/e2e/update_baselines.sh` in the same image
   (the extra `-v /work/node_modules` keeps the container's Linux packages out
   of your own `node_modules`):
-  `docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.63.0-noble sh -c 'sh tests/fixtures/make_test_pdfs.sh && npm ci && npx playwright test --update-snapshots; s=$?; chown -R $(stat -c %u:%g .) . 2>/dev/null; exit $s'`
+  `docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.63.0-noble sh tests/e2e/update_baselines.sh`
   In Git Bash, put `MSYS_NO_PATHCONV=1 ` in front, or it rewrites `/work` into a
   Windows path; PowerShell and Linux/macOS shells work as written.
-  The container runs as root, so the `chown` hands the files it wrote back to
-  the repo's owner (it matters on a Linux host; the single quotes keep the host
-  shell from expanding `$(stat …)`). On a Linux host, run `npm ci` on the host
-  first, or Docker creates an empty root-owned `node_modules/` there.
+  On a Linux host, run `npm ci` on the host first, or Docker creates an empty
+  root-owned `node_modules/` there.
   Keep that tag equal to the `@playwright/test` version in package.json.
   Baselines are committed next to their spec (`*.spec.js-snapshots/`).
 - New input edge cases get a fixture in `tests/fixtures/make_test_pdfs.py`.
