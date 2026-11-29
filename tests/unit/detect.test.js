@@ -76,8 +76,9 @@ describe('paper maths', () => {
 describe('bleed', () => {
   it('reads asymmetric bleed per edge', () => {
     const pt = 72 / 25.4;
-    expectMm(detectBleed([0, 0, 500, 700], [3 * pt, 5 * pt, 500 - 3 * pt, 700 - 10 * pt]),
-      { left: 3, bottom: 5, right: 3, top: 10, detected: true });
+    const bleed = detectBleed([0, 0, 500, 700], [3 * pt, 5 * pt, 500 - 3 * pt, 700 - 10 * pt]);
+    expect(bleed.detected).toBe(true);
+    expectMm(bleed, { left: 3, bottom: 5, right: 3, top: 10 });
   });
   it('keeps exact values for the 3D model', () => {
     // 3 mm in points, as a producer writes it to 2 decimals: not rounded back to 3.

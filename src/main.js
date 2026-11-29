@@ -67,7 +67,7 @@ for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const c = caliper(Number($('in-grammage').value), Number($('in-volume').value));
     if (!(c > 0)) return; // empty or zero while retyping
-    cal = $('in-caliper').value = Math.round(c * 10) / 10;
+    cal = $('in-caliper').value = round(c, 1);
     if (book) show();
   });
 }
