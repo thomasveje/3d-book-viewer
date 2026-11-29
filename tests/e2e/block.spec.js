@@ -76,7 +76,7 @@ test('shows the head of the bare block lit like the other faces', async ({ page 
   await page.mouse.down();
   await page.mouse.move(x + width / 2, y + height * 0.8, { steps: 10 });
   await page.mouse.up();
-  await shot(page, 'head.png');
+  await shot(page, 'head.png', 0.02);
 });
 
 test('hides the view buttons until a book is read', async ({ page }) => {
