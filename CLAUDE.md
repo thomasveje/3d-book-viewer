@@ -51,9 +51,12 @@ python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (py
   baselines locally, make the test PDFs and run the tests in the same image
   (the extra `-v /work/node_modules` keeps the container's Linux packages out
   of your own `node_modules`):
-  `docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.63.0-noble sh -c "sh tests/fixtures/make_test_pdfs.sh && npm ci && npx playwright test --update-snapshots"`
+  `docker run --rm -v "$PWD":/work -v /work/node_modules -w /work mcr.microsoft.com/playwright:v1.63.0-noble sh -c 'trap "chown -R $(stat -c %u:%g .) . 2>/dev/null" EXIT; sh tests/fixtures/make_test_pdfs.sh && npm ci && npx playwright test --update-snapshots'`
   In Git Bash, put `MSYS_NO_PATHCONV=1 ` in front, or it rewrites `/work` into a
   Windows path; PowerShell and Linux/macOS shells work as written.
+  The container runs as root, so the trap hands the files it wrote back to the
+  repo's owner (it matters on a Linux host; the single quotes keep the host
+  shell from expanding `$(stat …)`).
   Keep that tag equal to the `@playwright/test` version in package.json.
   Baselines are committed next to their spec (`*.spec.js-snapshots/`).
 - New input edge cases get a fixture in `tests/fixtures/make_test_pdfs.py`.
