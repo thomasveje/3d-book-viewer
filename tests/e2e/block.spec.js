@@ -8,9 +8,12 @@ const show = async (page, name) => {
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
 };
 // Screenshots show the canvas only: the buttons over it use system fonts, which differ between machines.
+// WebGL in CI is software-rendered (SwiftShader, llvmpipe), whose output can differ by a pixel or two with
+// the runner's CPU, so up to 0.1% of the pixels (~650) may differ. A real change, such as a page cropped
+// 1 mm off or a missing texture, changes far more.
 const shot = async (page, name) => {
   await page.addStyleTag({ content: '#views { visibility: hidden; }' });
-  await expect(page.locator('#scene')).toHaveScreenshot(name);
+  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixelRatio: 0.001 });
 };
 const view = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).click();
