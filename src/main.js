@@ -7,7 +7,10 @@ import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
 const $ = (id) => document.getElementById(id);
+// The maths is exact; this is where numbers get rounded, to 0.1 mm for sizes and 0.01 mm for bleed.
 const fmt = (v, digits = 1) => v.toLocaleString('en', { maximumFractionDigits: digits });
+const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits;
+const bleedEdges = (b) => [b.left, b.right, b.top, b.bottom].map((v) => round(v, 2));
 let book = null; // { pages, view, bleed }
 let loading = 0; // only the most recent load may update the page
 let cal = caliper(DEFAULTS.grammage, DEFAULTS.volume); // last valid caliper, µm; inputs may be empty while retyping
@@ -23,8 +26,8 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
     if (me !== loading) return;
     book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
-    const { left, right, top, bottom } = book.bleed;
-    $('in-bleed').value = left === right && left === top && left === bottom ? left : '';
+    const edges = bleedEdges(book.bleed);
+    $('in-bleed').value = edges.every((e) => e === edges[0]) ? edges[0] : '';
     $('name').textContent = file.name;
     $('status').textContent = '';
     $('result').hidden = false;
@@ -39,7 +42,7 @@ async function load(file) {
 function show() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
-  const edges = [bleed.left, bleed.right, bleed.top, bleed.bottom];
+  const edges = bleedEdges(bleed);
   const amount = edges.every((e) => e === edges[0])
     ? `${fmt(edges[0], 2)} mm`
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;

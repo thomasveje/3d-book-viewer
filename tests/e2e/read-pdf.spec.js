@@ -14,6 +14,7 @@ test('shows the measurements of an A5 interior with a TrimBox', async ({ page })
   await expect(page.locator('#pages')).toHaveText('120');
   await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
   await expect(page.locator('#bleed')).toHaveText('3 mm (from the TrimBox)');
+  await expect(page.locator('#in-bleed')).toHaveValue('3'); // the exact value is rounded for the field
   await expect(page.locator('#sheets')).toHaveText('60');
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
 });
