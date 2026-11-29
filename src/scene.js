@@ -33,7 +33,8 @@ export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); // throws without WebGL2
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8a8d91);
-  // Even all round, so head and tail look like the other faces. 1.53 keeps front, back and spine as they were.
+  // Even all round, so head and tail look like the other faces. With the 1.7 camera light below, a face seen
+  // square on shows the paper at its own colour: change the two together.
   scene.add(new THREE.AmbientLight(0xffffff, 1.53));
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 20000);
   // The light moves with the camera, from slightly above left, so the face you look at square on shows
