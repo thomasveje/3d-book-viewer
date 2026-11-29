@@ -6,6 +6,11 @@ const show = async (page, name) => {
   await page.locator('#file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
   await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front'); // a new book opens on its front
 };
+// Screenshots show the canvas only: the buttons over it use system fonts, which differ between machines.
+const shot = async (page, name) => {
+  await page.addStyleTag({ content: '#views { visibility: hidden; }' });
+  await expect(page.locator('#scene')).toHaveScreenshot(name);
+};
 const view = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).click();
   await expect(page.locator('#scene')).toHaveAttribute('data-view', name.toLowerCase());
@@ -14,7 +19,7 @@ const view = async (page, name) => {
 test('shows the spine of the bare block', async ({ page }) => {
   await show(page, 'interior');
   await view(page, 'Spine');
-  await expect(page.locator('#scene')).toHaveScreenshot('spine.png');
+  await shot(page, 'spine.png');
 });
 
 test('hides the view buttons until a book is read', async ({ page }) => {
