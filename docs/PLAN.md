@@ -1,8 +1,8 @@
-# 3D Book Viewer — draft plan
+# 3D Book Viewer — plan
 
-> **Status: DRAFT.** Nothing is built yet. This file collects the thinking so far,
-> so it can be reviewed and changed before any viewer code is written.
-> Open questions are collected at the end.
+> **Status:** M1 is done and live; M2 is next (section 10). This file holds the
+> design and the decisions; it changes when a decision does. Open questions are
+> collected at the end.
 
 ## 1. Goal
 
