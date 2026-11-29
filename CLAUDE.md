@@ -33,7 +33,7 @@ changing behaviour, and update it when a decision changes.
 npm ci                  # install
 npm run dev             # dev server (src/)
 npm test                # unit tests (Vitest, tests/unit/)
-npm run test:e2e        # build + Playwright in Chromium, Firefox, WebKit (tests/e2e/)
+npm run test:e2e        # build + Playwright in Chromium, Firefox, WebKit (tests/e2e/); on Linux: xvfb-run -a npm run test:e2e
 npm run build           # static site in dist/ (deployed to GitHub Pages from main)
 pip install -r tests/fixtures/requirements.txt
 python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (python3 on Linux/macOS)

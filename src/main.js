@@ -2,6 +2,8 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
+import { blockBox } from './geometry.js';
+import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -15,6 +17,14 @@ const evenBleed = (b) => {
   const e = [b.left, b.right, b.top, b.bottom].map((v) => round(v, 2));
   return e.every((v) => v === e[0]) ? e[0] : null;
 };
+
+let scene = null;
+try {
+  scene = createScene($('scene'));
+} catch (e) {
+  console.warn('No 3D view:', e.message);
+  $('scene').hidden = true;
+}
 
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
@@ -30,7 +40,8 @@ function update() {
   const { book } = state;
   $('status').textContent = state.status;
   $('result').hidden = !book;
-  if (!book) return;
+  $('views').hidden = !book || !scene;
+  if (!book) return scene?.setBlock(null);
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   const even = evenBleed(bleed);
@@ -43,7 +54,9 @@ function update() {
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm`;
   $('bleed').textContent = `${amount} (${source})`;
   $('sheets').textContent = sheets(pages);
-  $('block').textContent = `${fmt(blockThickness(pages, state.caliper), 2)} mm (${fmt(state.caliper)} µm per sheet)`;
+  const thickness = blockThickness(pages, state.caliper);
+  $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
+  scene?.setBlock(blockBox(trim, thickness));
 }
 
 async function load(file) {
@@ -58,13 +71,15 @@ async function load(file) {
     state.name = file.name;
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
+    update();
+    scene?.view('front'); // a new book starts square on to its front
   } catch (e) {
     if (me !== state.loading) return;
     state.book?.doc.loadingTask.destroy();
     state.book = null;
     state.status = `Could not read ${file.name}: ${e.message}`;
+    update();
   }
-  update();
 }
 
 $('in-grammage').value = DEFAULTS.grammage;
@@ -92,6 +107,10 @@ $('in-caliper').addEventListener('input', (e) => {
   if (!(Number(e.target.value) > 0)) return;
   state.caliper = Number(e.target.value);
   update();
+});
+
+$('views').addEventListener('click', (e) => {
+  if (e.target.dataset.view) scene.view(e.target.dataset.view);
 });
 
 $('file').addEventListener('change', (e) => {
