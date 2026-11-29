@@ -1,4 +1,5 @@
 // Book measurements from page geometry and paper. Pure functions, millimetres throughout.
+// Results are exact; round only where they are shown.
 
 export const PT = 25.4 / 72; // mm per PDF point
 
@@ -16,17 +17,16 @@ export function detectBleed(view, trimBox, fallback = DEFAULTS.bleed) {
   // The spec allows a rectangle's corners in either order, so sort the TrimBox's.
   const [t0, t1] = [trimBox[0], trimBox[2]].sort((a, b) => a - b);
   const [u0, u1] = [trimBox[1], trimBox[3]].sort((a, b) => a - b);
-  const mm = (v) => Math.max(0, Math.round(v * PT * 100) / 100);
+  const mm = (v) => Math.max(0, v * PT);
   return { left: mm(t0 - x0), bottom: mm(u0 - y0), right: mm(x1 - t1), top: mm(y1 - u1), detected: true };
 }
 
 // Trim size in mm: page size minus the bleed on each edge.
 export function trimSize(view, bleed) {
   const [x0, y0, x1, y1] = view;
-  const r = (v) => Math.round(v * 10) / 10;
   return {
-    width: r((x1 - x0) * PT - bleed.left - bleed.right),
-    height: r((y1 - y0) * PT - bleed.top - bleed.bottom),
+    width: (x1 - x0) * PT - bleed.left - bleed.right,
+    height: (y1 - y0) * PT - bleed.top - bleed.bottom,
   };
 }
 
