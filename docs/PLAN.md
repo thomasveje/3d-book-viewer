@@ -209,7 +209,8 @@ block (paper colour, fine stripe pattern like the other edges).
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
   0.5 mm apart (one line per 0.1 mm sheet would blur to flat colour at
   normal viewing distance).
-- **Shading (decision 2026-11-29):** ambient light plus a directional light that
+- **Shading (decision 2026-11-29):** even ambient light (not a sky/ground
+  light: that left the head white and the tail grey) plus a directional light that
   moves with the camera, so the face looked at square on shows paper and page
   at their own colour and faces seen at an angle shade off. Darker toward the
   gutter on open pages (M3). No shadow under the book: it doesn't change what
@@ -273,8 +274,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
-  stands in for Safari) of fixed states: closed front, spine, back, open spread,
-  mid-turn, wrong-spine mismatch, interior-only (coverless block).
+  stands in for Safari) of fixed states: closed front, spine, back, head, open
+  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
 
 ## 10. Milestones
 
