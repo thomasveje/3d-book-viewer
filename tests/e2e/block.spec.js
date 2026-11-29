@@ -8,11 +8,11 @@ const show = async (page, name) => {
 };
 // Screenshots show the canvas only: the buttons over it use system fonts, which differ between machines.
 // WebGL in CI is software-rendered (SwiftShader, llvmpipe), whose output can differ by a pixel or two with
-// the runner's CPU, so up to 0.1% of the pixels (~650) may differ. A real change, such as a page cropped
-// 1 mm off or a missing texture, changes far more.
+// the runner's CPU, so up to 50 pixels may differ. A count, not a share of the canvas: the spine is only
+// ~2% of it, so a share large enough to absorb the noise would also let small thickness errors through.
 const shot = async (page, name) => {
   await page.addStyleTag({ content: '#views { visibility: hidden; }' });
-  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixelRatio: 0.001 });
+  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50 });
 };
 const view = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).click();
@@ -30,5 +30,20 @@ test('hides the view buttons until a book is read', async ({ page }) => {
   await expect(page.locator('#views')).toBeHidden();
   await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read');
+  await expect(page.locator('#views')).toBeHidden();
+});
+
+test('without WebGL2 the panel still works and the view says why', async ({ page }) => {
+  await page.addInitScript(() => {
+    const getContext = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      return type === 'webgl2' ? null : getContext.call(this, type, ...rest);
+    };
+  });
+  await page.goto('/');
+  await expect(page.locator('#viewer')).toContainText('needs WebGL2');
+  await expect(page.locator('#scene')).toBeHidden();
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await expect(page.locator('#trim')).toContainText('148 × 210 mm');
   await expect(page.locator('#views')).toBeHidden();
 });
