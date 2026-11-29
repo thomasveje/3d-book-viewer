@@ -11,11 +11,14 @@ const show = async (page, name) => {
 // WebGL in CI is software-rendered (SwiftShader, llvmpipe), whose output can differ by a pixel or two with
 // the runner's CPU, so up to 50 pixels may differ. A count, not a share of the canvas: the spine is only
 // ~2% of it, so a share large enough to absorb the noise would also let small thickness errors through.
-// threshold 0.02 (default 0.2): the edge stripes are a few grey levels apart, and at the default a pixel
-// only counts as different well beyond that, so wrong or missing stripes would pass.
-const shot = async (page, name) => {
+// Edge shots use threshold 0.02 (default 0.2): the edge stripes are a few grey levels apart, and at the
+// default a pixel only counts as different well beyond that, so wrong or missing stripes would pass.
+// Page shots keep the default: the browser draws the PDF's text with its own font rasteriser, whose
+// anti-aliasing differs slightly between machines, while a page that is cropped wrong or missing differs
+// in full contrast (ink against paper).
+const shot = async (page, name, threshold = 0.2) => {
   await page.addStyleTag({ content: '#views { visibility: hidden; }' });
-  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold: 0.02 });
+  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold });
 };
 const view = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).click();
@@ -60,7 +63,7 @@ test('renders pages with files from our own site only', async ({ page, baseURL }
 test('shows the spine of the bare block', async ({ page }) => {
   await show(page, 'interior');
   await view(page, 'Spine');
-  await shot(page, 'spine.png');
+  await shot(page, 'spine.png', 0.02);
 });
 
 test('hides the view buttons until a book is read', async ({ page }) => {
