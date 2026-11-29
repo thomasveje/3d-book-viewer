@@ -3,9 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, trimSize } from '../../src/book.js';
-import { blockBox, center, fitDistance, presets } from '../../src/geometry.js';
-
-const size = (box) => box.max.map((v, i) => v - box.min[i]);
+import { blockBox, center, fitDistance, presets, size } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
