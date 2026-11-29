@@ -203,8 +203,15 @@ block (paper colour, fine stripe pattern like the other edges).
   (paperback card).
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
   when the book is closed, shrinking as the front cover opens.
-- **Shading:** simple directional light + ambient, darker toward the gutter on
-  pages, soft shadow under the book.
+- **Edges:** the cut edges of the block show fine lines parallel to the pages
+  0.5 mm apart (one line per 0.1 mm sheet would blur to flat colour at
+  normal viewing distance).
+- **Shading (decision 2026-11-29):** even ambient light (not a sky/ground
+  light: that left the head white and the tail grey) plus a directional light that
+  moves with the camera, so the face looked at square on shows paper and page
+  at their own colour and faces seen at an angle shade off. Darker toward the
+  gutter on open pages (M3). No shadow under the book: it doesn't change what
+  the printer delivers.
 
 ### Simplification to revisit
 The gutter has zero width: both page blocks hinge on the same line, and the spine
@@ -249,7 +256,8 @@ it; the 3D scene is fed from the same function. The scene gets its own module;
 the geometry it is built from stays in pure, unit-tested functions.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
-(should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2.
+(should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2;
+without it the panel still works and the view says WebGL2 is missing.
 Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 ## 9. Testing
@@ -260,9 +268,11 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
+- Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
+  `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
-  stands in for Safari) of fixed states: closed front, spine, back, open spread,
-  mid-turn, wrong-spine mismatch, interior-only (coverless block).
+  stands in for Safari) of fixed states: closed front, spine, back, head, open
+  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
 
 ## 10. Milestones
 

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="./style.css">
 </head>
 <body>
+<aside>
   <h1>3D Book Viewer</h1>
   <p>See a book from its print-ready interior PDF. The PDF is read in your browser and never uploaded.</p>
 
@@ -38,6 +39,15 @@
   </section>
 
   <p><a href="https://github.com/thomasveje/3d-book-viewer">Source on GitHub</a></p>
+</aside>
+<main id="viewer">
+  <canvas id="scene"></canvas>
+  <nav id="views" hidden>
+    <button type="button" data-view="front">Front</button>
+    <button type="button" data-view="spine">Spine</button>
+    <button type="button" data-view="back">Back</button>
+  </nav>
+</main>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

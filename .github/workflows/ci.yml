@@ -19,8 +19,9 @@ jobs:
       - run: npm ci
       - run: npm test
       # Firefox won't run as root with HOME owned by pwuser. Set it inside the command, not as job/step env,
-      # so the runner's own docker CLI keeps its HOME and doesn't warn.
-      - run: HOME=/root npm run test:e2e
+      # so the runner's own docker CLI keeps its HOME and doesn't warn. xvfb-run gives headed Firefox
+      # (the only Firefox with WebGL on Linux, see playwright.config.js) a display.
+      - run: HOME=/root xvfb-run -a npm run test:e2e
       # The e2e tests ran against this build in dist/, so exactly that goes live.
       - if: github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
