@@ -5,7 +5,11 @@ import { center, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
-const STRIPE_MM = 8; // thickness covered by one repeat of the edge texture: 16 lines, 0.5 mm apart
+export const STRIPE_MM = 8; // thickness covered by one repeat of the edge texture: 16 lines, 0.5 mm apart
+
+// Repeat an edge texture (rotated or not) so its stripes run across a block this thick. three.js rotates
+// a texture before it repeats it, so the repeat that counts is along the texture's v either way.
+export const fitStripes = (tex, thickness) => tex.repeat.set(1, thickness / STRIPE_MM);
 
 // The cut edges of the block: lines parallel to the pages, 0.5 mm apart rather than one per 0.1 mm sheet
 // (those would blur to flat colour at normal distance). A fixed pattern, not random, so screenshots are stable.
@@ -79,9 +83,8 @@ export function createScene(canvas) {
       const s = size(b);
       block.scale.set(...s);
       block.position.set(...center(b));
-      // Stripes across the thickness. three.js rotates before it repeats, so for both textures
-      // the repeat that counts is along the texture's v.
-      for (const t of [along, across]) t.repeat.set(1, s[2] / STRIPE_MM);
+      fitStripes(along, s[2]);
+      fitStripes(across, s[2]);
       render();
     },
     // Look square at 'front', 'spine' or 'back' (geometry.js presets).
