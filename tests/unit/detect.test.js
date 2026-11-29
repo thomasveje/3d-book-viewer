@@ -24,13 +24,19 @@ const cases = [
   ['cover_wrong_spine', 1, 308, 210, 3, true],
 ];
 
+// The maths is exact, so compare to 0.01 mm: what the panel shows for bleed.
+const expectMm = (actual, expected) => {
+  for (const [k, v] of Object.entries(expected)) expect(actual[k], k).toBeCloseTo(v, 2);
+};
+
 describe('fixtures are detected correctly', () => {
   it.each(cases)('%s', async (name, pages, w, h, b, detected) => {
     const info = await readInterior(pdfjs, fixture(name));
     expect(info.pages).toBe(pages);
     const bleed = detectBleed(info.view, info.trimBox);
-    expect(bleed).toEqual({ left: b, bottom: b, right: b, top: b, detected });
-    expect(trimSize(info.view, bleed)).toEqual({ width: w, height: h });
+    expect(bleed.detected).toBe(detected);
+    expectMm(bleed, { left: b, bottom: b, right: b, top: b });
+    expectMm(trimSize(info.view, bleed), { width: w, height: h });
   });
 });
 
@@ -70,8 +76,13 @@ describe('paper maths', () => {
 describe('bleed', () => {
   it('reads asymmetric bleed per edge', () => {
     const pt = 72 / 25.4;
-    expect(detectBleed([0, 0, 500, 700], [3 * pt, 5 * pt, 500 - 3 * pt, 700 - 10 * pt]))
-      .toEqual({ left: 3, bottom: 5, right: 3, top: 10, detected: true });
+    const bleed = detectBleed([0, 0, 500, 700], [3 * pt, 5 * pt, 500 - 3 * pt, 700 - 10 * pt]);
+    expect(bleed.detected).toBe(true);
+    expectMm(bleed, { left: 3, bottom: 5, right: 3, top: 10 });
+  });
+  it('keeps exact values for the 3D model', () => {
+    // 3 mm in points, as a producer writes it to 2 decimals: not rounded back to 3.
+    expect(detectBleed([0, 0, 100, 100], [8.5, 8.5, 91.5, 91.5]).left).toBe(8.5 * 25.4 / 72);
   });
   it('falls back to the default without a TrimBox', () => {
     expect(detectBleed([0, 0, 1, 1], null).left).toBe(3);

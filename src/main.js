@@ -7,7 +7,14 @@ import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
 const $ = (id) => document.getElementById(id);
+// The maths is exact; this is where numbers get rounded, to 0.1 mm for sizes and 0.01 mm for bleed.
 const fmt = (v, digits = 1) => v.toLocaleString('en', { maximumFractionDigits: digits });
+const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits;
+// The bleed shared by all four edges at 0.01 mm, or null when they differ.
+const evenBleed = (b) => {
+  const e = [b.left, b.right, b.top, b.bottom].map((v) => round(v, 2));
+  return e.every((v) => v === e[0]) ? e[0] : null;
+};
 let book = null; // { pages, view, bleed }
 let loading = 0; // only the most recent load may update the page
 let cal = caliper(DEFAULTS.grammage, DEFAULTS.volume); // last valid caliper, µm; inputs may be empty while retyping
@@ -23,8 +30,7 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
     if (me !== loading) return;
     book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
-    const { left, right, top, bottom } = book.bleed;
-    $('in-bleed').value = left === right && left === top && left === bottom ? left : '';
+    $('in-bleed').value = evenBleed(book.bleed) ?? '';
     $('name').textContent = file.name;
     $('status').textContent = '';
     $('result').hidden = false;
@@ -39,9 +45,9 @@ async function load(file) {
 function show() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
-  const edges = [bleed.left, bleed.right, bleed.top, bleed.bottom];
-  const amount = edges.every((e) => e === edges[0])
-    ? `${fmt(edges[0], 2)} mm`
+  const even = evenBleed(bleed);
+  const amount = even !== null
+    ? `${fmt(even, 2)} mm`
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
@@ -64,7 +70,7 @@ for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const c = caliper(Number($('in-grammage').value), Number($('in-volume').value));
     if (!(c > 0)) return; // empty or zero while retyping
-    cal = $('in-caliper').value = Math.round(c * 10) / 10;
+    cal = $('in-caliper').value = round(c, 1);
     if (book) show();
   });
 }
