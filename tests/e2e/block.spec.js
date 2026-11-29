@@ -27,6 +27,19 @@ test('shows the spine of the bare block', async ({ page }) => {
   await shot(page, 'spine.png');
 });
 
+// No preset looks at the head, so orbit there: from the spine view, dragging down by more than a
+// quarter of the canvas height turns the camera past straight above, where the orbit controls stop it.
+test('shows the head of the bare block lit like the other faces', async ({ page }) => {
+  await show(page, 'interior');
+  await view(page, 'Spine');
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  await page.mouse.move(x + width / 2, y + height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height * 0.8, { steps: 10 });
+  await page.mouse.up();
+  await shot(page, 'head.png');
+});
+
 test('hides the view buttons until a book is read', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#views')).toBeHidden();

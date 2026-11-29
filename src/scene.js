@@ -31,10 +31,10 @@ function edgeTexture() {
 
 export function createScene(canvas) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true }); // throws without WebGL2
-  renderer.setPixelRatio(window.devicePixelRatio);
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x8a8d91);
-  scene.add(new THREE.HemisphereLight(0xffffff, 0x666666, 2.7));
+  // Even all round, so head and tail look like the other faces. 1.53 keeps front, back and spine as they were.
+  scene.add(new THREE.AmbientLight(0xffffff, 1.53));
   const camera = new THREE.PerspectiveCamera(FOV, 1, 1, 20000);
   // The light moves with the camera, from slightly above left, so the face you look at square on shows
   // the paper and the page at their own colour, and faces seen at an angle shade off.
@@ -67,6 +67,7 @@ export function createScene(canvas) {
   function resize() {
     const { clientWidth: w, clientHeight: h } = canvas;
     if (!w || !h) return;
+    renderer.setPixelRatio(window.devicePixelRatio); // here, not once: browser zoom changes it
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
