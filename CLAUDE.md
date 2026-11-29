@@ -3,7 +3,7 @@
 3D Book Viewer: shows any book, from its print-ready PDF, as the physical
 object it will become (size, thickness, cover on the right spine, spreads across
 the gutter). Design and decisions live in `docs/PLAN.md`; read it before
-changing behaviour, and update it when a decision changes.
+changing behaviour, and keep it current (see Workflow).
 
 ## Non-negotiables
 - **Fidelity to print is the point.** Judge every feature by "does this help
@@ -42,6 +42,13 @@ python tests/fixtures/make_test_pdfs.py   # test PDFs in tests/fixtures/out/ (py
 ## Workflow
 - Work on a branch and open a PR to `main`; CI must be green.
 - One concern per PR: unrelated changes (e.g. a CI fix and a docs change) go in separate PRs.
+- `docs/PLAN.md` describes the viewer as it is and will be, never as it was:
+  git keeps the history. A PR that changes something the plan describes
+  rewrites that part in the same PR, so the plan reads true after the merge.
+  - Keep a decision's date and reason; keep a rejected option only if it stops
+    it being proposed again.
+  - Name modules and data flow, not function names.
+  - Drop milestone tags like "(M2)" once that milestone is done.
 - Add or update tests with every behaviour change: unit tests for maths and
   detection, a Playwright screenshot for anything visual.
 - Reference screenshots are generated on Linux (in CI or a Linux container),
