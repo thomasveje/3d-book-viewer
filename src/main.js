@@ -19,7 +19,7 @@ const evenBleed = (b) => {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { pages, view, trimBox, bleed }
+  book: null, // { doc, pages, view, trimBox, bleed }; doc is the open pdf.js document
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   loading: 0, // only the most recent load may change the state
@@ -52,13 +52,15 @@ async function load(file) {
   update();
   try {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
-    if (me !== state.loading) return;
+    if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
+    state.book?.doc.loadingTask.destroy();
     state.book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
     state.name = file.name;
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
   } catch (e) {
     if (me !== state.loading) return;
+    state.book?.doc.loadingTask.destroy();
     state.book = null;
     state.status = `Could not read ${file.name}: ${e.message}`;
   }

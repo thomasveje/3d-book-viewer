@@ -1,9 +1,10 @@
 import { readTrimBoxes } from './boxes.js';
 
-// Read what M1 needs from an interior PDF. `pdfjs` is the pdf.js module (browser or Node build).
+// Open an interior PDF and read what the viewer needs. `pdfjs` is the pdf.js module (browser or Node build).
 // Page count and page size come from pdf.js; the TrimBox from our own reader, which may fail.
 // `bytes` is handed to pdf.js without a copy (print PDFs can be hundreds of MB), so it is
-// unusable afterwards.
+// unusable afterwards. The returned `doc` stays open for rendering pages; the caller closes it
+// with `doc.loadingTask.destroy()` when another file replaces it (PLAN.md section 4).
 export async function readInterior(pdfjs, bytes) {
   let trimBox = null;
   try {
@@ -19,8 +20,9 @@ export async function readInterior(pdfjs, bytes) {
       if ((await doc.getPage(i)).rotate) throw new Error(`Page ${i} is rotated (/Rotate); rotated pages are not supported.`);
     }
     const page = await doc.getPage(1);
-    return { pages: doc.numPages, view: page.view, trimBox };
-  } finally {
+    return { doc, pages: doc.numPages, view: page.view, trimBox };
+  } catch (e) {
     task.destroy();
+    throw e;
   }
 }

@@ -37,7 +37,15 @@ describe('fixtures are detected correctly', () => {
     expect(bleed.detected).toBe(detected);
     expectMm(bleed, { left: b, bottom: b, right: b, top: b });
     expectMm(trimSize(info.view, bleed), { width: w, height: h });
+    await info.doc.loadingTask.destroy();
   });
+});
+
+it('keeps the document open for rendering', async () => {
+  const { doc } = await readInterior(pdfjs, fixture('interior'));
+  const page = await doc.getPage(120); // pages can still be read after the measurements
+  expect(page.view).toHaveLength(4);
+  await doc.loadingTask.destroy();
 });
 
 it('rejects a PDF with a rotated page', async () => {
