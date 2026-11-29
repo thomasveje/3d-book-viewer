@@ -11,6 +11,7 @@ export function blockBox(trim, thickness) {
 }
 
 export const center = (box) => box.min.map((v, i) => (v + box.max[i]) / 2);
+export const size = (box) => box.max.map((v, i) => v - box.min[i]);
 
 // Camera distance from a face's centre so a w × h face fits a perspective view
 // with vertical field of view `fov` (degrees) and the given aspect (width / height), with some margin.
@@ -25,11 +26,12 @@ export function fitDistance(w, h, fov, aspect, margin = 1.15) {
 // back with the spine right.
 export function presets(box, fov, aspect) {
   const c = center(box);
-  const [w, h, t] = box.max.map((v, i) => v - box.min[i]);
+  const s = size(box);
+  const [w, h, t] = s;
   const up = [0, 1, 0];
   const at = (axis, sign, faceW) => {
     const p = [...c];
-    p[axis] += sign * ([w, h, t][axis] / 2 + fitDistance(faceW, h, fov, aspect));
+    p[axis] += sign * (s[axis] / 2 + fitDistance(faceW, h, fov, aspect));
     return { position: p, target: c, up };
   };
   return {

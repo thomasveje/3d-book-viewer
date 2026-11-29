@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { presets } from './geometry.js';
+import { center, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -79,12 +79,11 @@ export function createScene(canvas) {
       box = b;
       block.visible = !!b;
       if (!b) return render();
-      const size = b.max.map((v, i) => v - b.min[i]);
-      const mid = b.min.map((v, i) => v + size[i] / 2);
-      block.scale.set(...size);
-      block.position.set(...mid);
-      along.repeat.set(size[2] / STRIPE_MM, 1);
-      across.repeat.set(1, size[2] / STRIPE_MM);
+      const s = size(b);
+      block.scale.set(...s);
+      block.position.set(...center(b));
+      along.repeat.set(s[2] / STRIPE_MM, 1); // stripes across the thickness
+      across.repeat.set(1, s[2] / STRIPE_MM);
       render();
     },
     // Put rendered pages (canvases cropped to the trim) on the front and back faces; null leaves bare paper.
