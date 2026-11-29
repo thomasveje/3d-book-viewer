@@ -204,7 +204,8 @@ block (paper colour, fine stripe pattern like the other edges).
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
   when the book is closed, shrinking as the front cover opens.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
-  at a fixed spacing (one line per 0.1 mm sheet would only shimmer).
+  0.5 mm apart (one line per 0.1 mm sheet would blur to flat colour at
+  normal viewing distance).
 - **Shading (decision 2026-11-29):** ambient light plus a directional light that
   moves with the camera, so the face looked at square on shows paper and page
   at their own colour and faces seen at an angle shade off. Darker toward the
@@ -254,7 +255,8 @@ it; the 3D scene is fed from the same function. The scene gets its own module;
 the geometry it is built from stays in pure, unit-tested functions.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
-(should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2.
+(should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2;
+without it the panel still works and the view says WebGL2 is missing.
 Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 ## 9. Testing

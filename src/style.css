@@ -4,7 +4,7 @@ aside { padding: 0 1rem; overflow-y: auto; }
 #viewer { position: relative; min-height: 20rem; }
 #scene { display: block; width: 100%; height: 100%; touch-action: none; }
 #views { position: absolute; top: 0.75rem; left: 50%; transform: translateX(-50%); display: flex; gap: 0.25rem; }
-#views[hidden] { display: none; }
+[hidden] { display: none !important; }
 @media (max-width: 50rem) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; } }
 .drop { display: block; border: 2px dashed GrayText; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; }
 .drop.over { border-color: Highlight; }
