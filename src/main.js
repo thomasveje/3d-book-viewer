@@ -15,34 +15,22 @@ const evenBleed = (b) => {
   const e = [b.left, b.right, b.top, b.bottom].map((v) => round(v, 2));
   return e.every((v) => v === e[0]) ? e[0] : null;
 };
-let book = null; // { pages, view, bleed }
-let loading = 0; // only the most recent load may update the page
-let cal = caliper(DEFAULTS.grammage, DEFAULTS.volume); // last valid caliper, µm; inputs may be empty while retyping
 
-$('in-grammage').value = DEFAULTS.grammage;
-$('in-volume').value = DEFAULTS.volume;
-$('in-caliper').value = cal;
+// The one app state (PLAN.md section 8). Change it, then call update().
+const state = {
+  name: '',
+  book: null, // { pages, view, trimBox, bleed }
+  caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
+  status: '',
+  loading: 0, // only the most recent load may change the state
+};
 
-async function load(file) {
-  const me = ++loading;
-  $('status').textContent = `Reading ${file.name}…`;
-  try {
-    const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
-    if (me !== loading) return;
-    book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
-    $('in-bleed').value = evenBleed(book.bleed) ?? '';
-    $('name').textContent = file.name;
-    $('status').textContent = '';
-    $('result').hidden = false;
-    show();
-  } catch (e) {
-    if (me !== loading) return;
-    $('result').hidden = true;
-    $('status').textContent = `Could not read ${file.name}: ${e.message}`;
-  }
-}
-
-function show() {
+// Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten.
+function update() {
+  const { book } = state;
+  $('status').textContent = state.status;
+  $('result').hidden = !book;
+  if (!book) return;
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   const even = evenBleed(bleed);
@@ -50,34 +38,58 @@ function show() {
     ? `${fmt(even, 2)} mm`
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
+  $('name').textContent = state.name;
   $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm`;
   $('bleed').textContent = `${amount} (${source})`;
   $('sheets').textContent = sheets(pages);
-  $('block').textContent = `${fmt(blockThickness(pages, cal), 2)} mm (${fmt(cal)} µm per sheet)`;
+  $('block').textContent = `${fmt(blockThickness(pages, state.caliper), 2)} mm (${fmt(state.caliper)} µm per sheet)`;
 }
+
+async function load(file) {
+  const me = ++state.loading;
+  state.status = `Reading ${file.name}…`;
+  update();
+  try {
+    const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()));
+    if (me !== state.loading) return;
+    state.book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
+    state.name = file.name;
+    state.status = '';
+    $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
+  } catch (e) {
+    if (me !== state.loading) return;
+    state.book = null;
+    state.status = `Could not read ${file.name}: ${e.message}`;
+  }
+  update();
+}
+
+$('in-grammage').value = DEFAULTS.grammage;
+$('in-volume').value = DEFAULTS.volume;
+$('in-caliper').value = state.caliper;
 
 $('in-bleed').addEventListener('input', (e) => {
   const v = Number(e.target.value);
-  if (!book || e.target.value === '' || v < 0) return;
+  if (!state.book || e.target.value === '' || v < 0) return;
   const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(book.view, bleed);
+  const trim = trimSize(state.book.view, bleed);
   if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  book.bleed = bleed;
-  show();
+  state.book.bleed = bleed;
+  update();
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const c = caliper(Number($('in-grammage').value), Number($('in-volume').value));
     if (!(c > 0)) return; // empty or zero while retyping
-    cal = $('in-caliper').value = round(c, 1);
-    if (book) show();
+    state.caliper = $('in-caliper').value = round(c, 1);
+    update();
   });
 }
 $('in-caliper').addEventListener('input', (e) => {
   if (!(Number(e.target.value) > 0)) return;
-  cal = Number(e.target.value);
-  if (book) show();
+  state.caliper = Number(e.target.value);
+  update();
 });
 
 $('file').addEventListener('change', (e) => {
