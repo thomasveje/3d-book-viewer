@@ -242,6 +242,13 @@ later extra, not a v1 requirement.
 
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
+**App state (M2):** M1 keeps its state in loose module variables in
+`main.js` and writes the panel from one `show()`. When the 3D scene arrives,
+this becomes one state object (the open document, measurements, bleed, paper)
+and one update function that feeds both the panel and the scene. The scene gets
+its own module; the geometry it is built from stays in pure, unit-tested
+functions.
+
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
 (should work; WebGL2 and pdf.js both support it). Any OS. Minimum: WebGL2.
 Touch (pinch/drag) on tablets is nice to have, not required for v1.
@@ -272,7 +279,7 @@ are added on top of it.
 | # | Milestone | Scope | Done when |
 |---|---|---|---|
 | M1 | Read the PDF | Drop an interior PDF; show page count, trim size, bleed (TrimBox or 3 mm fallback), sheets and expected block thickness from default paper. Paper and bleed editable. No 3D yet. | Every fixture is detected correctly (unit tests) and it works live in all three browsers. |
-| M2 | Closed book, interior only (case B) | The bare block in 3D at true size and thickness: page 1 is the front, the last page the back, striped edges. Orbit camera, Front / Spine / Back presets. Page rendering set up for the rest of v1: pdf.js support files served from the site, and the document kept open after reading (section 4). | Screenshot tests of front, spine and back pass; an A5, 120-page fixture measures 148 × 210 × 7.0 mm in the model. |
+| M2 | Closed book, interior only (case B) | The bare block in 3D at true size and thickness: page 1 is the front, the last page the back, striped edges. Orbit camera, Front / Spine / Back presets. Page rendering set up for the rest of v1: pdf.js support files served from the site, and the document kept open after reading (section 4). One app state feeding panel and scene (section 8). | Screenshot tests of front, spine and back pass; an A5, 120-page fixture measures 148 × 210 × 7.0 mm in the model. |
 | M3 | Open and page through | Spreads across the gutter, page turn with curl, click / arrow keys, spread slider, "pp. 42–43" label. Pages rendered on demand with a texture cache. | Screenshots of an open spread and a mid-turn pass; the full-bleed spread lines up across the gutter; a 1000-page PDF stays smooth. |
 | M4 | Paperback with cover (case A) | Cover PDF wrapped around the physical block, inside cover included. Cover loaded separately from the interior: added, replaced or removed at any time without reloading the interior. Spine check report; switch between paper-based and cover-based spine. | Correct-spine fixture reports OK; wrong-spine fixture reports an error and the artwork visibly creeps in 3D; adding, swapping and removing a cover on a loaded interior works (e2e test). |
 | M5 | Wizard | File classification incl. combined PDF (case C), the five wizard steps (section 2), settings remembered in the browser. | Every fixture case (A, B, C, odd page count, mixed sizes) is classified and flagged correctly. |
