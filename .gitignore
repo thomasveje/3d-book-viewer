@@ -1,6 +1,5 @@
-# generated test PDFs and screenshots
+# generated test PDFs (screenshot baselines are committed)
 tests/fixtures/out/
-tests/screenshots/
 # build output
 dist/
 node_modules/
