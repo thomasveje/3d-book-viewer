@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, pagesNear, sheets, spread, spreadLabel, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, facePages, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -41,6 +41,8 @@ const state = {
   status: '',
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
+  target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
+  turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   loading: 0, // only the most recent load may change the state
 };
 
@@ -50,7 +52,10 @@ function update() {
   $('status').textContent = state.status || state.pagesError;
   $('result').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
-  if (!book) return scene?.setBook(null);
+  if (!book) {
+    scene?.setLeaf(null);
+    return scene?.setBook(null);
+  }
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   const even = evenBleed(bleed);
@@ -67,12 +72,33 @@ function update() {
   $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
   const leaves = sheets(pages);
   $('turn').max = leaves;
-  $('turn').value = state.k;
-  $('spread').textContent = spreadLabel(state.k, pages);
-  $('prev').disabled = state.k === 0;
-  $('next').disabled = state.k === leaves;
-  $('views').querySelector('[data-view=spine]').disabled = state.k > 0 && state.k < leaves; // no spine while open
-  scene?.setBook(stacks(trim, leaves, state.caliper / 1000, state.k));
+  $('turn').value = state.target;
+  $('spread').textContent = spreadLabel(state.target, pages);
+  $('prev').disabled = state.target === 0;
+  $('next').disabled = state.target === leaves;
+  const open = state.turn || (state.k > 0 && state.k < leaves);
+  $('views').querySelector('[data-view=spine]').disabled = !!open; // no spine while open
+  drawBook();
+}
+
+// The book in the scene: two stacks, and the leaf between them while one turns.
+function drawBook() {
+  if (!scene) return;
+  const { pages, view, bleed } = state.book;
+  const trim = trimSize(view, bleed);
+  const leaves = sheets(pages);
+  const sheet = state.caliper / 1000; // mm
+  const { turn } = state;
+  if (!turn) {
+    scene.setBook(stacks(trim, leaves, sheet, state.k));
+    return scene.setLeaf(null);
+  }
+  scene.setBook(stacks(trim, leaves - 1, sheet, turn.leaf));
+  // The leaf's upper side goes from the top of the right stack to the top of the left one.
+  const from = (leaves - turn.leaf) * sheet;
+  const to = (turn.leaf + 1) * sheet;
+  const t = ease(turn.p);
+  scene.setLeaf({ t: turn.forward ? t : 1 - t, trim, from, to });
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
@@ -90,14 +116,10 @@ const cache = scene && pageCache({
   },
 });
 
-// Which page each face of the two stacks shows: the spread on top, page 1 under the left stack and the last
-// page under the right one (blank when it isn't printed); null for a face that isn't there or is blank.
+// Which page each face shows now (book.js facePages).
 function faces() {
-  const { pages } = state.book;
-  const { k } = state;
-  const { left, right } = spread(k, pages);
-  const last = spread(sheets(pages), pages).left;
-  return { leftTop: left, rightTop: right, leftBottom: k > 0 ? 1 : null, rightBottom: k < sheets(pages) ? last : null };
+  const { turn, k } = state;
+  return turn ? facePages(state.book.pages, turn.leaf, turn.leaf + 1) : facePages(state.book.pages, k, k);
 }
 
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
@@ -110,8 +132,7 @@ function showPages() {
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = faces();
-  const outside = [f.leftBottom, f.rightBottom].filter(Boolean);
-  cache.want([...new Set([f.leftTop, f.rightTop, ...outside, ...pagesNear(state.k, state.book.pages)])].filter(Boolean));
+  cache.want([...new Set([...Object.values(f), ...pagesNear(state.target, state.book.pages)])].filter(Boolean));
   showPages();
 }
 
@@ -126,14 +147,58 @@ function renderPages() {
   wantPages();
 }
 
-// Show the book with `k` leaves turned (clamped to the book). The camera stays where it is.
-function turnTo(k) {
+// Paging. A turn takes TURN_MS; while more turns are queued each runs faster, up to four times, so holding
+// → flips through the book. The camera stays where it is.
+const TURN_MS = 700;
+const ease = (p) => p * p * (3 - 2 * p); // starts and ends gently
+let last = null; // time of the previous animation frame, null when not animating
+
+// Turn leaves one at a time until k reaches k + `by` (clamped to the book).
+function turnBy(by) {
   if (!state.book) return;
-  k = Math.max(0, Math.min(sheets(state.book.pages), k));
-  if (k === state.k) return;
-  state.k = k;
+  const target = Math.max(0, Math.min(sheets(state.book.pages), state.target + by));
+  if (target === state.target) return;
+  state.target = target;
+  update();
+  if (!scene) {
+    state.k = target; // no view to animate
+    return;
+  }
+  wantPages();
+  if (last === null) requestAnimationFrame(frame);
+}
+
+// Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
+function jumpTo(k) {
+  if (!state.book) return;
+  state.k = state.target = Math.max(0, Math.min(sheets(state.book.pages), k));
+  state.turn = null;
   update();
   if (scene) wantPages();
+}
+
+function frame(now) {
+  const dt = last === null ? 0 : now - last;
+  last = now;
+  if (!state.turn) {
+    if (!state.book || state.k === state.target) {
+      last = null;
+      return;
+    }
+    const forward = state.target > state.k;
+    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
+    update();
+    showPages();
+  }
+  const turn = state.turn;
+  turn.p = Math.min(1, turn.p + (dt * Math.min(4, Math.max(1, Math.abs(state.target - state.k)))) / TURN_MS);
+  if (turn.p === 1) {
+    state.k += turn.forward ? 1 : -1;
+    state.turn = null;
+    update();
+    showPages();
+  } else drawBook();
+  requestAnimationFrame(frame);
 }
 
 async function load(file) {
@@ -147,7 +212,8 @@ async function load(file) {
     state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.name = file.name;
     state.status = '';
-    state.k = 0; // a new book starts closed, front up
+    state.k = state.target = 0; // a new book starts closed, front up
+    state.turn = null;
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
     scene?.view('front'); // a new book starts square on to its front
@@ -193,18 +259,18 @@ $('in-caliper').addEventListener('input', (e) => {
 $('views').addEventListener('click', (e) => {
   if (e.target.dataset.view) scene.view(e.target.dataset.view);
 });
-$('prev').addEventListener('click', () => turnTo(state.k - 1));
-$('next').addEventListener('click', () => turnTo(state.k + 1));
-$('turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));
+$('prev').addEventListener('click', () => turnBy(-1));
+$('next').addEventListener('click', () => turnBy(+1));
+$('turn').addEventListener('input', (e) => jumpTo(Number(e.target.value)));
 // ← → turn a leaf, Home and End go to the front and the back; not while typing in a field (the slider
 // handles its own keys) or with a modifier held, which belongs to the browser.
-const KEYS = { ArrowLeft: (k) => k - 1, ArrowRight: (k) => k + 1, Home: () => 0, End: () => Infinity };
+const KEYS = { ArrowLeft: () => turnBy(-1), ArrowRight: () => turnBy(+1), Home: () => jumpTo(0), End: () => jumpTo(Infinity) };
 document.addEventListener('keydown', (e) => {
-  const to = KEYS[e.key];
-  if (!to || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select')) return;
+  const act = KEYS[e.key];
+  if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select')) return;
   if (!state.book || !scene) return;
   e.preventDefault();
-  turnTo(to(state.k));
+  act();
 });
 
 $('file').addEventListener('change', (e) => {

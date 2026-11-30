@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { leafPages, sheets, spread, spreadLabel } from '../../src/book.js';
+import { facePages, leafPages, sheets, spread, spreadLabel } from '../../src/book.js';
 
 it('puts two pages on each leaf, the last back blank in an odd book', () => {
   expect(leafPages(0, 120)).toEqual({ front: 1, back: 2 });
@@ -20,4 +20,14 @@ it.each([
   expect(k).toBeLessThanOrEqual(sheets(pages));
   expect(spread(k, pages)).toEqual({ left, right });
   expect(spreadLabel(k, pages)).toBe(label);
+});
+
+it('puts the right page on every face, settled and while a leaf turns', () => {
+  expect(facePages(120, 0, 0)).toEqual({ leftTop: null, rightTop: 1, leftBottom: null, rightBottom: 120, leafFront: null, leafBack: null });
+  expect(facePages(120, 21, 21)).toMatchObject({ leftTop: 42, rightTop: 43, leftBottom: 1, rightBottom: 120 });
+  // Leaf 21 (pages 43 and 44) turning: 42 stays on the left, 45 shows on the right beneath it.
+  expect(facePages(120, 21, 22)).toEqual({ leftTop: 42, rightTop: 45, leftBottom: 1, rightBottom: 120, leafFront: 43, leafBack: 44 });
+  // The last leaf of an odd book turning: nothing left on the right, its back blank.
+  expect(facePages(121, 60, 61)).toEqual({ leftTop: 120, rightTop: null, leftBottom: 1, rightBottom: null, leafFront: 121, leafBack: null });
+  expect(facePages(121, 61, 61)).toMatchObject({ leftTop: null, rightTop: null, leftBottom: 1 });
 });

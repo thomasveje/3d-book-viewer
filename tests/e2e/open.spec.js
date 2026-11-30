@@ -78,3 +78,22 @@ test('starts a new book closed', async ({ page }) => {
   await expect(page.locator('#pages')).toContainText('121');
   await expect(label(page)).toHaveText('p. 1');
 });
+
+// The page clock drives the animation frames, so the turn can be stopped exactly halfway. Its frames come
+// every 16 ms of page time; the clock is paused on one, so every run sees the same frames.
+test('bends the leaf as it turns', async ({ page }) => {
+  await page.clock.install();
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.clock.runFor(16 - ((await page.evaluate(() => performance.now())) % 16));
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(16); // the first frame starts the turn
+  await page.clock.runFor(350); // half of the 700 ms turn
+  await expect(label(page)).toHaveText('pp. 44–45');
+  await shot(page, 'mid-turn.png');
+  await page.clock.runFor(1000);
+  await shot(page, 'after-turn.png');
+});

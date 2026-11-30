@@ -73,3 +73,19 @@ export function pagesNear(k, pages, reach = 2) {
   }
   return [...new Set(list.filter(Boolean))];
 }
+
+// The pages on each face of the book with leaves 0 … a − 1 on the left and b … last on the right: b = a when
+// no leaf is turning, b = a + 1 while leaf a turns. The spread on top, page 1 under the left stack, the last
+// page under the right one, and the turning leaf's two pages; null for a face that isn't there or is blank.
+export function facePages(pages, a, b) {
+  const n = sheets(pages);
+  const turning = b > a ? leafPages(a, pages) : { front: null, back: null };
+  return {
+    leftTop: a > 0 ? leafPages(a - 1, pages).back : null,
+    rightTop: b < n ? leafPages(b, pages).front : null,
+    leftBottom: a > 0 ? 1 : null,
+    rightBottom: b < n ? leafPages(n - 1, pages).back : null,
+    leafFront: turning.front,
+    leafBack: turning.back,
+  };
+}

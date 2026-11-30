@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { center, presets, size } from './geometry.js';
+import { center, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -86,6 +86,37 @@ export function createScene(canvas) {
   const right = stack();
   let book = { left: null, right: null };
 
+  // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
+  // upper side (as it lies on the right), back page on its lower side. Both sides share the positions; the
+  // back's u is mirrored so the back page reads the right way round once the leaf lies on the left.
+  const strip = (mirror) => {
+    const g = new THREE.BufferGeometry();
+    const uv = [];
+    for (let i = 0; i <= LEAF_SEGMENTS; i++) {
+      const u = i / LEAF_SEGMENTS;
+      uv.push(mirror ? 1 - u : u, 0, mirror ? 1 - u : u, 1); // tail, head
+    }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const index = [];
+    for (let i = 0; i < LEAF_SEGMENTS; i++) {
+      const [a, b, c, d] = [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3];
+      index.push(a, c, b, b, c, d); // counter-clockwise seen from +z while the leaf lies on the right
+    }
+    g.setIndex(index);
+    return g;
+  };
+  const leafPositions = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3);
+  const leafFront = page();
+  const leafBack = page();
+  leafBack.side = THREE.BackSide;
+  const leafMeshes = [[strip(false), leafFront], [strip(true), leafBack]].map(([g, m]) => {
+    g.setAttribute('position', leafPositions);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  });
+
   function render() {
     renderer.render(scene, camera);
   }
@@ -117,10 +148,31 @@ export function createScene(canvas) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     },
-    // Put page textures on the stacks' faces: { leftTop, leftBottom, rightTop, rightBottom }; null or
-    // undefined leaves bare paper.
+    // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
+    // from height `from` to height `to` (mm), or hide it for null. Trim size in mm.
+    setLeaf(leaf) {
+      for (const m of leafMeshes) m.visible = !!leaf;
+      if (leaf) {
+        const { t, trim, from, to } = leaf;
+        const z0 = hingeHeight(t, from, to);
+        const points = leafCurve(t, trim.width);
+        points.forEach(([x, z], i) => {
+          leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
+          leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
+        });
+        leafPositions.needsUpdate = true;
+        for (const m of leafMeshes) {
+          m.geometry.computeVertexNormals();
+          m.geometry.computeBoundingSphere();
+        }
+      }
+      render();
+    },
+    // Put page textures on the faces: { leftTop, leftBottom, rightTop, rightBottom, leafFront, leafBack };
+    // null or undefined leaves bare paper.
     setPages(pages) {
-      const faces = [[left.top, pages.leftTop], [left.bottom, pages.leftBottom], [right.top, pages.rightTop], [right.bottom, pages.rightBottom]];
+      const faces = [[left.top, pages.leftTop], [left.bottom, pages.leftBottom], [right.top, pages.rightTop], [right.bottom, pages.rightBottom],
+        [leafFront, pages.leafFront], [leafBack, pages.leafBack]];
       for (const [material, map] of faces) {
         if (material.map === (map ?? null)) continue;
         material.map = map ?? null;
@@ -131,6 +183,7 @@ export function createScene(canvas) {
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     // Returns false for a view the book doesn't have now (the spine while it is open).
     view(name) {
+      if (!book.left && !book.right) return false; // a one-leaf book mid-turn
       const p = presets(book, FOV, camera.aspect)[name];
       if (!p) return false;
       camera.position.set(...p.position);
