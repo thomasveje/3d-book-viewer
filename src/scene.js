@@ -122,6 +122,9 @@ export function createScene(canvas) {
 
   function render() {
     renderer.render(scene, camera);
+    // For tests: the work per frame and the memory don't grow with the number of pages.
+    canvas.dataset.calls = renderer.info.render.calls;
+    canvas.dataset.textures = renderer.info.memory.textures;
   }
 
   function resize() {
