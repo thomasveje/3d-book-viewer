@@ -1,6 +1,6 @@
 # 3D Book Viewer — plan
 
-> **Status:** M1 is done and live; M2 is next (section 10). This file holds the
+> **Status:** M1 and M2 are done and live; M3 is next (section 10). This file holds the
 > design and the decisions as they are now, never how they were (git keeps the
 > history); a PR that changes either updates it. Open questions are collected at
 > the end.
@@ -150,7 +150,7 @@ not replace the printer.
   viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
   with pdf.js's print intent, so annotations show as they would print, and the
   texture is multiplied by the paper colour, as ink sits on the paper.
-- **Support files (M2):** pdf.js loads extra files at runtime when rendering:
+- **Support files:** pdf.js loads extra files at runtime when rendering:
   `wasm/` (JPEG 2000 images, ICC colour), `cmaps/` (fonts without a built-in
   encoding), `iccs/` and `standard_fonts/` (fonts the PDF doesn't embed). They
   ship in `pdfjs-dist` and are copied into the build (under `pdfjs/`, by a small
@@ -160,7 +160,7 @@ not replace the printer.
   without an error. Fonts the PDF doesn't embed always use pdf.js's own
   substitutes (`useSystemFonts: false`), never the computer's fonts, so a page
   looks the same on every machine.
-- **The document stays open (M2):** reading the measurements and rendering
+- **The document stays open:** reading the measurements and rendering
   pages use one pdf.js document, opened once per file and destroyed only when
   another file replaces it. pdf.js takes the file's bytes without a copy, so
   they can't be read a second time.
@@ -258,7 +258,7 @@ later extra, not a v1 requirement.
 
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
-**App state (M2):** `main.js` keeps one state object (the open document,
+**App state:** `main.js` keeps one state object (the open document,
 measurements, bleed, paper) and one update function that draws the panel from
 it; the 3D scene's block is fed from the same function. Page textures are
 not: rendering is slow, so pages are rendered by their own function, only when
