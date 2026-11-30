@@ -95,11 +95,11 @@ function showPages() {
 // Start rendering the pages in view afresh, for a new file or bleed.
 function renderPages() {
   if (!scene || !state.book) return;
-  cache.clear();
   if (state.pagesError) {
     state.pagesError = '';
-    update();
+    update(); // draws, so before clear() frees the textures still on the block
   }
+  cache.clear();
   const { front, back } = outer(state.book.pages);
   cache.want([front, back].filter(Boolean));
   showPages();
