@@ -65,22 +65,24 @@ function update() {
   scene?.setBlock(blockBox(trim, thickness));
 }
 
-// Render the pages on the outside of the block for the current bleed. Only the latest call may show its pages.
-let rendering = 0;
+// Render the pages on the outside of the block for the current bleed. A newer call cancels this one,
+// so typing a bleed doesn't queue a render per keystroke.
+let rendering = null; // AbortController of the latest render
 async function renderOuter() {
   if (!scene || !state.book) return;
-  const me = ++rendering;
+  rendering?.abort();
+  const { signal } = (rendering = new AbortController());
   const { doc, pages, bleed } = state.book;
   $('scene').dataset.pages = 'rendering'; // for tests
   const n = outerPages(pages);
   try {
-    const front = await renderPage(doc, n.front, bleed);
-    const back = n.back && (await renderPage(doc, n.back, bleed));
-    if (me !== rendering) return;
+    const front = await renderPage(doc, n.front, bleed, signal);
+    const back = n.back && (await renderPage(doc, n.back, bleed, signal));
+    if (signal.aborted) return;
     scene.setPages({ front, back });
     $('scene').dataset.pages = 'done';
   } catch (e) {
-    if (me === rendering) console.warn('Could not render the pages:', e.message);
+    if (!signal.aborted) console.warn('Could not render the pages:', e.message);
   }
 }
 

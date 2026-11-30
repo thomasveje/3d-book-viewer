@@ -43,10 +43,14 @@ test('leaves the back blank when the last leaf has no printed back', async ({ pa
 });
 
 test('re-crops the pages when the bleed is edited', async ({ page }) => {
+  const warnings = [];
+  page.on('console', (m) => m.text().includes('Could not render') && warnings.push(m.text()));
   await show(page, 'interior');
+  await page.locator('#in-bleed').fill('5'); // a render the next edit cancels
   await page.locator('#in-bleed').fill('0'); // the bleed now shows on the 154 × 216 mm block
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   await shot(page, 'front-no-bleed.png');
+  expect(warnings).toEqual([]); // a cancelled render is not an error
 });
 
 test('renders pages with files from our own site only', async ({ page, baseURL }) => {

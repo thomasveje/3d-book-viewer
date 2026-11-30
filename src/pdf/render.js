@@ -1,5 +1,5 @@
 // Render PDF pages to canvases cropped to the trim, for textures (PLAN.md section 4).
-import { PT } from '../book.js';
+import { PT, trimSize } from '../book.js';
 
 export const PAGE_PX = 1400; // texture height of the trim, "normal" quality
 
@@ -7,16 +7,14 @@ export const PAGE_PX = 1400; // texture height of the trim, "normal" quality
 // `view` is the page box in points, `bleed` per edge in mm. Returns the scale, the offsets
 // that move the trim's top-left corner to the canvas origin, and the canvas size.
 export function trimViewport(view, bleed, px = PAGE_PX) {
-  const trimH = (view[3] - view[1]) * PT - bleed.top - bleed.bottom; // mm
-  const trimW = (view[2] - view[0]) * PT - bleed.left - bleed.right;
-  const scale = px / (trimH / PT); // canvas px per point
-  const pxPerMm = scale / PT;
+  const trim = trimSize(view, bleed);
+  const pxPerMm = px / trim.height;
   return {
-    scale,
+    scale: pxPerMm * PT, // canvas px per point
     offsetX: -bleed.left * pxPerMm,
     offsetY: -bleed.top * pxPerMm,
-    width: Math.round(trimW * pxPerMm),
-    height: Math.round(px),
+    width: Math.round(trim.width * pxPerMm),
+    height: px,
   };
 }
 
@@ -25,13 +23,20 @@ export function trimViewport(view, bleed, px = PAGE_PX) {
 export const outerPages = (pages) => ({ front: 1, back: pages % 2 ? null : pages });
 
 // Page `n` (1-based) of an open pdf.js document, as printed (print intent), cropped to the trim.
-export async function renderPage(doc, n, bleed, px = PAGE_PX) {
+// Aborting `signal` cancels the render, which then rejects.
+export async function renderPage(doc, n, bleed, signal) {
   const page = await doc.getPage(n);
-  const { scale, offsetX, offsetY, width, height } = trimViewport(page.view, bleed, px);
+  signal.throwIfAborted();
+  const { scale, offsetX, offsetY, width, height } = trimViewport(page.view, bleed);
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
-  await page.render({ canvas, viewport: page.getViewport({ scale, offsetX, offsetY }), intent: 'print' }).promise;
-  page.cleanup();
+  const task = page.render({ canvas, viewport: page.getViewport({ scale, offsetX, offsetY }), intent: 'print' });
+  signal.addEventListener('abort', () => task.cancel(), { once: true });
+  try {
+    await task.promise;
+  } finally {
+    page.cleanup();
+  }
   return canvas;
 }
