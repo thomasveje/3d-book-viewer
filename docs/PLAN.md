@@ -149,7 +149,9 @@ not replace the printer.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
   viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
   with pdf.js's print intent, so annotations show as they would print, and the
-  texture is multiplied by the paper colour, as ink sits on the paper.
+  texture is multiplied by the paper colour, as ink sits on the paper. The
+  canvas is not opaque, so text gets grey anti-aliasing: sub-pixel (coloured)
+  anti-aliasing would show as colour fringes on the 3D page.
 - **Support files:** pdf.js loads extra files at runtime when rendering:
   `wasm/` (JPEG 2000 images, ICC colour), `cmaps/` (fonts without a built-in
   encoding), `iccs/` and `standard_fonts/` (fonts the PDF doesn't embed). They
