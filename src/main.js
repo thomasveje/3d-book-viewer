@@ -128,7 +128,7 @@ const cache = scene && pageCache({
   ready: showPages,
   failed: (n, e) => {
     // Said in the panel: bare paper alone would look like a book whose pages are blank.
-    state.pagesError ||= `Could not render page ${n}: ${e.message}`; // the first; the rest likely fail alike
+    state.pagesError ||= `Could not render page ${n}: ${e.message}`; // the first: pages render most important first
     update();
     showPages();
   },
@@ -157,11 +157,11 @@ function wantPages() {
 // Start rendering the pages afresh, for a new file or bleed.
 function renderPages() {
   if (!scene || !state.book) return;
-  cache.clear();
   if (state.pagesError) {
     state.pagesError = '';
-    update();
+    update(); // draws, so before clear() frees the textures still on the block
   }
+  cache.clear();
   wantPages();
 }
 
