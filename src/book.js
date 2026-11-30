@@ -39,3 +39,24 @@ export function trimSize(view, bleed) {
 export const sheets = (pages) => Math.ceil(pages / 2);
 export const caliper = (grammage, volume) => grammage * volume; // µm per sheet
 export const blockThickness = (pages, caliperUm) => (sheets(pages) * caliperUm) / 1000; // mm
+
+// Pages on leaf `i` (0-based, from the front). Leaf i carries pages 2i + 1 (front) and 2i + 2 (back);
+// a page past the end, the back of an odd book's last leaf, is blank: null.
+export function leafPages(i, pages) {
+  const page = (n) => (n <= pages ? n : null);
+  return { front: page(2 * i + 1), back: page(2 * i + 2) };
+}
+
+// The pages facing up with `k` leaves turned (0 = closed front up, sheets(pages) = closed back up).
+// The left page is the back of the last leaf turned, the right the front of the next; null where none.
+export const spread = (k, pages) => ({
+  left: k > 0 ? leafPages(k - 1, pages).back : null,
+  right: k < sheets(pages) ? leafPages(k, pages).front : null,
+});
+
+// "p. 1", "pp. 42–43", "p. 120"; an odd book closed back up shows its last leaf's blank back.
+export function spreadLabel(k, pages) {
+  const { left, right } = spread(k, pages);
+  if (left && right) return `pp. ${left}–${right}`;
+  return left || right ? `p. ${left ?? right}` : 'Blank back';
+}
