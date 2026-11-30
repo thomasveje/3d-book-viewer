@@ -5,7 +5,7 @@ import { readInterior } from './pdf/read.js';
 import { outerPages, renderPage } from './pdf/render.js';
 import { blockBox } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, sheets, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -35,7 +35,7 @@ try {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, pages, view, trimBox, bleed }; doc is the open pdf.js document
+  book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   pagesError: '', // why the outer pages could not be rendered; shown until a render starts again
@@ -73,16 +73,16 @@ async function renderOuter() {
   if (!scene || !state.book) return;
   rendering?.abort();
   const { signal } = (rendering = new AbortController());
-  const { doc, pages, bleed } = state.book;
+  const book = state.book;
   $('scene').dataset.pages = 'rendering'; // for tests
   if (state.pagesError) {
     state.pagesError = '';
     update();
   }
-  const n = outerPages(pages);
+  const n = outerPages(book.pages);
   try {
-    const front = await renderPage(doc, n.front, bleed, signal);
-    const back = n.back && (await renderPage(doc, n.back, bleed, signal));
+    const front = await renderPage(book.doc, n.front, pageBleed(book, n.front), signal);
+    const back = n.back && (await renderPage(book.doc, n.back, pageBleed(book, n.back), signal));
     if (signal.aborted) return;
     scene.setPages({ front, back });
     $('scene').dataset.pages = 'done';
@@ -103,7 +103,7 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     state.book?.doc.loadingTask.destroy();
-    state.book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
+    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.name = file.name;
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';

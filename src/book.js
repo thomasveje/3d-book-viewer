@@ -21,6 +21,12 @@ export function detectBleed(view, trimBox, fallback = DEFAULTS.bleed) {
   return { left: mm(t0 - x0), bottom: mm(u0 - y0), right: mm(x1 - t1), top: mm(y1 - u1), detected: true };
 }
 
+// Bleed of page `n` (1-based) of a book { view, trimBoxes, bleed }. Each page has its own TrimBox: with no
+// bleed at the gutter, right- and left-hand pages have it on opposite sides. A page without one uses page 1's;
+// an edited bleed applies to every page. Pages are assumed to be page 1's size (`view`), as everywhere else.
+export const pageBleed = (book, n) =>
+  book.bleed.edited ? book.bleed : detectBleed(book.view, book.trimBoxes[n - 1] ?? book.trimBoxes[0]);
+
 // Trim size in mm: page size minus the bleed on each edge.
 export function trimSize(view, bleed) {
   const [x0, y0, x1, y1] = view;

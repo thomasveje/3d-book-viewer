@@ -42,6 +42,19 @@ test('leaves the back blank when the last leaf has no printed back', async ({ pa
   await shot(page, 'back-blank.png');
 });
 
+// Bleed on the outer edge only: page 1 has it on the right, the last page on the left. Cropped by each page's
+// own TrimBox, the book looks exactly like the one with bleed all round.
+test('crops page 1 by its own TrimBox when the gutter has no bleed', async ({ page }) => {
+  await show(page, 'interior_no_gutter_bleed');
+  await shot(page, 'front.png');
+});
+
+test('crops the last page by its own TrimBox when the gutter has no bleed', async ({ page }) => {
+  await show(page, 'interior_no_gutter_bleed');
+  await view(page, 'Back');
+  await shot(page, 'back.png');
+});
+
 test('re-crops the pages when the bleed is edited', async ({ page }) => {
   await show(page, 'interior');
   // Two edits in one go, so the render for 5 is still running when the edit to 0 cancels it.

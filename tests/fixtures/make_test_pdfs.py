@@ -9,15 +9,17 @@ TRIM_W, TRIM_H, BLEED = 148 * mm, 210 * mm, 3 * mm
 PAGES = 120
 
 
-def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, bleed=BLEED):
+def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, bleed=BLEED, gutter_bleed=True):
+    """gutter_bleed=False: bleed on the outer edge only, as some printers ask, so right-hand pages have it on
+    the right and left-hand pages on the left, each with its own TrimBox."""
     TRIM_W, TRIM_H, BLEED = trim_w, trim_h, bleed  # shadow the A5 defaults for this file
-    W, H = TRIM_W + 2 * BLEED, TRIM_H + 2 * BLEED
+    W, H = TRIM_W + (2 if gutter_bleed else 1) * BLEED, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
-    if trimbox:
-        c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
     for n in range(1, pages + 1):
         recto = n % 2 == 1
-        x0, y0 = BLEED, BLEED  # trim origin
+        x0, y0 = (0 if recto and not gutter_bleed else BLEED), BLEED  # trim origin
+        if trimbox:
+            c.setTrimBox((x0, y0, x0 + TRIM_W, y0 + TRIM_H))
         inner = 18 * mm
         outer = 14 * mm
         left = x0 + (inner if recto else outer)
@@ -178,6 +180,7 @@ if __name__ == "__main__":
     interior(f"{out}/interior_odd.pdf", pages=121)  # odd page count: 61 sheets, last leaf blank on the back
     interior(f"{out}/interior_170x240_5mm.pdf", trim_w=170 * mm, trim_h=240 * mm, bleed=5 * mm)  # non-ISO, non-3 mm
     interior(f"{out}/interior_no_bleed.pdf", bleed=0)  # TrimBox equals the page
+    interior(f"{out}/interior_no_gutter_bleed.pdf", gutter_bleed=False)  # bleed on the outer edge only
     # Same interior re-saved the way many modern tools write PDFs: compressed object streams and an xref stream.
     with pikepdf.open(f"{out}/interior.pdf") as pdf:
         pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)

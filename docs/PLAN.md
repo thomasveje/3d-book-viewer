@@ -129,7 +129,10 @@ not replace the printer.
   files are required to have a TrimBox, so most printer-ready exports have it.
   Bleed per edge = distance from the page box (pdf.js `view`) to the TrimBox.
   Fall back to the 3 mm default, and always allow manual override. Crop
-  marks/slug count as extra "bleed".
+  marks/slug count as extra "bleed". Each page is cropped by its own TrimBox:
+  some printers want no bleed at the gutter, so right- and left-hand pages have
+  it on opposite sides. A page without a TrimBox uses page 1's. The panel shows
+  page 1's bleed, and an edited bleed applies to every edge of every page.
 - **Reading the TrimBox (decision 2026-11-28):** pdf.js does not expose page
   boxes other than the crop box, so a small reader of our own
   (`src/pdf/boxes.js`) finds each page's TrimBox: xref tables and streams,
@@ -275,7 +278,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
