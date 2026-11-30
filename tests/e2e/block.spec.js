@@ -43,14 +43,27 @@ test('leaves the back blank when the last leaf has no printed back', async ({ pa
 });
 
 test('re-crops the pages when the bleed is edited', async ({ page }) => {
-  const warnings = [];
-  page.on('console', (m) => m.text().includes('Could not render') && warnings.push(m.text()));
   await show(page, 'interior');
-  await page.locator('#in-bleed').fill('5'); // a render the next edit cancels
-  await page.locator('#in-bleed').fill('0'); // the bleed now shows on the 154 × 216 mm block
+  // Two edits in one go, so the render for 5 is still running when the edit to 0 cancels it.
+  // Then the bleed shows on the 154 × 216 mm block.
+  await page.locator('#in-bleed').evaluate((el) => {
+    for (const v of ['5', '0']) {
+      el.value = v;
+      el.dispatchEvent(new Event('input'));
+    }
+  });
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   await shot(page, 'front-no-bleed.png');
-  expect(warnings).toEqual([]); // a cancelled render is not an error
+  await expect(page.locator('#status')).toBeEmpty(); // a cancelled render is not an error
+});
+
+test('says so when the pages cannot be rendered', async ({ page }) => {
+  await page.goto('/');
+  // Break 2D canvases after the 3D view has its WebGL context, so only the page render fails.
+  await page.evaluate(() => (HTMLCanvasElement.prototype.getContext = () => null));
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'failed');
+  await expect(page.locator('#status')).toContainText('Could not render the pages');
 });
 
 test('renders pages with files from our own site only', async ({ page, baseURL }) => {

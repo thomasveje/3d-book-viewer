@@ -38,13 +38,14 @@ const state = {
   book: null, // { doc, pages, view, trimBox, bleed }; doc is the open pdf.js document
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
+  pagesError: '', // why the outer pages could not be rendered; shown until a render starts again
   loading: 0, // only the most recent load may change the state
 };
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten.
 function update() {
   const { book } = state;
-  $('status').textContent = state.status;
+  $('status').textContent = state.status || state.pagesError;
   $('result').hidden = !book;
   $('views').hidden = !book || !scene;
   if (!book) return scene?.setBlock(null);
@@ -74,6 +75,10 @@ async function renderOuter() {
   const { signal } = (rendering = new AbortController());
   const { doc, pages, bleed } = state.book;
   $('scene').dataset.pages = 'rendering'; // for tests
+  if (state.pagesError) {
+    state.pagesError = '';
+    update();
+  }
   const n = outerPages(pages);
   try {
     const front = await renderPage(doc, n.front, bleed, signal);
@@ -82,7 +87,11 @@ async function renderOuter() {
     scene.setPages({ front, back });
     $('scene').dataset.pages = 'done';
   } catch (e) {
-    if (!signal.aborted) console.warn('Could not render the pages:', e.message);
+    if (signal.aborted) return;
+    // Said in the panel: bare paper alone would look like a book whose outer pages are blank.
+    state.pagesError = `Could not render the pages: ${e.message}`;
+    $('scene').dataset.pages = 'failed';
+    update();
   }
 }
 

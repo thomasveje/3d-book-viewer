@@ -144,7 +144,9 @@ not replace the printer.
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
-  viewport offsets, and uploaded as a mipmapped WebGL texture.
+  viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
+  with pdf.js's print intent, so annotations show as they would print, and the
+  texture is multiplied by the paper colour, as ink sits on the paper.
 - **Support files (M2):** pdf.js loads extra files at runtime when rendering:
   `wasm/` (JPEG 2000 images, ICC colour), `cmaps/` (fonts without a built-in
   encoding), `iccs/` and `standard_fonts/` (fonts the PDF doesn't embed). They
@@ -255,7 +257,11 @@ Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static
 
 **App state (M2):** `main.js` keeps one state object (the open document,
 measurements, bleed, paper) and one update function that draws the panel from
-it; the 3D scene is fed from the same function. The scene gets its own module;
+it; the 3D scene's block is fed from the same function. Page textures are
+not: rendering is slow, so pages are rendered by their own function, only when
+the file or the bleed changes (not on paper edits), and a newer render cancels
+the one in progress. A render that fails is said in the panel, not left as bare
+paper. The scene gets its own module;
 the geometry it is built from stays in pure, unit-tested functions.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
