@@ -1,4 +1,4 @@
-// The closed book block in 3D: pure functions, millimetres, coordinates as in PLAN.md section 5.
+// The book block in 3D: pure functions, millimetres, coordinates as in PLAN.md section 5.
 // The book lies on the table (z up), spine along the y axis at x = 0, head toward +y.
 // Closed with the front up: page 1 faces +z, the last page faces −z.
 
@@ -40,3 +40,37 @@ export function presets(box, fov, aspect) {
     back: at(2, -1, w),
   };
 }
+
+// The open book with `k` of `leaves` turned to the left, each leaf `sheet` mm thick. Each side is one box,
+// null when it has no leaves; both lie on the table and meet at the spine (the zero-width gutter).
+export function stacks(trim, leaves, sheet, k) {
+  const side = (x0, x1, n) =>
+    n > 0 ? { min: [x0, -trim.height / 2, 0], max: [x1, trim.height / 2, n * sheet] } : null;
+  return { left: side(-trim.width, 0, k), right: side(0, trim.width, leaves - k) };
+}
+
+export const LEAF_SEGMENTS = 40;
+export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-turn
+
+// Cross-section of a leaf `width` mm wide turning over the spine: t = 0 lies flat on the right, t = 1 flat
+// on the left. Points [x, z] from the hinge to the fore-edge, relative to the hinge. The base angle goes
+// 0 → π and each segment is turned a little further than the one before, most mid-turn, so the paper bends
+// and the fore-edge leads. No segment passes π, so the leaf never dips below its hinge.
+export function leafCurve(t, width, curl = CURL, segments = LEAF_SEGMENTS) {
+  const base = Math.PI * t;
+  const bend = curl * Math.sin(Math.PI * t);
+  const step = width / segments;
+  const points = [[0, 0]];
+  for (let i = 0; i < segments; i++) {
+    const a = Math.min(Math.PI, base + (bend * (i + 0.5)) / segments);
+    const [x, z] = points[i];
+    points.push([x + step * Math.cos(a), z + step * Math.sin(a)]);
+  }
+  return points;
+}
+
+// Height of the turning leaf's hinge, going from the top of the stack it leaves (`from`, without the leaf)
+// to the top of the one it joins (`to`), lifted mid-turn by half the difference so the leaf never cuts
+// into the higher stack.
+export const hingeHeight = (t, from, to) =>
+  from + (to - from) * t + (Math.abs(to - from) / 2) * Math.sin(Math.PI * t);

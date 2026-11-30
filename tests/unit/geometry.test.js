@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, trimSize } from '../../src/book.js';
-import { blockBox, center, fitDistance, presets, size } from '../../src/geometry.js';
+import { blockBox, center, CURL, fitDistance, hingeHeight, leafCurve, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -40,4 +40,48 @@ it('looks square at the front, spine and back, head up', () => {
   // Front and back are equally far from their faces; the spine view is fitted to the spine's own size.
   expect(p.front.position[2] - box.max[2]).toBeCloseTo(box.min[2] - p.back.position[2]);
   expect(box.min[0] - p.spine.position[0]).toBeCloseTo(fitDistance(7, 210, 30, 1.5));
+});
+
+it('splits the open book into a left and a right stack meeting at the spine', () => {
+  const trim = { width: 148, height: 210 };
+  const closed = stacks(trim, 60, 0.117, 0);
+  expect(closed.left).toBeNull();
+  expect(closed.right).toEqual(blockBox(trim, 60 * 0.117)); // closed front up: the M2 block
+  const open = stacks(trim, 60, 0.117, 21);
+  expect(open.left.min).toEqual([-148, -105, 0]);
+  expect(open.left.max[0]).toBe(0);
+  expect(open.left.max[2]).toBeCloseTo(21 * 0.117);
+  expect(open.right.max[2]).toBeCloseTo(39 * 0.117);
+  expect(stacks(trim, 60, 0.117, 60).right).toBeNull(); // closed back up
+});
+
+it('turns a leaf of constant width from the right to the left, the fore-edge leading', () => {
+  const len = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] - pts[i][0], p[1] - pts[i][1]), 0);
+  for (const t of [0, 0.25, 0.5, 0.75, 1]) {
+    const pts = leafCurve(t, 148);
+    expect(pts[0]).toEqual([0, 0]);
+    expect(len(pts)).toBeCloseTo(148); // paper bends, it doesn't stretch
+    expect(Math.min(...pts.map((p) => p[1]))).toBeGreaterThanOrEqual(0); // never below its hinge
+  }
+  expect(leafCurve(0, 148).at(-1)).toEqual([148, 0]); // flat on the right
+  const end = leafCurve(1, 148).at(-1);
+  expect(end[0]).toBeCloseTo(-148);
+  expect(end[1]).toBeCloseTo(0); // flat on the left
+  // Mid-turn the fore-edge is past upright while the hinge end is just at it.
+  const mid = leafCurve(0.5, 148);
+  expect(mid.at(-1)[0]).toBeLessThan(0);
+  const edge = mid.at(-1);
+  const before = mid.at(-2);
+  expect(Math.atan2(edge[1] - before[1], edge[0] - before[0])).toBeCloseTo(Math.PI / 2 + CURL * (39.5 / 40));
+});
+
+it('moves the hinge from one stack top to the other without cutting into either', () => {
+  for (const [from, to] of [[7, 0], [0, 7], [3, 3]]) {
+    expect(hingeHeight(0, from, to)).toBe(from);
+    expect(hingeHeight(1, from, to)).toBeCloseTo(to);
+    for (let t = 0; t <= 1; t += 0.05) {
+      // Over the right stack in the first half of the turn, over the left in the second.
+      expect(hingeHeight(t, from, to)).toBeGreaterThanOrEqual((t <= 0.5 ? from : to) - 1e-9);
+    }
+  }
 });

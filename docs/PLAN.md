@@ -209,6 +209,9 @@ block (paper colour, fine stripe pattern like the other edges).
   stack, with a small lift mid-turn so the leaf never cuts into the stack.
   Covers use the same code with no curl (hardcover) or a little curl
   (paperback card).
+- **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
+  functions in `geometry.js`; which pages each leaf carries, which show at state k
+  and the spread label are in `book.js`. Both are unit-tested without WebGL.
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
   when the book is closed, shrinking as the front cover opens.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
