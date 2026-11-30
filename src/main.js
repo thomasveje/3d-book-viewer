@@ -98,7 +98,7 @@ function drawBook() {
   const from = (leaves - turn.leaf) * sheet;
   const to = (turn.leaf + 1) * sheet;
   const t = ease(turn.p);
-  scene.setLeaf({ t: turn.forward ? t : 1 - t, trim, from, to });
+  scene.setLeaf({ t: turn.forward ? t : 1 - t, trim, from, to, back: !turn.forward });
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
