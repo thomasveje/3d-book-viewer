@@ -1,0 +1,26 @@
+// Shared by the e2e specs. Fixtures come from tests/fixtures/make_test_pdfs.py.
+import { expect } from '@playwright/test';
+
+export const show = async (page, name) => {
+  await page.goto('/');
+  await page.locator('#file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
+  await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front'); // a new book opens on its front
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+};
+// Screenshots show the canvas only: the controls over it use system fonts, which differ between machines.
+// WebGL in CI is software-rendered (SwiftShader, llvmpipe), whose output can differ by a pixel or two with
+// the runner's CPU, so up to 50 pixels may differ. A count, not a share of the canvas: the spine is only
+// ~2% of it, so a share large enough to absorb the noise would also let small thickness errors through.
+// Edge shots use threshold 0.02 (default 0.2): the edge stripes are a few grey levels apart, and at the
+// default a pixel only counts as different well beyond that, so wrong or missing stripes would pass.
+// Page shots keep the default: the browser draws the PDF's text with its own font rasteriser, whose
+// anti-aliasing differs slightly between machines, while a page that is cropped wrong or missing differs
+// in full contrast (ink against paper).
+export const shot = async (page, name, threshold = 0.2) => {
+  await page.addStyleTag({ content: '#views, #pager { visibility: hidden; }' });
+  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold });
+};
+export const view = async (page, name) => {
+  await page.getByRole('button', { name, exact: true }).click();
+  await expect(page.locator('#scene')).toHaveAttribute('data-view', name.toLowerCase());
+};

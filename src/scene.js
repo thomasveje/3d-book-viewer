@@ -47,22 +47,44 @@ export function createScene(canvas) {
   const controls = new OrbitControls(camera, canvas);
   controls.addEventListener('change', render);
 
-  // Faces in BoxGeometry order: +x fore-edge, −x spine, +y head, −y tail, +z page 1, −z last page.
+  // The book as two stacks of leaves (PLAN.md section 5), each one box.
+  // Faces in BoxGeometry order: +x, −x, +y head, −y tail, +z the page facing up, −z the page facing the table.
   // The x faces map u to z and the y faces map v to z, so their stripes run in different texture directions.
-  const across = edgeTexture(); // lines vary along v
-  const along = edgeTexture();
-  along.rotation = Math.PI / 2; // lines vary along u
+  // Page textures need no flipping: on the +z face u runs left to right, so a left-hand page's outer edge is
+  // at the left; on the −z face u runs right to left as seen from below, so a page's spine edge is where its
+  // spine is.
   const edge = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
   // A page texture is multiplied by the paper colour, as ink sits on the paper.
   const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
-  const front = page();
-  const back = page();
-  const xEdge = edge(along);
-  const yEdge = edge(across);
-  const block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [xEdge, xEdge, yEdge, yEdge, front, back]);
-  block.visible = false;
-  scene.add(block);
-  let box = null;
+  function stack() {
+    const across = edgeTexture(); // lines vary along v
+    const along = edgeTexture();
+    along.rotation = Math.PI / 2; // lines vary along u
+    const xEdge = edge(along);
+    const yEdge = edge(across);
+    const top = page();
+    const bottom = page();
+    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [xEdge, xEdge, yEdge, yEdge, top, bottom]);
+    mesh.visible = false;
+    scene.add(mesh);
+    return {
+      top,
+      bottom,
+      // Show the stack as this box (geometry.js stacks), or hide it for null.
+      set(b) {
+        mesh.visible = !!b;
+        if (!b) return;
+        const s = size(b);
+        mesh.scale.set(...s);
+        mesh.position.set(...center(b));
+        fitStripes(along, s[2]);
+        fitStripes(across, s[2]);
+      },
+    };
+  }
+  const left = stack();
+  const right = stack();
+  let book = { left: null, right: null };
 
   function render() {
     renderer.render(scene, camera);
@@ -80,16 +102,12 @@ export function createScene(canvas) {
   new ResizeObserver(resize).observe(canvas);
 
   return {
-    // Show the block for this box (geometry.js blockBox), or nothing for null; the camera stays where it is.
-    setBlock(b) {
-      box = b;
-      block.visible = !!b;
-      if (!b) return render();
-      const s = size(b);
-      block.scale.set(...s);
-      block.position.set(...center(b));
-      fitStripes(along, s[2]);
-      fitStripes(across, s[2]);
+    // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
+    // for null. The camera stays where it is.
+    setBook(b) {
+      book = b ?? { left: null, right: null };
+      left.set(book.left);
+      right.set(book.right);
       render();
     },
     // A texture for a rendered page (a canvas cropped to the trim), for setPages. Whoever makes it disposes it.
@@ -99,25 +117,29 @@ export function createScene(canvas) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     },
-    // Put page textures on the front and back faces; null or undefined leaves bare paper.
-    // On the back (−z) face u runs toward the spine, so the last page reads the right way round from behind.
+    // Put page textures on the stacks' faces: { leftTop, leftBottom, rightTop, rightBottom }; null or
+    // undefined leaves bare paper.
     setPages(pages) {
-      for (const [material, map] of [[front, pages.front], [back, pages.back]]) {
+      const faces = [[left.top, pages.leftTop], [left.bottom, pages.leftBottom], [right.top, pages.rightTop], [right.bottom, pages.rightBottom]];
+      for (const [material, map] of faces) {
         if (material.map === (map ?? null)) continue;
         material.map = map ?? null;
         material.needsUpdate = true;
       }
       render();
     },
-    // Look square at 'front', 'spine' or 'back' (geometry.js presets).
+    // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
+    // Returns false for a view the book doesn't have now (the spine while it is open).
     view(name) {
-      const p = presets(box, FOV, camera.aspect)[name];
+      const p = presets(book, FOV, camera.aspect)[name];
+      if (!p) return false;
       camera.position.set(...p.position);
       camera.up.set(...p.up);
       controls.target.set(...p.target);
       controls.update();
       render();
       canvas.dataset.view = name; // for tests: the view has been drawn
+      return true;
     },
   };
 }

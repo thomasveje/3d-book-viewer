@@ -243,10 +243,31 @@ raycasting, shadows and materials out of the box.
 
 ## 7. Interaction & UI
 
-- Drag = orbit, wheel/pinch = zoom, click right/left half of the book (raycast onto
-  the book plane) or ←/→ keys = turn a page. Fast clicking queues turns and speeds them up.
-- Slider to jump to any spread; label like "pp. 42–43", "Front cover", "Inside back cover".
-- View presets: **Front**, **Spine**, **Back**, **Open**.
+**Decision (2026-11-30):** one meaning per gesture. **Click a page to turn it, drag
+anywhere to rotate the book.** Flipbooks usually turn a page by dragging its
+corner, but on a 3D view that fights with rotating for the same gesture, so it
+is not offered.
+
+- **Click zones are the pages themselves**, found by raycasting, so they follow
+  the book however it is turned: a click on the right page (page 1 when closed)
+  turns forward, on the left page back. A press that moves less than 5 px is a
+  click; more is a drag (orbit). Wheel or pinch zooms.
+- **Showing which is which:** over a page the cursor is a pointer and that
+  page's fore-edge corner lifts a few degrees (a real bend of the leaf, never a
+  tint or overlay on the page). Everywhere else the cursor is a grab hand,
+  grabbing while dragging.
+- **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
+  not while typing in a panel field.
+- Clicks and key presses during a turn queue up, and queued turns run faster.
+- **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
+  spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
+  odd book closed back up. Before the first turn a one-line hint stands in its
+  place: "Click a page to turn it · drag to rotate · ← → keys".
+- **View presets:** **Front** (square on to page 1, under the left stack once
+  the book is open), **Spine** (only while closed), **Back** (the last page) and
+  **Open** (straight down on the whole book). The camera only moves when the
+  user moves it or picks a preset, never because a page turned (Thomas,
+  2026-11-30).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.

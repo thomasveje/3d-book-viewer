@@ -25,14 +25,15 @@ it('fits a face to the view, whichever side limits it', () => {
   expect(fitDistance(400, 200, 90, 2, 1)).toBeCloseTo(100);
 });
 
-it('looks square at the front, spine and back, head up', () => {
+it('looks square at the front, spine and back of the closed book, head up', () => {
   const box = blockBox({ width: 148, height: 210 }, 7);
   const c = center(box);
-  const p = presets(box, 30, 1.5);
+  const p = presets({ left: null, right: box }, 30, 1.5);
   const dir = (v) => v.position.map((x, i) => Math.sign(Math.round(x - c[i])));
   expect(dir(p.front)).toEqual([0, 0, 1]);
   expect(dir(p.spine)).toEqual([-1, 0, 0]);
   expect(dir(p.back)).toEqual([0, 0, -1]);
+  expect(p.open).toEqual(p.front); // closed, the whole book is its front
   for (const v of Object.values(p)) {
     expect(v.target).toEqual(c);
     expect(v.up).toEqual([0, 1, 0]);
@@ -40,6 +41,24 @@ it('looks square at the front, spine and back, head up', () => {
   // Front and back are equally far from their faces; the spine view is fitted to the spine's own size.
   expect(p.front.position[2] - box.max[2]).toBeCloseTo(box.min[2] - p.back.position[2]);
   expect(box.min[0] - p.spine.position[0]).toBeCloseTo(fitDistance(7, 210, 30, 1.5));
+});
+
+it('finds page 1 and the last page wherever the leaves lie', () => {
+  const trim = { width: 148, height: 210 };
+  const open = stacks(trim, 60, 0.117, 21);
+  const p = presets(open, 30, 1.5);
+  expect(p.front.target).toEqual(center(open.left)); // page 1 faces the table under the left stack
+  expect(p.front.position[2]).toBeLessThan(0);
+  expect(p.back.target).toEqual(center(open.right));
+  expect(p.back.position[2]).toBeLessThan(0);
+  expect(p.spine).toBeNull(); // no spine to look at while open
+  expect(p.open.target[0]).toBe(0); // the spread, centred on the gutter
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296, 210, 30, 1.5) + (39 * 0.117) / 2, 5) // the right stack is the higher;
+  // Closed back up on the left: the last page faces up, the spine is the left block's +x face.
+  const back = presets(stacks(trim, 60, 0.117, 60), 30, 1.5);
+  expect(back.back.position[2]).toBeGreaterThan(0);
+  expect(back.front.position[2]).toBeLessThan(0);
+  expect(back.spine.position[0]).toBeGreaterThan(0);
 });
 
 it('splits the open book into a left and a right stack meeting at the spine', () => {

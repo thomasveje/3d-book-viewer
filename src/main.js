@@ -4,9 +4,9 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { blockBox } from './geometry.js';
+import { stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, sheets, spread, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, pagesNear, sheets, spread, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -40,6 +40,7 @@ const state = {
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
+  k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   loading: 0, // only the most recent load may change the state
 };
 
@@ -48,8 +49,8 @@ function update() {
   const { book } = state;
   $('status').textContent = state.status || state.pagesError;
   $('result').hidden = !book;
-  $('views').hidden = !book || !scene;
-  if (!book) return scene?.setBlock(null);
+  $('views').hidden = $('pager').hidden = !book || !scene;
+  if (!book) return scene?.setBook(null);
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   const even = evenBleed(bleed);
@@ -64,7 +65,14 @@ function update() {
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
   $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
-  scene?.setBlock(blockBox(trim, thickness));
+  const leaves = sheets(pages);
+  $('turn').max = leaves;
+  $('turn').value = state.k;
+  $('spread').textContent = spreadLabel(state.k, pages);
+  $('prev').disabled = state.k === 0;
+  $('next').disabled = state.k === leaves;
+  $('views').querySelector('[data-view=spine]').disabled = state.k > 0 && state.k < leaves; // no spine while open
+  scene?.setBook(stacks(trim, leaves, state.caliper / 1000, state.k));
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
@@ -76,23 +84,38 @@ const cache = scene && pageCache({
   ready: showPages,
   failed: (n, e) => {
     // Said in the panel: bare paper alone would look like a book whose pages are blank.
-    state.pagesError = `Could not render page ${n}: ${e.message}`;
+    state.pagesError ||= `Could not render page ${n}: ${e.message}`; // the first; the rest likely fail alike
     update();
     showPages();
   },
 });
 
-// The pages on the outside of the closed block: page 1 on the front, the last page (if printed) on the back.
-const outer = (pages) => ({ front: spread(0, pages).right, back: spread(sheets(pages), pages).left });
+// Which page each face of the two stacks shows: the spread on top, page 1 under the left stack and the last
+// page under the right one (blank when it isn't printed); null for a face that isn't there or is blank.
+function faces() {
+  const { pages } = state.book;
+  const { k } = state;
+  const { left, right } = spread(k, pages);
+  const last = spread(sheets(pages), pages).left;
+  return { leftTop: left, rightTop: right, leftBottom: k > 0 ? 1 : null, rightBottom: k < sheets(pages) ? last : null };
+}
 
-// Put whatever is rendered on the block; the rest stays bare paper until it arrives.
+// Put whatever is rendered on the book; the rest stays bare paper until it arrives.
 function showPages() {
-  const { front, back } = outer(state.book.pages);
-  scene.setPages({ front: front && cache.get(front), back: back && cache.get(back) });
+  const f = faces();
+  scene.setPages(Object.fromEntries(Object.entries(f).map(([face, n]) => [face, n && cache.get(n)])));
   $('scene').dataset.pages = state.pagesError ? 'failed' : cache.pending().length ? 'rendering' : 'done'; // for tests
 }
 
-// Start rendering the pages in view afresh, for a new file or bleed.
+// Ask for the pages in view and the ones around them, then show what is ready.
+function wantPages() {
+  const f = faces();
+  const outside = [f.leftBottom, f.rightBottom].filter(Boolean);
+  cache.want([...new Set([f.leftTop, f.rightTop, ...outside, ...pagesNear(state.k, state.book.pages)])].filter(Boolean));
+  showPages();
+}
+
+// Start rendering the pages afresh, for a new file or bleed.
 function renderPages() {
   if (!scene || !state.book) return;
   cache.clear();
@@ -100,9 +123,17 @@ function renderPages() {
     state.pagesError = '';
     update();
   }
-  const { front, back } = outer(state.book.pages);
-  cache.want([front, back].filter(Boolean));
-  showPages();
+  wantPages();
+}
+
+// Show the book with `k` leaves turned (clamped to the book). The camera stays where it is.
+function turnTo(k) {
+  if (!state.book) return;
+  k = Math.max(0, Math.min(sheets(state.book.pages), k));
+  if (k === state.k) return;
+  state.k = k;
+  update();
+  if (scene) wantPages();
 }
 
 async function load(file) {
@@ -116,6 +147,7 @@ async function load(file) {
     state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.name = file.name;
     state.status = '';
+    state.k = 0; // a new book starts closed, front up
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
     scene?.view('front'); // a new book starts square on to its front
@@ -160,6 +192,19 @@ $('in-caliper').addEventListener('input', (e) => {
 
 $('views').addEventListener('click', (e) => {
   if (e.target.dataset.view) scene.view(e.target.dataset.view);
+});
+$('prev').addEventListener('click', () => turnTo(state.k - 1));
+$('next').addEventListener('click', () => turnTo(state.k + 1));
+$('turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));
+// ← → turn a leaf, Home and End go to the front and the back; not while typing in a field (the slider
+// handles its own keys) or with a modifier held, which belongs to the browser.
+const KEYS = { ArrowLeft: (k) => k - 1, ArrowRight: (k) => k + 1, Home: () => 0, End: () => Infinity };
+document.addEventListener('keydown', (e) => {
+  const to = KEYS[e.key];
+  if (!to || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select')) return;
+  if (!state.book || !scene) return;
+  e.preventDefault();
+  turnTo(to(state.k));
 });
 
 $('file').addEventListener('change', (e) => {

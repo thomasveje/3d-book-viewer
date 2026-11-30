@@ -20,24 +20,37 @@ export function fitDistance(w, h, fov, aspect, margin = 1.15) {
   return (margin * Math.max(h, w / aspect)) / (2 * half);
 }
 
-// Camera views looking square at the front, the spine and the back, the head always up (+y).
-// Each gives the camera position, the point it looks at and its up vector.
-// Seen like a book in the hand: front with the spine left; spine with the front cover right;
-// back with the spine right.
-export function presets(box, fov, aspect) {
-  const c = center(box);
-  const s = size(box);
-  const [w, h, t] = s;
+// Camera views of the book as `stacks` gives it, each the camera position, the point it looks at and its
+// up vector, the head always up (+y). Seen like a book in the hand:
+// - front: square on to page 1 with the spine left. Page 1 faces up on the closed book, and faces the table
+//   under the left stack once a leaf is turned.
+// - back: square on to the last page with the spine right, under the right stack or up on the left one.
+// - spine: the spine with the front on the right, only while the book is closed (null when open).
+// - open: straight down on the whole book, the spread when it is open.
+export function presets(st, fov, aspect) {
+  const { left, right } = st;
   const up = [0, 1, 0];
-  const at = (axis, sign, faceW) => {
+  // Look along `axis` from the `sign` side of `box`, fitting its face `faceW` wide.
+  const at = (box, axis, sign, faceW) => {
+    const c = center(box);
+    const s = size(box);
     const p = [...c];
-    p[axis] += sign * (s[axis] / 2 + fitDistance(faceW, h, fov, aspect));
+    p[axis] += sign * (s[axis] / 2 + fitDistance(faceW, s[1], fov, aspect));
     return { position: p, target: c, up };
   };
+  const whole = {
+    min: (left ?? right).min.map((v, i) => Math.min(v, (right ?? left).min[i])),
+    max: (right ?? left).max.map((v, i) => Math.max(v, (left ?? right).max[i])),
+  };
+  const closed = !left || !right;
+  const width = (b) => size(b)[0];
+  const thick = (b) => size(b)[2];
   return {
-    front: at(2, +1, w),
-    spine: at(0, -1, t),
-    back: at(2, -1, w),
+    front: left ? at(left, 2, -1, width(left)) : at(right, 2, +1, width(right)),
+    back: right ? at(right, 2, -1, width(right)) : at(left, 2, +1, width(left)),
+    // The spine is at x = 0: the −x face of a book closed on the right, the +x face of one closed on the left.
+    spine: closed ? (right ? at(right, 0, -1, thick(right)) : at(left, 0, +1, thick(left))) : null,
+    open: at(whole, 2, +1, width(whole)),
   };
 }
 
