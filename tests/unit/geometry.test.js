@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, trimSize } from '../../src/book.js';
-import { blockBox, center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
+import { blockBox, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -110,4 +110,12 @@ it('moves the hinge from one stack top to the other without cutting into either'
       expect(hingeHeight(t, from, to)).toBeGreaterThanOrEqual((t <= 0.5 ? from : to) - 1e-9);
     }
   }
+});
+
+it('darkens an open page toward the gutter, and only near it', () => {
+  expect(gutterShade(0)).toBeCloseTo(1 - GUTTER_DARK);
+  expect(gutterShade(GUTTER_MM / 2)).toBeGreaterThan(gutterShade(0));
+  expect(gutterShade(GUTTER_MM / 2)).toBeLessThan(1);
+  expect(gutterShade(GUTTER_MM)).toBe(1);
+  expect(gutterShade(100)).toBe(1);
 });
