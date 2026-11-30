@@ -102,20 +102,20 @@ function drawBook() {
   // The leaf's upper side goes from the top of the right stack to the top of the left one.
   const from = (leaves - leaf.leaf) * sheet;
   const to = (leaf.leaf + 1) * sheet;
-  scene.setLeaf({ t: leaf.t, trim, from, to });
+  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
 }
 
-// The leaf off its stack, { leaf, t } (geometry.js leafCurve), or null: the one turning, or else the one
-// under the pointer, lifted by LIFT of a turn.
+// The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
+// null: the one turning, or else the one under the pointer, lifted by LIFT of a turn.
 const LIFT = 0.035; // about 8° at the fore-edge
 function loose() {
   const { turn, hover, k } = state;
   if (turn) {
     const t = ease(turn.p);
-    return { leaf: turn.leaf, t: turn.forward ? t : 1 - t };
+    return { leaf: turn.leaf, t: turn.forward ? t : 1 - t, back: !turn.forward };
   }
-  if (hover === 'right') return { leaf: k, t: LIFT };
-  if (hover === 'left') return { leaf: k - 1, t: 1 - LIFT };
+  if (hover === 'right') return { leaf: k, t: LIFT, back: false };
+  if (hover === 'left') return { leaf: k - 1, t: 1 - LIFT, back: true };
   return null;
 }
 
