@@ -55,14 +55,15 @@ export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-tu
 // Cross-section of a leaf `width` mm wide turning over the spine: t = 0 lies flat on the right, t = 1 flat
 // on the left. Points [x, z] from the hinge to the fore-edge, relative to the hinge. The base angle goes
 // 0 → π and each segment is turned a little further than the one before, most mid-turn, so the paper bends
-// and the fore-edge leads. No segment passes π, so the leaf never dips below its hinge.
-export function leafCurve(t, width, curl = CURL, segments = LEAF_SEGMENTS) {
+// and the fore-edge leads. No segment passes π, so the leaf never dips below its hinge. A turn back to the
+// right runs t from 1 to 0 with `-curl`, so the fore-edge leads that way too.
+export function leafCurve(t, width, curl = CURL) {
   const base = Math.PI * t;
   const bend = curl * Math.sin(Math.PI * t);
-  const step = width / segments;
+  const step = width / LEAF_SEGMENTS;
   const points = [[0, 0]];
-  for (let i = 0; i < segments; i++) {
-    const a = Math.min(Math.PI, base + (bend * (i + 0.5)) / segments);
+  for (let i = 0; i < LEAF_SEGMENTS; i++) {
+    const a = Math.min(Math.PI, base + (bend * (i + 0.5)) / LEAF_SEGMENTS);
     const [x, z] = points[i];
     points.push([x + step * Math.cos(a), z + step * Math.sin(a)]);
   }
