@@ -18,10 +18,6 @@ export function trimViewport(view, bleed, px = PAGE_PX) {
   };
 }
 
-// Which page shows on the outside of the closed, coverless block. An odd page count leaves
-// the back of the last leaf blank (null).
-export const outerPages = (pages) => ({ front: 1, back: pages % 2 ? null : pages });
-
 // Page `n` (1-based) of an open pdf.js document, as printed (print intent), cropped to the trim.
 // Aborting `signal` cancels the render, which then rejects.
 export async function renderPage(doc, n, bleed, signal) {

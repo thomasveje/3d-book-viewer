@@ -76,7 +76,7 @@ test('says so when the pages cannot be rendered', async ({ page }) => {
   await page.evaluate(() => (HTMLCanvasElement.prototype.getContext = () => null));
   await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'failed');
-  await expect(page.locator('#status')).toContainText('Could not render the pages');
+  await expect(page.locator('#status')).toContainText('Could not render page 1');
 });
 
 test('renders pages with files from our own site only', async ({ page, baseURL }) => {

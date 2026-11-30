@@ -1,6 +1,6 @@
 import { expect, it } from 'vitest';
 import { PT } from '../../src/book.js';
-import { outerPages, trimViewport } from '../../src/pdf/render.js';
+import { trimViewport } from '../../src/pdf/render.js';
 
 it('crops an A5 page with 3 mm bleed to its trim', () => {
   const view = [0, 0, 154 / PT, 216 / PT]; // 154 × 216 mm page
@@ -18,9 +18,4 @@ it('crops each edge by its own bleed', () => {
   expect(v.width).toBe(1500); // 150 mm at 10 px/mm
   expect(v.offsetX).toBeCloseTo(-20);
   expect(v.offsetY).toBeCloseTo(-60); // pdf.js measures from the top
-});
-
-it('puts page 1 on the front and the last page on the back, if it is printed', () => {
-  expect(outerPages(120)).toEqual({ front: 1, back: 120 });
-  expect(outerPages(121)).toEqual({ front: 1, back: null }); // last leaf has a blank back
 });
