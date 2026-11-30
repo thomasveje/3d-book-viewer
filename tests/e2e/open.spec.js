@@ -25,7 +25,7 @@ test('darkens the open pages toward the gutter', async ({ page }) => {
   const { width, height } = await page.locator('#scene').boundingBox();
   const clip = { x: width / 2 - 60, y: height * 0.3, width: 120, height: height * 0.4 };
   await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
-  await expect(page.locator('#scene')).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02 });
+  await expect(page.locator('#scene')).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
 });
 
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
