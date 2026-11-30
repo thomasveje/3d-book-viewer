@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { center, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
+import { center, CURL, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -153,13 +153,14 @@ export function createScene(canvas) {
       return t;
     },
     // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
-    // from height `from` to height `to` (mm), or hide it for null. Trim size in mm.
+    // from height `from` to height `to` (mm), or hide it for null. `back` for a turn back to the right, which
+    // curls the other way so the fore-edge leads. Trim size in mm.
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
-        const { t, trim, from, to } = leaf;
+        const { t, trim, from, to, back } = leaf;
         const z0 = hingeHeight(t, from, to);
-        const points = leafCurve(t, trim.width);
+        const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {
           leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);

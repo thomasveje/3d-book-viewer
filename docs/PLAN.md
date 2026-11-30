@@ -216,10 +216,13 @@ block (paper colour, fine stripe pattern like the other edges).
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
   to four times. The slider, Home and End jump without turning the leaves in
   between. Covers use the same code with no curl (hardcover) or a little curl
-  (paperback card).
+  (paperback card). A turn back to the right uses the opposite curl, so the
+  fore-edge leads that way too.
 - **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
-  functions in `geometry.js`; which pages each leaf carries, which show on each face
-  (settled or mid-turn) and the spread label are in `book.js`. Both are unit-tested without WebGL.
+  functions in `geometry.js`; which pages each leaf carries, which show on each
+  face (settled or mid-turn) and the spread label are in `book.js`. Both count
+  paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves
+  turned. Both are unit-tested without WebGL.
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
   when the book is closed, shrinking as the front cover opens.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
