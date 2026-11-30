@@ -68,6 +68,7 @@ export function createScene(canvas) {
     mesh.visible = false;
     scene.add(mesh);
     return {
+      mesh,
       top,
       bottom,
       // Show the stack as this box (geometry.js stacks), or hide it for null.
@@ -117,6 +118,8 @@ export function createScene(canvas) {
     return mesh;
   });
 
+  const raycaster = new THREE.Raycaster();
+
   function render() {
     renderer.render(scene, camera);
   }
@@ -133,12 +136,13 @@ export function createScene(canvas) {
   new ResizeObserver(resize).observe(canvas);
 
   return {
-    // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
-    // for null. The camera stays where it is.
-    setBook(b) {
-      book = b ?? { left: null, right: null };
-      left.set(book.left);
-      right.set(book.right);
+    // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or
+    // nothing for null. Presets frame `settled`, the book as it will lie once paging stops, so they don't
+    // shift while a leaf turns or lifts. The camera stays where it is.
+    setBook(b, settled = b) {
+      book = settled ?? { left: null, right: null };
+      left.set(b?.left);
+      right.set(b?.right);
       render();
     },
     // A texture for a rendered page (a canvas cropped to the trim), for setPages. Whoever makes it disposes it.
@@ -180,10 +184,20 @@ export function createScene(canvas) {
       }
       render();
     },
+    // Which page is under the point (client coordinates): 'left' or 'right' for the page facing up on
+    // that stack, null for anything else (edges, undersides, the background). The turning or lifted leaf
+    // isn't picked: lifted, it is the page under the pointer.
+    pick(x, y) {
+      const r = canvas.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
+      const shown = [left.mesh, right.mesh].filter((m) => m.visible);
+      const hit = raycaster.intersectObjects(shown)[0];
+      if (!hit || hit.face.materialIndex !== 4) return null; // 4: the +z face, the page facing up
+      return hit.object === left.mesh ? 'left' : 'right';
+    },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     // Returns false for a view the book doesn't have now (the spine while it is open).
     view(name) {
-      if (!book.left && !book.right) return false; // a one-leaf book mid-turn
       const p = presets(book, FOV, camera.aspect)[name];
       if (!p) return false;
       camera.position.set(...p.position);

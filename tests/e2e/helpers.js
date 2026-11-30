@@ -17,7 +17,7 @@ export const show = async (page, name) => {
 // anti-aliasing differs slightly between machines, while a page that is cropped wrong or missing differs
 // in full contrast (ink against paper).
 export const shot = async (page, name, threshold = 0.2) => {
-  await page.addStyleTag({ content: '#views, #pager { visibility: hidden; }' });
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
   await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold });
 };
 export const view = async (page, name) => {

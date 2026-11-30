@@ -257,8 +257,8 @@ is not offered.
   turns forward, on the left page back. A press that moves less than 5 px is a
   click; more is a drag (orbit). Wheel or pinch zooms.
 - **Showing which is which:** over a page the cursor is a pointer and that
-  page's fore-edge corner lifts a few degrees (a real bend of the leaf, never a
-  tint or overlay on the page). Everywhere else the cursor is a grab hand,
+  page's fore-edge lifts about 8° (a real bend of the leaf, never a tint or
+  overlay on the page). Everywhere else the cursor is a grab hand,
   grabbing while dragging.
 - **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
   not while typing in a panel field.
@@ -314,6 +314,9 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Unit tests for detection, the spine maths and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
+  Its parallel workers share one X display, so a window opening elsewhere can send
+  a real pointer event into another test; pointer steps in the e2e tests are
+  retried until they show.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
   spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).

@@ -97,3 +97,59 @@ test('bends the leaf as it turns', async ({ page }) => {
   await page.clock.runFor(1000);
   await shot(page, 'after-turn.png');
 });
+
+// Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
+// Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
+// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
+// pointer step is retried until it shows; a step that was undone left nothing behind to repeat.
+const at = async (page, fx, fy) => {
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  return [x + width * fx, y + height * fy];
+};
+const cursor = (page) => page.locator('#scene').evaluate((c) => c.style.cursor);
+const clickTurns = async (page, fx, to) =>
+  expect(async () => {
+    if ((await label(page).textContent()) !== to) await page.mouse.click(...(await at(page, fx, 0.5)));
+    await expect(label(page)).toHaveText(to, { timeout: 1000 });
+  }).toPass();
+const hover = async (page, fx, fy, want) =>
+  expect(async () => {
+    await page.mouse.move(...(await at(page, fx, fy)));
+    expect(await cursor(page)).toBe(want);
+  }).toPass();
+
+test('turns the page that is clicked, either way', async ({ page }) => {
+  await show(page, 'interior');
+  await expect(page.locator('#hint')).toBeVisible();
+  await clickTurns(page, 0.5, 'pp. 2–3'); // page 1, square on in the middle of the view
+  await expect(page.locator('#hint')).toBeHidden(); // turning once is enough to know how
+  await view(page, 'Open');
+  await clickTurns(page, 0.75, 'pp. 4–5'); // the right page
+  await clickTurns(page, 0.25, 'pp. 2–3'); // the left page
+});
+
+test('rotates on a drag, without turning, and ignores clicks off the pages', async ({ page }) => {
+  await show(page, 'interior');
+  const before = await page.locator('#scene').screenshot();
+  await hover(page, 0.5, 0.5, 'pointer');
+  const [x, y] = await at(page, 0.5, 0.5);
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y, { steps: 6 });
+  await page.mouse.up();
+  await page.mouse.click(...(await at(page, 0.02, 0.02))); // the background
+  await hover(page, 0.02, 0.5, 'grab');
+  await expect(label(page)).toHaveText('p. 1');
+  expect((await page.locator('#scene').screenshot()).equals(before)).toBe(false); // it rotated
+});
+
+test('lifts the corner of the page under the pointer', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
+  await expect(async () => {
+    await hover(page, 0.75, 0.5, 'pointer');
+    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 2000 });
+  }).toPass();
+});
