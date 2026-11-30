@@ -16,9 +16,11 @@ export const show = async (page, name) => {
 // Page shots keep the default: the browser draws the PDF's text with its own font rasteriser, whose
 // anti-aliasing differs slightly between machines, while a page that is cropped wrong or missing differs
 // in full contrast (ink against paper).
+// Software WebGL in CI can take seconds per frame of a 1000-page book under load, so a shot may take longer
+// than the default 5 s to come out the same twice.
 export const shot = async (page, name, threshold = 0.2) => {
   await page.addStyleTag({ content: '#views, #pager { visibility: hidden; }' });
-  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold });
+  await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold, timeout: 15_000 });
 };
 export const view = async (page, name) => {
   await page.getByRole('button', { name, exact: true }).click();
