@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, trimSize } from '../../src/book.js';
-import { blockBox, center, CURL, fitDistance, hingeHeight, leafCurve, presets, size, stacks } from '../../src/geometry.js';
+import { blockBox, center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -72,7 +72,7 @@ it('turns a leaf of constant width from the right to the left, the fore-edge lea
   expect(mid.at(-1)[0]).toBeLessThan(0);
   const edge = mid.at(-1);
   const before = mid.at(-2);
-  expect(Math.atan2(edge[1] - before[1], edge[0] - before[0])).toBeCloseTo(Math.PI / 2 + CURL * (39.5 / 40));
+  expect(Math.atan2(edge[1] - before[1], edge[0] - before[0])).toBeCloseTo(Math.PI / 2 + CURL * ((LEAF_SEGMENTS - 0.5) / LEAF_SEGMENTS));
 });
 
 it('turns a leaf back to the right with -curl, the fore-edge leading', () => {
