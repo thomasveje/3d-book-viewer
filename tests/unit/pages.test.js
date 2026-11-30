@@ -68,11 +68,16 @@ it('reports a failed page once and does not retry it until cleared', async () =>
 
 it('disposes everything on clear, including a render that finishes after it', async () => {
   const f = fakes();
-  f.cache.want([1, 2]);
+  f.cache.want([1]);
   await f.finish(1);
+  f.render.mockImplementationOnce((n) => new Promise((resolve) => f.runs.set(n, { resolve }))); // ignores cancelling
+  f.cache.want([1, 2]);
   f.cache.clear();
   expect(f.dispose).toHaveBeenCalledWith('page 1');
   expect(f.cache.get(1)).toBeUndefined();
+  f.runs.get(2).resolve('page 2');
+  await vi.waitFor(() => expect(f.dispose).toHaveBeenCalledWith('page 2'));
+  expect(f.cache.get(2)).toBeUndefined();
   f.cache.want([1]);
   await f.finish(1); // rendered afresh after the clear
   expect(f.render).toHaveBeenCalledTimes(3);
