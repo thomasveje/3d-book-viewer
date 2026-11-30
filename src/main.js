@@ -157,6 +157,7 @@ async function load(file) {
     state.book?.doc.loadingTask.destroy();
     state.book = null;
     cache?.clear();
+    scene?.setPages({}); // not the freed textures, which the next book's block would draw and upload again
     state.status = `Could not read ${file.name}: ${e.message}`;
     update();
   }

@@ -48,6 +48,32 @@ test('re-crops the pages when the bleed is edited', async ({ page }) => {
   await expect(page.locator('#status')).toBeEmpty(); // a cancelled render is not an error
 });
 
+// A file that can't be read frees the pages; the next book must not draw them again (three.js would upload
+// the freed textures anew and nothing would free them). Counted as WebGL textures alive at the same point.
+test('does not draw freed pages after a file that cannot be read', async ({ page }) => {
+  await page.addInitScript(() => {
+    const gl = WebGL2RenderingContext.prototype;
+    const { createTexture, deleteTexture } = gl;
+    window.liveTextures = 0;
+    gl.createTexture = function () { window.liveTextures++; return createTexture.call(this); };
+    gl.deleteTexture = function (t) { window.liveTextures--; return deleteTexture.call(this, t); };
+  });
+  await show(page, 'interior');
+  const before = await page.evaluate(() => window.liveTextures);
+  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await expect(page.locator('#result')).toBeVisible(); // loaded: data-pages still says 'done' from before until then
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+  expect(await page.evaluate(() => window.liveTextures)).toBe(before);
+});
+
+test('opens a 1000-page book and renders its outer pages', async ({ page }) => {
+  await show(page, 'interior_1000');
+  await expect(page.locator('#pages')).toHaveText('1000');
+  await expect(page.locator('#status')).toBeEmpty();
+});
+
 test('says so when the pages cannot be rendered', async ({ page }) => {
   await page.goto('/');
   // Break 2D canvases after the 3D view has its WebGL context, so only the page render fails.
