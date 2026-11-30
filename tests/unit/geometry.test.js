@@ -75,6 +75,13 @@ it('turns a leaf of constant width from the right to the left, the fore-edge lea
   expect(Math.atan2(edge[1] - before[1], edge[0] - before[0])).toBeCloseTo(Math.PI / 2 + CURL * (39.5 / 40));
 });
 
+it('turns a leaf back to the right with -curl, the fore-edge leading', () => {
+  for (const t of [0, 0.1, 0.25, 0.5, 0.75, 0.9, 1]) {
+    expect(Math.min(...leafCurve(t, 148, -CURL).map((p) => p[1]))).toBeGreaterThanOrEqual(0);
+  }
+  expect(leafCurve(0.5, 148, -CURL).at(-1)[0]).toBeGreaterThan(0); // mid-turn the fore-edge is already past upright
+});
+
 it('moves the hinge from one stack top to the other without cutting into either', () => {
   for (const [from, to] of [[7, 0], [0, 7], [3, 3]]) {
     expect(hingeHeight(0, from, to)).toBe(from);
