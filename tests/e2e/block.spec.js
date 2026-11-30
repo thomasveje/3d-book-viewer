@@ -48,24 +48,48 @@ test('re-crops the pages when the bleed is edited', async ({ page }) => {
   await expect(page.locator('#status')).toBeEmpty(); // a cancelled render is not an error
 });
 
-// A file that can't be read frees the pages; the next book must not draw them again (three.js would upload
-// the freed textures anew and nothing would free them). Counted as WebGL textures alive at the same point.
+// Freed pages must not be drawn again: three.js would upload the freed textures anew and nothing would free
+// them. Counted as WebGL textures alive.
+const countTextures = (page) => page.addInitScript(() => {
+  const gl = WebGL2RenderingContext.prototype;
+  const { createTexture, deleteTexture } = gl;
+  window.liveTextures = 0;
+  gl.createTexture = function () { window.liveTextures++; return createTexture.call(this); };
+  gl.deleteTexture = function (t) { window.liveTextures--; return deleteTexture.call(this, t); };
+});
+const liveTextures = (page) => page.evaluate(() => window.liveTextures);
+
 test('does not draw freed pages after a file that cannot be read', async ({ page }) => {
-  await page.addInitScript(() => {
-    const gl = WebGL2RenderingContext.prototype;
-    const { createTexture, deleteTexture } = gl;
-    window.liveTextures = 0;
-    gl.createTexture = function () { window.liveTextures++; return createTexture.call(this); };
-    gl.deleteTexture = function (t) { window.liveTextures--; return deleteTexture.call(this, t); };
-  });
+  await countTextures(page);
   await show(page, 'interior');
-  const before = await page.evaluate(() => window.liveTextures);
+  const before = await liveTextures(page);
   await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
   await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
   await expect(page.locator('#result')).toBeVisible(); // loaded: data-pages still says 'done' from before until then
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
-  expect(await page.evaluate(() => window.liveTextures)).toBe(before);
+  expect(await liveTextures(page)).toBe(before);
+});
+
+test('does not draw freed pages when re-rendering after a failed page', async ({ page }) => {
+  await countTextures(page);
+  await show(page, 'interior');
+  const before = await liveTextures(page);
+  // Page 1 fails once (its 2D context is refused); the last page renders.
+  await page.evaluate(() => {
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (type !== '2d') return getContext.call(this, type, ...rest);
+      HTMLCanvasElement.prototype.getContext = getContext;
+      return null;
+    };
+  });
+  await page.locator('#in-bleed').fill('2');
+  await expect(page.locator('#status')).toContainText('Could not render page 1:');
+  await expect.poll(() => liveTextures(page)).toBe(before - 1); // both old pages freed, the new last page made
+  await page.locator('#in-bleed').fill('3'); // renders afresh, clearing the error
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+  expect(await liveTextures(page)).toBe(before);
 });
 
 test('opens a 1000-page book and renders its outer pages', async ({ page }) => {
@@ -80,7 +104,7 @@ test('says so when the pages cannot be rendered', async ({ page }) => {
   await page.evaluate(() => (HTMLCanvasElement.prototype.getContext = () => null));
   await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'failed');
-  await expect(page.locator('#status')).toContainText('Could not render page 1');
+  await expect(page.locator('#status')).toContainText('Could not render page 1:'); // the first failure, not the last (page 120)
 });
 
 test('renders pages with files from our own site only', async ({ page, baseURL }) => {
