@@ -90,6 +90,12 @@ test('does not draw freed pages after a file that cannot be read', async ({ page
   expect(await page.evaluate(() => window.liveTextures)).toBe(before);
 });
 
+test('opens a 1000-page book and renders its outer pages', async ({ page }) => {
+  await show(page, 'interior_1000');
+  await expect(page.locator('#pages')).toHaveText('1000');
+  await expect(page.locator('#status')).toBeEmpty();
+});
+
 test('says so when the pages cannot be rendered', async ({ page }) => {
   await page.goto('/');
   // Break 2D canvases after the 3D view has its WebGL context, so only the page render fails.
