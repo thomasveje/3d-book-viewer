@@ -76,7 +76,7 @@ const cache = scene && pageCache({
   ready: showPages,
   failed: (n, e) => {
     // Said in the panel: bare paper alone would look like a book whose pages are blank.
-    state.pagesError = `Could not render page ${n}: ${e.message}`;
+    state.pagesError ||= `Could not render page ${n}: ${e.message}`; // the first: pages render most important first
     update();
     showPages();
   },
