@@ -2,9 +2,10 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
+import { outerPages, renderPage } from './pdf/render.js';
 import { blockBox } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, sheets, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, sheets, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -34,16 +35,17 @@ try {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, pages, view, trimBox, bleed }; doc is the open pdf.js document
+  book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
+  pagesError: '', // why the outer pages could not be rendered; shown until a render starts again
   loading: 0, // only the most recent load may change the state
 };
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten.
 function update() {
   const { book } = state;
-  $('status').textContent = state.status;
+  $('status').textContent = state.status || state.pagesError;
   $('result').hidden = !book;
   $('views').hidden = !book || !scene;
   if (!book) return scene?.setBlock(null);
@@ -64,6 +66,35 @@ function update() {
   scene?.setBlock(blockBox(trim, thickness));
 }
 
+// Render the pages on the outside of the block for the current bleed. A newer call cancels this one,
+// so typing a bleed doesn't queue a render per keystroke.
+let rendering = null; // AbortController of the latest render
+async function renderOuter() {
+  if (!scene || !state.book) return;
+  rendering?.abort();
+  const { signal } = (rendering = new AbortController());
+  const book = state.book;
+  $('scene').dataset.pages = 'rendering'; // for tests
+  if (state.pagesError) {
+    state.pagesError = '';
+    update();
+  }
+  const n = outerPages(book.pages);
+  try {
+    const front = await renderPage(book.doc, n.front, pageBleed(book, n.front), signal);
+    const back = n.back && (await renderPage(book.doc, n.back, pageBleed(book, n.back), signal));
+    if (signal.aborted) return;
+    scene.setPages({ front, back });
+    $('scene').dataset.pages = 'done';
+  } catch (e) {
+    if (signal.aborted) return;
+    // Said in the panel: bare paper alone would look like a book whose outer pages are blank.
+    state.pagesError = `Could not render the pages: ${e.message}`;
+    $('scene').dataset.pages = 'failed';
+    update();
+  }
+}
+
 async function load(file) {
   const me = ++state.loading;
   state.status = `Reading ${file.name}…`;
@@ -72,12 +103,14 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     state.book?.doc.loadingTask.destroy();
-    state.book = { ...info, bleed: detectBleed(info.view, info.trimBox) };
+    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.name = file.name;
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
+    scene?.setPages({ front: null, back: null }); // not the previous book's pages while this one renders
     scene?.view('front'); // a new book starts square on to its front
+    renderOuter();
   } catch (e) {
     if (me !== state.loading) return;
     state.book?.doc.loadingTask.destroy();
@@ -99,6 +132,7 @@ $('in-bleed').addEventListener('input', (e) => {
   if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
   state.book.bleed = bleed;
   update();
+  renderOuter(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {

@@ -27,7 +27,7 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 | Case | Files | What the viewer does |
 |---|---|---|
 | A. Interior + cover | Interior PDF (one page per book page, usually with bleed) and cover PDF (page 1: the outside spread back · spine · front with bleed or wrap; optional page 2: the inside spread) | Wraps the supplied cover around the block and checks the spine. |
-| B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back, and the spine is the bare block. Thickness = block only. |
+| B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back (blank paper when the page count is odd: the last leaf has an unprinted back), and the spine is the bare block. Thickness = block only. |
 | C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
 
 Both ways of supplying the cover are supported: as **its own file** (case A)
@@ -129,7 +129,10 @@ not replace the printer.
   files are required to have a TrimBox, so most printer-ready exports have it.
   Bleed per edge = distance from the page box (pdf.js `view`) to the TrimBox.
   Fall back to the 3 mm default, and always allow manual override. Crop
-  marks/slug count as extra "bleed".
+  marks/slug count as extra "bleed". Each page is cropped by its own TrimBox:
+  some printers want no bleed at the gutter, so right- and left-hand pages have
+  it on opposite sides. A page without a TrimBox uses page 1's. The panel shows
+  page 1's bleed, and an edited bleed applies to every edge of every page.
 - **Reading the TrimBox (decision 2026-11-28):** pdf.js does not expose page
   boxes other than the crop box, so a small reader of our own
   (`src/pdf/boxes.js`) finds each page's TrimBox: xref tables and streams,
@@ -144,7 +147,9 @@ not replace the printer.
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
-  viewport offsets, and uploaded as a mipmapped WebGL texture.
+  viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
+  with pdf.js's print intent, so annotations show as they would print, and the
+  texture is multiplied by the paper colour, as ink sits on the paper.
 - **Support files (M2):** pdf.js loads extra files at runtime when rendering:
   `wasm/` (JPEG 2000 images, ICC colour), `cmaps/` (fonts without a built-in
   encoding), `iccs/` and `standard_fonts/` (fonts the PDF doesn't embed). They
@@ -255,7 +260,11 @@ Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static
 
 **App state (M2):** `main.js` keeps one state object (the open document,
 measurements, bleed, paper) and one update function that draws the panel from
-it; the 3D scene is fed from the same function. The scene gets its own module;
+it; the 3D scene's block is fed from the same function. Page textures are
+not: rendering is slow, so pages are rendered by their own function, only when
+the file or the bleed changes (not on paper edits), and a newer render cancels
+the one in progress. A render that fails is said in the panel, not left as bare
+paper. The scene gets its own module;
 the geometry it is built from stays in pure, unit-tested functions.
 
 **Browsers:** current versions of Firefox, Chrome and Edge (required) and Safari
@@ -269,7 +278,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).

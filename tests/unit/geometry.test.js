@@ -8,7 +8,7 @@ import { blockBox, center, fitDistance, presets, size } from '../../src/geometry
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
   await info.doc.loadingTask.destroy();
-  const trim = trimSize(info.view, detectBleed(info.view, info.trimBox));
+  const trim = trimSize(info.view, detectBleed(info.view, info.trimBoxes[0]));
   const box = blockBox(trim, blockThickness(info.pages, caliper(DEFAULTS.grammage, DEFAULTS.volume)));
   const [w, h, t] = size(box);
   expect(w).toBeCloseTo(148, 2);

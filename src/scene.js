@@ -53,10 +53,13 @@ export function createScene(canvas) {
   const along = edgeTexture();
   along.rotation = Math.PI / 2; // lines vary along u
   const edge = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
-  const page = new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
+  // A page texture is multiplied by the paper colour, as ink sits on the paper.
+  const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
+  const front = page();
+  const back = page();
   const xEdge = edge(along);
   const yEdge = edge(across);
-  const block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [xEdge, xEdge, yEdge, yEdge, page, page]);
+  const block = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [xEdge, xEdge, yEdge, yEdge, front, back]);
   block.visible = false;
   scene.add(block);
   let box = null;
@@ -87,6 +90,21 @@ export function createScene(canvas) {
       block.position.set(...center(b));
       fitStripes(along, s[2]);
       fitStripes(across, s[2]);
+      render();
+    },
+    // Put rendered pages (canvases cropped to the trim) on the front and back faces; null leaves bare paper.
+    // On the back (−z) face u runs toward the spine, so the last page reads the right way round from behind.
+    setPages(pages) {
+      for (const [material, image] of [[front, pages.front], [back, pages.back]]) {
+        material.map?.dispose();
+        material.map = null;
+        if (image) {
+          material.map = new THREE.CanvasTexture(image);
+          material.map.colorSpace = THREE.SRGBColorSpace;
+          material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
+        }
+        material.needsUpdate = true;
+      }
       render();
     },
     // Look square at 'front', 'spine' or 'back' (geometry.js presets).
