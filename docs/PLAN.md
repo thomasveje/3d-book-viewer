@@ -148,10 +148,13 @@ not replace the printer.
 - **Support files (M2):** pdf.js loads extra files at runtime when rendering:
   `wasm/` (JPEG 2000 images, ICC colour), `cmaps/` (fonts without a built-in
   encoding), `iccs/` and `standard_fonts/` (fonts the PDF doesn't embed). They
-  ship in `pdfjs-dist` and are copied into the build and passed to
+  ship in `pdfjs-dist` and are copied into the build (under `pdfjs/`, by a small
+  plugin in `vite.config.js` that also serves them in dev) and passed to
   `getDocument` (`wasmUrl`, `cMapUrl`, `iccUrl`, `standardFontDataUrl`), so they
   come from the same site, never a CDN. Without them such pages render wrong
-  without an error.
+  without an error. Fonts the PDF doesn't embed always use pdf.js's own
+  substitutes (`useSystemFonts: false`), never the computer's fonts, so a page
+  looks the same on every machine.
 - **The document stays open (M2):** reading the measurements and rendering
   pages use one pdf.js document, opened once per file and destroyed only when
   another file replaces it. pdf.js takes the file's bytes without a copy, so
