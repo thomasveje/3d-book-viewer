@@ -2,14 +2,6 @@
 // The book lies on the table (z up), spine along the y axis at x = 0, head toward +y.
 // Closed with the front up: page 1 faces +z, the last page faces −z.
 
-// The block as a box: x 0 → trim width (spine → fore-edge), y centred, z 0 → thickness.
-export function blockBox(trim, thickness) {
-  return {
-    min: [0, -trim.height / 2, 0],
-    max: [trim.width, trim.height / 2, thickness],
-  };
-}
-
 export const center = (box) => box.min.map((v, i) => (v + box.max[i]) / 2);
 export const size = (box) => box.max.map((v, i) => v - box.min[i]);
 
