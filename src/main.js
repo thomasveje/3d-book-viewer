@@ -91,11 +91,12 @@ function drawBook() {
   const trim = trimSize(view, bleed);
   const leaves = sheets(pages);
   const sheet = state.caliper / 1000; // mm
-  const heading = stacks(trim, leaves, sheet, state.target); // where paging ends: presets frame this
-  // Spine is disabled by the stacks presets frame: no spine preset while both are there.
-  $('views').querySelector('[data-view=spine]').disabled = Boolean(heading.left && heading.right);
+  // The views frame the book as it lies at the target, so a view picked mid-turn fits once the leaves land;
+  // Spine is disabled by those stacks, the rule presets uses: no spine preset while both stacks are there.
+  const end = stacks(trim, leaves, sheet, state.target);
+  $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
   const leaf = loose();
-  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), heading);
+  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), end);
   drawLeaf();
 }
 

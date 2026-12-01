@@ -282,7 +282,8 @@ is not offered.
   place: "Click a page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
-  **Open** (straight down on the whole book). The camera only moves when the
+  **Open** (straight down on the whole book). While leaves turn, a preset frames
+  the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
 - Side panel: everything from the wizard (section 2), editable live, plus the
