@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { stacks } from './geometry.js';
+import { leafRest, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -107,9 +107,7 @@ function drawLeaf() {
   const trim = trimSize(book.view, book.bleed);
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
-  // The leaf's upper side goes from the top of the right stack to the top of the left one.
-  const from = (leaves - leaf.leaf) * sheet;
-  const to = (leaf.leaf + 1) * sheet;
+  const { from, to } = leafRest(leaves, sheet, leaf.leaf);
   scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
 }
 
@@ -167,7 +165,7 @@ function renderPages() {
   if (!scene || !state.book) return;
   if (state.pagesError) {
     state.pagesError = '';
-    update(); // draws, so before clear() frees the textures still on the block
+    update(); // takes the error off the panel; the scene draws at the end of the task, without the textures clear() frees
   }
   cache.clear();
   wantPages();

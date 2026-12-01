@@ -170,8 +170,9 @@ not replace the printer.
   then page 1 and the last page (under the two stacks), then the leaves that turn
   next either way from the spread paging is heading for. While a leaf turns, its
   two pages and the page it uncovers count as in view, asked for as each turn
-  starts, so flipping through shows every leaf's pages. `pages.js` keeps them as textures in an LRU cache of 40,
-  renders one page at a time in that order, cancels a render no longer wanted and
+  starts, so flipping through shows each leaf's pages as soon as they render; a
+  leaf that turns faster than its pages render shows bare paper. `pages.js`
+  keeps them as textures in an LRU cache of 40, renders one page at a time in that order, cancels a render no longer wanted and
   disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
@@ -223,7 +224,7 @@ block (paper colour, fine stripe pattern like the other edges).
   between. Covers use the same code with no curl (hardcover) or a little curl
   (paperback card). A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
-- **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
+- **Modules:** the stacks, the turning leaf's curve, where it rests and its hinge height are pure
   functions in `geometry.js`; which pages each leaf carries, which show on each
   face (settled or mid-turn) and the spread label are in `book.js`. Both count
   paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves
@@ -302,9 +303,11 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, leaves turned) and one update function that draws
-the panel and the page bar from it; the 3D scene's two stacks are fed from the
-same function. Page textures are
+measurements, bleed, paper, leaves turned, the spread paging is heading for and
+the leaf turning) and one update function that draws the panel and the page bar
+from it; the 3D scene's two stacks and the turning leaf are fed from the same
+function. While a leaf turns, each animation frame moves only the leaf. The
+scene draws once per task, after all the changes in it. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing
 cancels the render in progress. Until the new pages arrive the book shows bare
