@@ -31,6 +31,7 @@ test('turns with the arrow keys, Home and End', async ({ page }) => {
   await expect(label(page)).toHaveText('p. 1');
   await page.keyboard.press('ArrowRight');
   await expect(label(page)).toHaveText('pp. 2–3');
+  await expect(page.locator('#turn')).toHaveAttribute('aria-valuetext', 'pp. 2–3'); // read out, not the leaf count
   await page.keyboard.press('End');
   await expect(label(page)).toHaveText('p. 120');
   await page.keyboard.press('ArrowLeft');

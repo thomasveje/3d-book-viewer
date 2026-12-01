@@ -70,6 +70,7 @@ function update() {
   $('turn').max = leaves;
   $('turn').value = state.k;
   $('spread').textContent = spreadLabel(state.k, pages);
+  $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.k === 0;
   $('next').disabled = state.k === leaves;
   $('views').querySelector('[data-view=spine]').disabled = state.k > 0 && state.k < leaves; // no spine while open
