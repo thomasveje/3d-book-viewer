@@ -82,3 +82,12 @@ it('disposes everything on clear, including a render that finishes after it', as
   await f.finish(1); // rendered afresh after the clear
   expect(f.render).toHaveBeenCalledTimes(3);
 });
+
+it('never evicts a page that is wanted, even past `size`', async () => {
+  const f = fakes(1);
+  f.cache.want([1, 2]);
+  await f.finish(1);
+  await f.finish(2);
+  expect(f.dispose).not.toHaveBeenCalled();
+  expect(f.cache.get(1)).toBe('page 1');
+});
