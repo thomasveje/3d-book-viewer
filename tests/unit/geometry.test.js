@@ -53,7 +53,7 @@ it('finds page 1 and the last page wherever the leaves lie', () => {
   expect(p.back.position[2]).toBeLessThan(0);
   expect(p.spine).toBeNull(); // no spine to look at while open
   expect(p.open.target[0]).toBe(0); // the spread, centred on the gutter
-  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296, 210, 30, 1.5) + (39 * 0.117) / 2, 5) // the right stack is the higher;
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296, 210, 30, 1.5) + (39 * 0.117) / 2, 5); // the right stack is the higher
   // Closed back up on the left: the last page faces up, the spine is the left block's +x face.
   const back = presets(stacks(trim, 60, 0.117, 60), 30, 1.5);
   expect(back.back.position[2]).toBeGreaterThan(0);
