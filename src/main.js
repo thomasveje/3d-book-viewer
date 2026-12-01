@@ -269,12 +269,14 @@ $('turn').addEventListener('input', (e) => jumpTo(Number(e.target.value)));
 // ← → turn a leaf, Home and End go to the front and the back; not while typing in a field (the slider
 // handles its own keys) or with a modifier held, which belongs to the browser.
 const KEYS = { ArrowLeft: () => turnBy(-1), ArrowRight: () => turnBy(+1), Home: () => jumpTo(0), End: () => jumpTo(Infinity) };
+const held = (e) => e.repeat && Math.abs(state.target - state.k) >= 4; // a held key: the book stops soon after it is let go
 document.addEventListener('keydown', (e) => {
+  if (held(e) && e.key === 'Enter' && e.target.closest('#pager button')) return e.preventDefault(); // Enter clicks on every repeat
   const act = KEYS[e.key];
   if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input:not([type=file]), textarea, select')) return;
   if (!state.book || !scene) return;
   e.preventDefault();
-  if (e.repeat && Math.abs(state.target - state.k) >= 4) return; // a held key: the book stops soon after it is let go
+  if (held(e)) return;
   act();
 });
 
