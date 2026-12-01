@@ -149,3 +149,25 @@ test('bends the leaf as it turns', async ({ page }) => {
   await expect(label(page)).toHaveText('pp. 42–43');
   await shot(page, 'mid-turn-back.png');
 });
+
+// Flipping through: a leaf turned on the way to a target leaves ahead shows its pages too, not bare paper.
+// The test hands out the animation frames itself: pdf.js needs the timers that a paused page clock would stop.
+test('shows the pages of a leaf turned on the way to the target', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => {
+    // Frames 48 ms apart, few as software WebGL is slow: four leaves of four frames at four times the speed
+    // (the first frame only starts the turn), then half of the fifth leaf, pp. 50–51.
+    for (let i = 0; i < 19; i++) window.frames_.splice(0).forEach((f) => f(1000 + 48 * i));
+  });
+  await expect(label(page)).toHaveText('pp. 62–63');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done', { timeout: 15_000 }); // ten pages to render
+  await shot(page, 'flip-mid-turn.png');
+});

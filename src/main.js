@@ -197,7 +197,7 @@ function frame(now) {
     const forward = state.target > state.k;
     state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
     update();
-    showPages();
+    wantPages(); // this leaf's pages first: the target may be leaves ahead
   }
   const turn = state.turn;
   turn.p = Math.min(1, turn.p + (dt * Math.min(4, Math.max(1, Math.abs(state.target - state.k)))) / TURN_MS);
