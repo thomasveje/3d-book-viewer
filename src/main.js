@@ -141,7 +141,7 @@ function renderPages() {
   if (!scene || !state.book) return;
   if (state.pagesError) {
     state.pagesError = '';
-    update(); // off the panel; the scene draws at the end of the task, without the textures clear() frees
+    update(); // takes the error off the panel; the scene draws at the end of the task, without the textures clear() frees
   }
   cache.clear();
   wantPages();
