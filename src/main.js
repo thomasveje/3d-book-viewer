@@ -342,6 +342,7 @@ document.addEventListener('keydown', (e) => {
   if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input:not([type=file]), textarea, select')) return;
   if (!state.book || !scene) return;
   e.preventDefault();
+  if (e.repeat && Math.abs(state.target - state.k) >= 4) return; // a held key: the book stops soon after it is let go
   act();
 });
 
