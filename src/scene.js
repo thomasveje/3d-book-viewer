@@ -107,11 +107,13 @@ export function createScene(canvas) {
     return g;
   };
   const leafPositions = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3);
+  const leafNormals = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3); // same shape both sides
   const leafFront = page();
   const leafBack = page();
   leafBack.side = THREE.BackSide;
   const leafMeshes = [[strip(false), leafFront], [strip(true), leafBack]].map(([g, m]) => {
     g.setAttribute('position', leafPositions);
+    g.setAttribute('normal', leafNormals);
     const mesh = new THREE.Mesh(g, m);
     mesh.visible = false;
     scene.add(mesh);
@@ -120,11 +122,19 @@ export function createScene(canvas) {
 
   const raycaster = new THREE.Raycaster();
 
+  // Draw once the calls that change the scene in this task are done (still before the browser paints), so a
+  // frame that moves the stacks, the leaf and the pages draws once, not once per call.
+  let queued = false;
   function render() {
-    renderer.render(scene, camera);
-    // For tests: the work per frame and the memory don't grow with the number of pages.
-    canvas.dataset.calls = renderer.info.render.calls;
-    canvas.dataset.textures = renderer.info.memory.textures;
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      renderer.render(scene, camera);
+      // For tests: the work per frame and the memory don't grow with the number of pages.
+      canvas.dataset.calls = renderer.info.render.calls;
+      canvas.dataset.textures = renderer.info.memory.textures;
+    });
   }
 
   function resize() {
@@ -169,10 +179,8 @@ export function createScene(canvas) {
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
         });
         leafPositions.needsUpdate = true;
-        for (const m of leafMeshes) {
-          m.geometry.computeVertexNormals();
-          m.geometry.computeBoundingSphere();
-        }
+        leafMeshes[0].geometry.computeVertexNormals(); // into leafNormals, which the back shares
+        for (const m of leafMeshes) m.geometry.computeBoundingSphere();
       }
       render();
     },
@@ -207,7 +215,7 @@ export function createScene(canvas) {
       controls.target.set(...p.target);
       controls.update();
       render();
-      canvas.dataset.view = name; // for tests: the view has been drawn
+      canvas.dataset.view = name; // for tests: the view is drawn before the browser next paints
     },
   };
 }
