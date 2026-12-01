@@ -296,11 +296,12 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper) and one update function that draws the panel from
-it; the 3D scene's block is fed from the same function. Page textures are
+measurements, bleed, paper, leaves turned) and one update function that draws
+the panel and the page bar from it; the 3D scene's two stacks are fed from the
+same function. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing
-cancels the render in progress. Until the new pages arrive the block shows bare
+cancels the render in progress. Until the new pages arrive the book shows bare
 paper, also while a bleed is typed: never a crop that doesn't match the bleed shown
 (decided 2026-12-01). A render that fails is said in the panel, not left as bare
 paper. The scene gets its own module;
