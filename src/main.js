@@ -78,18 +78,11 @@ function update() {
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
-  drawBook();
-}
-
-// The book in the scene: two stacks, and the leaf between them while one turns. Spine is disabled by the
-// stacks drawn, the rule presets uses: no spine preset while both stacks are there.
-function drawBook() {
   if (!scene) return;
-  const { pages, view, bleed } = state.book;
-  const trim = trimSize(view, bleed);
-  const leaves = sheets(pages);
-  const sheet = state.caliper / 1000; // mm
+  // The book in the scene: two stacks, and the leaf between them while one turns. Spine is disabled by the
+  // stacks drawn, the rule presets uses: no spine preset while both stacks are there.
   const { turn } = state;
+  const sheet = state.caliper / 1000; // mm
   const st = turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k);
   $('views').querySelector('[data-view=spine]').disabled = Boolean(st.left && st.right);
   scene.setBook(st);
