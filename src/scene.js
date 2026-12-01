@@ -183,7 +183,7 @@ export function createScene(canvas) {
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     view(name) {
-      if (!book.left && !book.right) return false; // a one-leaf book mid-turn
+      if (!book.left && !book.right) return; // a one-leaf book mid-turn
       const p = presets(book, FOV, camera.aspect)[name];
       camera.position.set(...p.position);
       camera.up.set(...p.up);
