@@ -167,9 +167,10 @@ not replace the printer.
   another file replaces it. pdf.js takes the file's bytes without a copy, so
   they can't be read a second time.
 - Only pages near the current spread are rendered: the spread in view first,
-  then the leaves that turn next either way. `pages.js` keeps them as textures in
-  an LRU cache of 40, renders one page at a time in that order, cancels a render
-  no longer wanted and disposes what falls out, so memory stays the same for a
+  then page 1 and the last page (under the two stacks), then the leaves that turn
+  next either way. `pages.js` keeps them as textures in an LRU cache of 40,
+  renders one page at a time in that order, cancels a render no longer wanted and
+  disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
