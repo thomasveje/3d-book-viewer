@@ -73,8 +73,9 @@ function update() {
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.k === 0;
   $('next').disabled = state.k === leaves;
-  $('views').querySelector('[data-view=spine]').disabled = state.k > 0 && state.k < leaves; // no spine while open
-  scene?.setBook(stacks(trim, leaves, state.caliper / 1000, state.k));
+  const st = stacks(trim, leaves, state.caliper / 1000, state.k);
+  $('views').querySelector('[data-view=spine]').disabled = Boolean(st.left && st.right); // open: no spine preset
+  scene?.setBook(st);
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
