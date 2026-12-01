@@ -103,3 +103,206 @@ test('starts a new book closed', async ({ page }) => {
   await expect(page.locator('#pages')).toContainText('121');
   await expect(label(page)).toHaveText('p. 1');
 });
+
+// A file that can't be read while a leaf turns stops the turn; the next book turns again. The page clock
+// drives the animation frames, so the file fails mid-turn every run.
+test('turns again after a file failed mid-turn', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install();
+  await show(page, 'interior');
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(100); // the turn is under way
+  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
+  await page.clock.runFor(100); // frames with no book
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf'); // same page, no reload
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(1000);
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // open: the leaf has turned
+  expect(errors).toEqual([]);
+});
+
+// The page clock drives the animation frames, so the turn can be stopped exactly halfway. Its frames come
+// every 16 ms of page time; the clock is paused on one, so every run sees the same frames.
+test('bends the leaf as it turns', async ({ page }) => {
+  await page.clock.install();
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.clock.runFor(16 - ((await page.evaluate(() => performance.now())) % 16));
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(16); // the first frame starts the turn
+  await page.clock.runFor(350); // half of the 700 ms turn
+  await expect(label(page)).toHaveText('pp. 44–45');
+  await shot(page, 'mid-turn.png');
+  await page.clock.runFor(1000);
+  await shot(page, 'after-turn.png');
+  // Back again: the same leaf, curling the other way so its fore-edge leads.
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(16);
+  await page.clock.runFor(350);
+  await expect(label(page)).toHaveText('pp. 42–43');
+  await shot(page, 'mid-turn-back.png');
+});
+
+// Flipping through: a leaf turned on the way to a target leaves ahead shows its pages too, not bare paper.
+// The test hands out the animation frames itself: pdf.js needs the timers that a paused page clock would stop.
+test('shows the pages of a leaf turned on the way to the target', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => {
+    // Frames 48 ms apart, few as software WebGL is slow: four leaves of four frames at four times the speed
+    // (the first frame only starts the turn), then half of the fifth leaf, pp. 50–51.
+    for (let i = 0; i < 19; i++) window.frames_.splice(0).forEach((f) => f(1000 + 48 * i));
+  });
+  await expect(label(page)).toHaveText('pp. 62–63');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done', { timeout: 15_000 }); // ten pages to render
+  await shot(page, 'flip-mid-turn.png');
+});
+
+// Two turns asked for before the next frame run one animation, not two that each draw every frame.
+test('runs one animation however fast the keys come', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 4–5');
+  expect(await page.evaluate(() => window.frames_.length)).toBe(1);
+});
+
+// A held key's repeats queue at most four turns, so the book stops soon after the key is let go.
+test('queues a held key only four turns ahead', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: nothing turns meanwhile
+  });
+  await show(page, 'interior');
+  for (let i = 0; i < 10; i++) await page.keyboard.down('ArrowRight'); // the first press, then nine repeats
+  await page.keyboard.up('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 8–9');
+  await page.keyboard.press('ArrowRight'); // a press of its own still queues
+  await expect(label(page)).toHaveText('pp. 10–11');
+});
+
+// Each frame draws the scene once, also the frame that starts a turn, where the stacks, the leaf and the
+// pages all change. Every draw starts with a clear.
+test('draws the scene once a frame', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+    window.draws_ = 0;
+    const clear = WebGL2RenderingContext.prototype.clear;
+    WebGL2RenderingContext.prototype.clear = function (...args) {
+      window.draws_++;
+      return clear.apply(this, args);
+    };
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  for (const t of [1000, 1016]) { // the frame that starts the turn, then one that moves the leaf
+    // Counted in one go, as the draw queued by the frame runs: a page that finishes rendering later draws too.
+    const draws = await page.evaluate(async (t) => {
+      window.draws_ = 0;
+      window.frames_.splice(0).forEach((f) => f(t));
+      await Promise.resolve(); // after the frame's queued draw
+      return window.draws_;
+    }, t);
+    expect(draws).toBe(1);
+  }
+});
+
+// The slider, Home and End stop a turn: no leaf left turning over the spread jumped to.
+test('stops a turn on a jump', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000))); // leaf 0 starts turning
+  await page.locator('#turn').fill('21');
+  await expect(label(page)).toHaveText('pp. 42–43');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // both stacks, open at 21
+  expect(await page.evaluate(() => {
+    window.frames_.splice(0).forEach((f) => f(1016)); // the loop's next frame finds no turn and stops
+    return window.frames_.length;
+  })).toBe(0);
+});
+
+// With "reduce motion" set, the keys and buttons go straight to the next spread, like the slider.
+test('jumps instead of turning when motion is reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: an animation would not move
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // open at once
+  expect(await page.evaluate(() => window.frames_.length)).toBe(0);
+});
+
+// Enter held on a focused › clicks it on every repeat: those too queue at most four turns.
+test('queues Enter held on the next button only four turns ahead', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: nothing turns meanwhile
+  });
+  await show(page, 'interior');
+  await page.locator('#next').focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.down('Enter'); // the first press, then nine repeats
+  await page.keyboard.up('Enter');
+  await expect(label(page)).toHaveText('pp. 8–9');
+});
+
+// A view picked mid-turn frames the book as it ends up, as the same view picked after the turn does.
+test('frames a view picked mid-turn as the book ends up', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000))); // leaf 0 starts turning
+  await view(page, 'Open');
+  await page.evaluate(() => {
+    for (let t = 1016; window.frames_.length; t += 16) window.frames_.splice(0).forEach((f) => f(t)); // to the end
+  });
+  await settled(page);
+  const picked = await page.locator('#scene').screenshot();
+  await view(page, 'Front');
+  await view(page, 'Open');
+  await settled(page);
+  expect(picked.equals(await page.locator('#scene').screenshot())).toBe(true);
+});
+
+// A one-leaf book: while its leaf turns no stack is drawn, and the views still work.
+test('picks a view while the only leaf turns', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior_2');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  for (const name of ['Front', 'Spine', 'Back', 'Open']) await view(page, name);
+  expect(errors).toEqual([]);
+});

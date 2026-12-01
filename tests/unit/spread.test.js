@@ -22,9 +22,14 @@ it.each([
   expect(spreadLabel(k, pages)).toBe(label);
 });
 
-it('puts the spread on top, page 1 and the last page underneath', () => {
-  expect(faces(0, 120)).toEqual({ leftTop: null, rightTop: 1, leftBottom: null, rightBottom: 120 });
-  expect(faces(21, 120)).toEqual({ leftTop: 42, rightTop: 43, leftBottom: 1, rightBottom: 120 });
-  expect(faces(60, 120)).toEqual({ leftTop: 120, rightTop: null, leftBottom: 1, rightBottom: null });
-  expect(faces(30, 121)).toEqual({ leftTop: 60, rightTop: 61, leftBottom: 1, rightBottom: null }); // odd: a blank back
+it('puts the right page on every face, settled and while a leaf turns', () => {
+  expect(faces(0, 120)).toEqual({ leftTop: null, rightTop: 1, leftBottom: null, rightBottom: 120, leafFront: null, leafBack: null });
+  expect(faces(21, 120)).toMatchObject({ leftTop: 42, rightTop: 43, leftBottom: 1, rightBottom: 120 });
+  // Leaf 21 (pages 43 and 44) turning: 42 stays on the left, 45 shows on the right beneath it.
+  expect(faces(21, 120, 22)).toEqual({ leftTop: 42, rightTop: 45, leftBottom: 1, rightBottom: 120, leafFront: 43, leafBack: 44 });
+  // The last leaf of an odd book turning: nothing left on the right, its back blank.
+  expect(faces(60, 121, 61)).toEqual({ leftTop: 120, rightTop: null, leftBottom: 1, rightBottom: null, leafFront: 121, leafBack: null });
+  expect(faces(61, 121)).toMatchObject({ leftTop: null, rightTop: null, leftBottom: 1 });
+  expect(faces(60, 120)).toMatchObject({ leftTop: 120, rightTop: null, leftBottom: 1, rightBottom: null });
+  expect(faces(30, 121)).toMatchObject({ leftTop: 60, rightTop: 61, leftBottom: 1, rightBottom: null }); // odd: a blank back
 });

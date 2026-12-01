@@ -168,8 +168,11 @@ not replace the printer.
   they can't be read a second time.
 - Only pages near the current spread are rendered: the spread in view first,
   then page 1 and the last page (under the two stacks), then the leaves that turn
-  next either way. `pages.js` keeps them as textures in an LRU cache of 40,
-  renders one page at a time in that order, cancels a render no longer wanted and
+  next either way from the spread paging is heading for. While a leaf turns, its
+  two pages and the page it uncovers count as in view, asked for as each turn
+  starts, so flipping through shows each leaf's pages as soon as they render; a
+  leaf that turns faster than its pages render shows bare paper. `pages.js`
+  keeps them as textures in an LRU cache of 40, renders one page at a time in that order, cancels a render no longer wanted and
   disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
@@ -214,14 +217,19 @@ block (paper colour, fine stripe pattern like the other edges).
   angle goes 0→π, plus a curl that's largest mid-turn, so paper bends and the
   leading edge goes first. The hinge height moves from the right stack to the left
   stack, with a small lift mid-turn so the leaf never cuts into the stack.
+  The leaf is a surface with the front page on one side and the back page on
+  the other; while it turns the stacks are drawn without it. A turn takes
+  0.7 s, eased at both ends; while more turns are queued each runs faster, up
+  to four times. The slider, Home and End jump without turning the leaves in
+  between; so do the keys and buttons when the system asks for reduced motion.
   Covers use the same code with no curl (hardcover) or a little curl
-  (paperback card).
-- **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
-  functions in `geometry.js`; which pages each leaf carries, which show with k
-  leaves turned (the spread, and page 1 and the last page under the stacks) and
-  the spread label are in `book.js`. Both count paper leaves,
-  not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves turned.
-  Both are unit-tested without WebGL.
+  (paperback card). A turn back to the right uses the opposite curl, so the
+  fore-edge leads that way too.
+- **Modules:** the stacks, the turning leaf's curve, where it rests and its hinge height are pure
+  functions in `geometry.js`; which pages each leaf carries, which show on each
+  face (settled or mid-turn) and the spread label are in `book.js`. Both count
+  paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves
+  turned. Both are unit-tested without WebGL.
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
   when the book is closed, shrinking as the front cover opens.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
@@ -265,6 +273,8 @@ is not offered.
 - **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
   not while typing in a panel field.
 - Clicks and key presses during a turn queue up, and queued turns run faster.
+  A held key's repeats add turns only while fewer than four are queued, so the
+  book stops soon after the key is let go; also Enter held on a focused ‹ or ›.
 - **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
   spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
   odd book closed back up; with a cover, "Front cover", "Inside back cover" and
@@ -272,7 +282,8 @@ is not offered.
   place: "Click a page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
-  **Open** (straight down on the whole book). The camera only moves when the
+  **Open** (straight down on the whole book). While leaves turn, a preset frames
+  the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
 - Side panel: everything from the wizard (section 2), editable live, plus the
@@ -294,9 +305,11 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, leaves turned) and one update function that draws
-the panel and the page bar from it; the 3D scene's two stacks are fed from the
-same function. Page textures are
+measurements, bleed, paper, leaves turned, the spread paging is heading for and
+the leaf turning) and one update function that draws the panel and the page bar
+from it; the 3D scene's two stacks and the turning leaf are fed from the same
+function. While a leaf turns, each animation frame moves only the leaf. The
+scene draws once per task, after all the changes in it. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing
 cancels the render in progress. Until the new pages arrive the book shows bare

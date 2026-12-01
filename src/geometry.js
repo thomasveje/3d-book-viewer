@@ -75,8 +75,12 @@ export function leafCurve(t, width, curl = CURL) {
   return points;
 }
 
-// Height of the turning leaf's hinge, going from the top of the stack it leaves (`from`, without the leaf)
-// to the top of the one it joins (`to`), lifted mid-turn by half the difference so the leaf never cuts
-// into the higher stack.
+// Where leaf `leaf` lies at the ends of its turn (mm): on the right stack (`from`) and on the left one (`to`),
+// as stacks(trim, leaves - 1, sheet, leaf) draws them without it. Its upper side is one sheet above each top.
+export const leafRest = (leaves, sheet, leaf) => ({ from: (leaves - leaf) * sheet, to: (leaf + 1) * sheet });
+
+// Height of the turning leaf's hinge, from `from` at t = 0 to `to` at t = 1: the height of the leaf lying on
+// the right stack and on the left one (each stack's top with the leaf on it). Lifted mid-turn by half the
+// difference so the leaf never cuts into the higher stack.
 export const hingeHeight = (t, from, to) =>
   from + (to - from) * t + (Math.abs(to - from) / 2) * Math.sin(Math.PI * t);

@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { center, presets, size } from './geometry.js';
+import { center, CURL, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -84,10 +84,51 @@ export function createScene(canvas) {
   }
   const left = stack();
   const right = stack();
-  let book = { left: null, right: null };
+  let framed = { left: null, right: null }; // the stacks the views frame
 
+  // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
+  // upper side (as it lies on the right), back page on its lower side. Both sides share the positions; the
+  // back's u is mirrored so the back page reads the right way round once the leaf lies on the left.
+  const strip = (mirror) => {
+    const g = new THREE.BufferGeometry();
+    const uv = [];
+    for (let i = 0; i <= LEAF_SEGMENTS; i++) {
+      const u = i / LEAF_SEGMENTS;
+      uv.push(mirror ? 1 - u : u, 0, mirror ? 1 - u : u, 1); // tail, head
+    }
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    const index = [];
+    for (let i = 0; i < LEAF_SEGMENTS; i++) {
+      const [a, b, c, d] = [2 * i, 2 * i + 1, 2 * i + 2, 2 * i + 3];
+      index.push(a, c, b, b, c, d); // counter-clockwise seen from +z while the leaf lies on the right
+    }
+    g.setIndex(index);
+    return g;
+  };
+  const leafPositions = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3);
+  const leafNormals = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3); // same shape both sides
+  const leafFront = page();
+  const leafBack = page();
+  leafBack.side = THREE.BackSide;
+  const leafMeshes = [[strip(false), leafFront], [strip(true), leafBack]].map(([g, m]) => {
+    g.setAttribute('position', leafPositions);
+    g.setAttribute('normal', leafNormals);
+    const mesh = new THREE.Mesh(g, m);
+    mesh.visible = false;
+    scene.add(mesh);
+    return mesh;
+  });
+
+  // Draw once the calls that change the scene in this task are done (still before the browser paints), so a
+  // frame that moves the stacks, the leaf and the pages draws once, not once per call.
+  let queued = false;
   function render() {
-    renderer.render(scene, camera);
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      renderer.render(scene, camera);
+    });
   }
 
   function resize() {
@@ -103,11 +144,11 @@ export function createScene(canvas) {
 
   return {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
-    // for null. The camera stays where it is.
-    setBook(b) {
-      book = b ?? { left: null, right: null };
-      left.set(book.left);
-      right.set(book.right);
+    // for null; the views frame `f`, the same unless given. The camera stays where it is.
+    setBook(b, f = b) {
+      left.set(b?.left ?? null);
+      right.set(b?.right ?? null);
+      framed = f ?? { left: null, right: null };
       render();
     },
     // A texture for a rendered page (a canvas cropped to the trim), for setPages. Whoever makes it disposes it.
@@ -117,10 +158,30 @@ export function createScene(canvas) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     },
-    // Put page textures on the stacks' faces: { leftTop, leftBottom, rightTop, rightBottom }; null or
-    // undefined leaves bare paper.
+    // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
+    // from height `from` to height `to` (mm), or hide it for null. `back` for a turn back to the right, which
+    // curls the other way so the fore-edge leads. Trim size in mm.
+    setLeaf(leaf) {
+      for (const m of leafMeshes) m.visible = !!leaf;
+      if (leaf) {
+        const { t, trim, from, to, back } = leaf;
+        const z0 = hingeHeight(t, from, to);
+        const points = leafCurve(t, trim.width, back ? -CURL : CURL);
+        points.forEach(([x, z], i) => {
+          leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
+          leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
+        });
+        leafPositions.needsUpdate = true;
+        leafMeshes[0].geometry.computeVertexNormals(); // into leafNormals, which the back shares
+        for (const m of leafMeshes) m.geometry.computeBoundingSphere();
+      }
+      render();
+    },
+    // Put page textures on the faces: { leftTop, leftBottom, rightTop, rightBottom, leafFront, leafBack };
+    // null or undefined leaves bare paper.
     setPages(pages) {
-      const faces = [[left.top, pages.leftTop], [left.bottom, pages.leftBottom], [right.top, pages.rightTop], [right.bottom, pages.rightBottom]];
+      const faces = [[left.top, pages.leftTop], [left.bottom, pages.leftBottom], [right.top, pages.rightTop], [right.bottom, pages.rightBottom],
+        [leafFront, pages.leafFront], [leafBack, pages.leafBack]];
       for (const [material, map] of faces) {
         if (material.map === (map ?? null)) continue;
         material.map = map ?? null;
@@ -130,13 +191,13 @@ export function createScene(canvas) {
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     view(name) {
-      const p = presets(book, FOV, camera.aspect)[name];
+      const p = presets(framed, FOV, camera.aspect)[name];
       camera.position.set(...p.position);
       camera.up.set(...p.up);
       controls.target.set(...p.target);
       controls.update();
       render();
-      canvas.dataset.view = name; // for tests: the view has been drawn
+      canvas.dataset.view = name; // for tests: the view is drawn before the browser next paints
     },
   };
 }

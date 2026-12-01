@@ -54,14 +54,6 @@ export const spread = (k, pages) => ({
   right: k < sheets(pages) ? leafPages(k, pages).front : null,
 });
 
-// Which page each face of the two stacks shows with `k` leaves turned: the spread on top, page 1 under the
-// left stack and the last page under the right one; null for a face that isn't there or is blank.
-export function faces(k, pages) {
-  const { left, right } = spread(k, pages);
-  const last = spread(sheets(pages), pages).left;
-  return { leftTop: left, rightTop: right, leftBottom: k > 0 ? 1 : null, rightBottom: k < sheets(pages) ? last : null };
-}
-
 // "p. 1", "pp. 42–43", "p. 120"; an odd book closed back up shows its last leaf's blank back.
 export function spreadLabel(k, pages) {
   const { left, right } = spread(k, pages);
@@ -80,4 +72,21 @@ export function pagesNear(k, pages) {
     }
   }
   return [...new Set(list.filter(Boolean))];
+}
+
+// The pages on each face of the book with leaves 0 … a − 1 on the left and b … last on the right: b = a (`a`
+// leaves turned) when no leaf is turning, b = a + 1 while leaf a turns. The spread on top, page 1 under the
+// left stack, the last page under the right one, and the turning leaf's two pages; null for a face that isn't
+// there or is blank.
+export function faces(a, pages, b = a) {
+  const n = sheets(pages);
+  const turning = b > a ? leafPages(a, pages) : { front: null, back: null };
+  return {
+    leftTop: a > 0 ? leafPages(a - 1, pages).back : null,
+    rightTop: b < n ? leafPages(b, pages).front : null,
+    leftBottom: a > 0 ? 1 : null,
+    rightBottom: b < n ? leafPages(n - 1, pages).back : null,
+    leafFront: turning.front,
+    leafBack: turning.back,
+  };
 }
