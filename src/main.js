@@ -202,7 +202,7 @@ $('turn').addEventListener('input', (e) => turnTo(Number(e.target.value)));
 const KEYS = { ArrowLeft: (k) => k - 1, ArrowRight: (k) => k + 1, Home: () => 0, End: () => Infinity };
 document.addEventListener('keydown', (e) => {
   const to = KEYS[e.key];
-  if (!to || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select')) return;
+  if (!to || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input:not([type=file]), textarea, select')) return;
   if (!state.book || !scene) return;
   e.preventDefault();
   turnTo(to(state.k));
