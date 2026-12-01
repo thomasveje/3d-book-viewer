@@ -106,11 +106,13 @@ export function createScene(canvas) {
     return g;
   };
   const leafPositions = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3);
+  const leafNormals = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3); // same shape both sides
   const leafFront = page();
   const leafBack = page();
   leafBack.side = THREE.BackSide;
   const leafMeshes = [[strip(false), leafFront], [strip(true), leafBack]].map(([g, m]) => {
     g.setAttribute('position', leafPositions);
+    g.setAttribute('normal', leafNormals);
     const mesh = new THREE.Mesh(g, m);
     mesh.visible = false;
     scene.add(mesh);
@@ -162,10 +164,8 @@ export function createScene(canvas) {
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
         });
         leafPositions.needsUpdate = true;
-        for (const m of leafMeshes) {
-          m.geometry.computeVertexNormals();
-          m.geometry.computeBoundingSphere();
-        }
+        leafMeshes[0].geometry.computeVertexNormals(); // into leafNormals, which the back shares
+        for (const m of leafMeshes) m.geometry.computeBoundingSphere();
       }
       render();
     },
