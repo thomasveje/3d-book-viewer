@@ -142,4 +142,10 @@ test('bends the leaf as it turns', async ({ page }) => {
   await shot(page, 'mid-turn.png');
   await page.clock.runFor(1000);
   await shot(page, 'after-turn.png');
+  // Back again: the same leaf, curling the other way so its fore-edge leads.
+  await page.keyboard.press('ArrowLeft');
+  await page.clock.runFor(16);
+  await page.clock.runFor(350);
+  await expect(label(page)).toHaveText('pp. 42–43');
+  await shot(page, 'mid-turn-back.png');
 });
