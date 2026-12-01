@@ -126,14 +126,14 @@ function renderPages() {
   wantPages();
 }
 
-// Show the book with `k` leaves turned (clamped to the book). The camera stays where it is.
+// Show the book with `k` leaves turned (clamped to the book). The camera stays where it is. Only reachable
+// with a book and a scene: the bar is hidden otherwise and the key handler checks.
 function turnTo(k) {
-  if (!state.book) return;
   k = Math.max(0, Math.min(sheets(state.book.pages), k));
   if (k === state.k) return;
   state.k = k;
   update();
-  if (scene) wantPages();
+  wantPages();
 }
 
 async function load(file) {
