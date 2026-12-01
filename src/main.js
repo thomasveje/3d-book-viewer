@@ -181,6 +181,7 @@ let raf = 0; // the animation frame asked for, 0 when none: one animation howeve
 
 // Turn leaves one at a time until k reaches k + `by` (clamped to the book).
 function turnBy(by) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return jumpTo(state.target + by); // no animation asked for
   const target = Math.max(0, Math.min(sheets(state.book.pages), state.target + by));
   if (target === state.target) return;
   state.target = target;
