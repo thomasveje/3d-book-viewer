@@ -329,7 +329,7 @@ if (scene) {
 const KEYS = { ArrowLeft: () => turnBy(-1), ArrowRight: () => turnBy(+1), Home: () => jumpTo(0), End: () => jumpTo(Infinity) };
 document.addEventListener('keydown', (e) => {
   const act = KEYS[e.key];
-  if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input, textarea, select')) return;
+  if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input:not([type=file]), textarea, select')) return;
   if (!state.book || !scene) return;
   e.preventDefault();
   act();
