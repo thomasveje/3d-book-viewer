@@ -110,8 +110,7 @@ function showPages() {
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = faces();
-  const outside = [f.leftBottom, f.rightBottom].filter(Boolean);
-  cache.want([...new Set([f.leftTop, f.rightTop, ...outside, ...pagesNear(state.k, state.book.pages)])].filter(Boolean));
+  cache.want([...new Set([...Object.values(f), ...pagesNear(state.k, state.book.pages)])].filter(Boolean));
   showPages();
 }
 
