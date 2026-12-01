@@ -182,18 +182,17 @@ export function createScene(canvas) {
       render();
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
-    // Returns false for a view the book doesn't have now (the spine while it is open).
+    // A view the book doesn't have now (the spine while it is open) is ignored.
     view(name) {
       if (!book.left && !book.right) return false; // a one-leaf book mid-turn
       const p = presets(book, FOV, camera.aspect)[name];
-      if (!p) return false;
+      if (!p) return;
       camera.position.set(...p.position);
       camera.up.set(...p.up);
       controls.target.set(...p.target);
       controls.update();
       render();
       canvas.dataset.view = name; // for tests: the view has been drawn
-      return true;
     },
   };
 }
