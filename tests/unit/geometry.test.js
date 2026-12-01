@@ -2,14 +2,14 @@ import { expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, trimSize } from '../../src/book.js';
-import { blockBox, center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
+import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
+import { center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
   await info.doc.loadingTask.destroy();
   const trim = trimSize(info.view, detectBleed(info.view, info.trimBoxes[0]));
-  const box = blockBox(trim, blockThickness(info.pages, caliper(DEFAULTS.grammage, DEFAULTS.volume)));
+  const box = stacks(trim, sheets(info.pages), caliper(DEFAULTS.grammage, DEFAULTS.volume) / 1000, 0).right;
   const [w, h, t] = size(box);
   expect(w).toBeCloseTo(148, 2);
   expect(h).toBeCloseTo(210, 2);
@@ -26,7 +26,7 @@ it('fits a face to the view, whichever side limits it', () => {
 });
 
 it('looks square at the front, spine and back of the closed book, head up', () => {
-  const box = blockBox({ width: 148, height: 210 }, 7);
+  const box = stacks({ width: 148, height: 210 }, 60, 7 / 60, 0).right;
   const c = center(box);
   const p = presets({ left: null, right: box }, 30, 1.5);
   const dir = (v) => v.position.map((x, i) => Math.sign(Math.round(x - c[i])));
@@ -65,7 +65,7 @@ it('splits the open book into a left and a right stack meeting at the spine', ()
   const trim = { width: 148, height: 210 };
   const closed = stacks(trim, 60, 0.117, 0);
   expect(closed.left).toBeNull();
-  expect(closed.right).toEqual(blockBox(trim, 60 * 0.117)); // closed front up: the M2 block
+  expect(closed.right).toEqual({ min: [0, -105, 0], max: [148, 105, 60 * 0.117] }); // closed front up: the whole block
   const open = stacks(trim, 60, 0.117, 21);
   expect(open.left.min).toEqual([-148, -105, 0]);
   expect(open.left.max[0]).toBe(0);
