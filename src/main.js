@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, facePages, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -116,22 +116,22 @@ const cache = scene && pageCache({
   },
 });
 
-// Which page each face shows now (book.js facePages).
-function faces() {
+// Which page each face shows now (book.js faces).
+function facesNow() {
   const { turn, k } = state;
-  return turn ? facePages(state.book.pages, turn.leaf, turn.leaf + 1) : facePages(state.book.pages, k, k);
+  return turn ? faces(turn.leaf, state.book.pages, turn.leaf + 1) : faces(k, state.book.pages);
 }
 
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
 function showPages() {
-  const f = faces();
+  const f = facesNow();
   scene.setPages(Object.fromEntries(Object.entries(f).map(([face, n]) => [face, n && cache.get(n)])));
   $('scene').dataset.pages = state.pagesError ? 'failed' : cache.pending().length ? 'rendering' : 'done'; // for tests
 }
 
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
-  const f = faces();
+  const f = facesNow();
   cache.want([...Object.values(f), ...pagesNear(state.target, state.book.pages)].filter(Boolean)); // repeats are harmless
   showPages();
 }
