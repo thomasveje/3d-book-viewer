@@ -185,6 +185,20 @@ test('runs one animation however fast the keys come', async ({ page }) => {
   expect(await page.evaluate(() => window.frames_.length)).toBe(1);
 });
 
+// A held key's repeats queue at most four turns, so the book stops soon after the key is let go.
+test('queues a held key only four turns ahead', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: nothing turns meanwhile
+  });
+  await show(page, 'interior');
+  for (let i = 0; i < 10; i++) await page.keyboard.down('ArrowRight'); // the first press, then nine repeats
+  await page.keyboard.up('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 8–9');
+  await page.keyboard.press('ArrowRight'); // a press of its own still queues
+  await expect(label(page)).toHaveText('pp. 10–11');
+});
+
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
 // opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
