@@ -54,6 +54,14 @@ export const spread = (k, pages) => ({
   right: k < sheets(pages) ? leafPages(k, pages).front : null,
 });
 
+// Which page each face of the two stacks shows with `k` leaves turned: the spread on top, page 1 under the
+// left stack and the last page under the right one; null for a face that isn't there or is blank.
+export function faces(k, pages) {
+  const { left, right } = spread(k, pages);
+  const last = spread(sheets(pages), pages).left;
+  return { leftTop: left, rightTop: right, leftBottom: k > 0 ? 1 : null, rightBottom: k < sheets(pages) ? last : null };
+}
+
 // "p. 1", "pp. 42–43", "p. 120"; an odd book closed back up shows its last leaf's blank back.
 export function spreadLabel(k, pages) {
   const { left, right } = spread(k, pages);

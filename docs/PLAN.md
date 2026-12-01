@@ -167,9 +167,10 @@ not replace the printer.
   another file replaces it. pdf.js takes the file's bytes without a copy, so
   they can't be read a second time.
 - Only pages near the current spread are rendered: the spread in view first,
-  then the leaves that turn next either way. `pages.js` keeps them as textures in
-  an LRU cache of 40, renders one page at a time in that order, cancels a render
-  no longer wanted and disposes what falls out, so memory stays the same for a
+  then page 1 and the last page (under the two stacks), then the leaves that turn
+  next either way. `pages.js` keeps them as textures in an LRU cache of 40,
+  renders one page at a time in that order, cancels a render no longer wanted and
+  disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
@@ -217,7 +218,8 @@ block (paper colour, fine stripe pattern like the other edges).
   (paperback card).
 - **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
   functions in `geometry.js`; which pages each leaf carries, which show with k
-  leaves turned and the spread label are in `book.js`. Both count paper leaves,
+  leaves turned (the spread, and page 1 and the last page under the stacks) and
+  the spread label are in `book.js`. Both count paper leaves,
   not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves turned.
   Both are unit-tested without WebGL.
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
@@ -247,10 +249,32 @@ raycasting, shadows and materials out of the box.
 
 ## 7. Interaction & UI
 
-- Drag = orbit, wheel/pinch = zoom, click right/left half of the book (raycast onto
-  the book plane) or ←/→ keys = turn a page. Fast clicking queues turns and speeds them up.
-- Slider to jump to any spread; label like "pp. 42–43", "Front cover", "Inside back cover".
-- View presets: **Front**, **Spine**, **Back**, **Open**.
+**Decision (2026-11-30):** one meaning per gesture. **Click a page to turn it, drag
+anywhere to rotate the book.** Flipbooks usually turn a page by dragging its
+corner, but on a 3D view that fights with rotating for the same gesture, so it
+is not offered.
+
+- **Click zones are the pages themselves**, found by raycasting, so they follow
+  the book however it is turned: a click on the right page (page 1 when closed)
+  turns forward, on the left page back. A press that moves less than 5 px is a
+  click; more is a drag (orbit). Wheel or pinch zooms.
+- **Showing which is which:** over a page the cursor is a pointer and that
+  page's fore-edge corner lifts a few degrees (a real bend of the leaf, never a
+  tint or overlay on the page). Everywhere else the cursor is a grab hand,
+  grabbing while dragging.
+- **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
+  not while typing in a panel field.
+- Clicks and key presses during a turn queue up, and queued turns run faster.
+- **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
+  spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
+  odd book closed back up; with a cover, "Front cover", "Inside back cover" and
+  so on. Before the first turn a one-line hint stands in its
+  place: "Click a page to turn it · drag to rotate · ← → keys".
+- **View presets:** **Front** (square on to page 1, under the left stack once
+  the book is open), **Spine** (only while closed), **Back** (the last page) and
+  **Open** (straight down on the whole book). The camera only moves when the
+  user moves it or picks a preset, never because a page turned (Thomas,
+  2026-11-30).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
@@ -270,11 +294,12 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper) and one update function that draws the panel from
-it; the 3D scene's block is fed from the same function. Page textures are
+measurements, bleed, paper, leaves turned) and one update function that draws
+the panel and the page bar from it; the 3D scene's two stacks are fed from the
+same function. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing
-cancels the render in progress. Until the new pages arrive the block shows bare
+cancels the render in progress. Until the new pages arrive the book shows bare
 paper, also while a bleed is typed: never a crop that doesn't match the bleed shown
 (decided 2026-12-01). A render that fails is said in the panel, not left as bare
 paper. The scene gets its own module;

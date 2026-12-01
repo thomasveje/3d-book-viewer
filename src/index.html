@@ -46,6 +46,13 @@
     <button type="button" data-view="front">Front</button>
     <button type="button" data-view="spine">Spine</button>
     <button type="button" data-view="back">Back</button>
+    <button type="button" data-view="open">Open</button>
+  </nav>
+  <nav id="pager" hidden>
+    <button type="button" id="prev" aria-label="Previous page">‹</button>
+    <input id="turn" type="range" min="0" step="1" value="0" aria-label="Spread">
+    <button type="button" id="next" aria-label="Next page">›</button>
+    <output id="spread" for="turn"></output>
   </nav>
 </main>
   <script type="module" src="./main.js"></script>

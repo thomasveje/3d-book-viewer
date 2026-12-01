@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { leafPages, sheets, spread, spreadLabel } from '../../src/book.js';
+import { faces, leafPages, sheets, spread, spreadLabel } from '../../src/book.js';
 
 it('puts two pages on each leaf, the last back blank in an odd book', () => {
   expect(leafPages(0, 120)).toEqual({ front: 1, back: 2 });
@@ -20,4 +20,11 @@ it.each([
   expect(k).toBeLessThanOrEqual(sheets(pages));
   expect(spread(k, pages)).toEqual({ left, right });
   expect(spreadLabel(k, pages)).toBe(label);
+});
+
+it('puts the spread on top, page 1 and the last page underneath', () => {
+  expect(faces(0, 120)).toEqual({ leftTop: null, rightTop: 1, leftBottom: null, rightBottom: 120 });
+  expect(faces(21, 120)).toEqual({ leftTop: 42, rightTop: 43, leftBottom: 1, rightBottom: 120 });
+  expect(faces(60, 120)).toEqual({ leftTop: 120, rightTop: null, leftBottom: 1, rightBottom: null });
+  expect(faces(30, 121)).toEqual({ leftTop: 60, rightTop: 61, leftBottom: 1, rightBottom: null }); // odd: a blank back
 });

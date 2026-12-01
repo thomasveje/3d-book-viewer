@@ -1,0 +1,105 @@
+import { test, expect } from '@playwright/test';
+import { shot, show, view } from './helpers.js';
+
+// The open book and paging through it (M3, PLAN.md section 10).
+const label = (page) => page.locator('#spread');
+const settled = (page) => expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+
+test('opens to a spread across the gutter', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await expect(label(page)).toHaveText('pp. 42–43');
+  await view(page, 'Open');
+  await settled(page);
+  await shot(page, 'spread.png');
+});
+
+// Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
+test('lines up a full-bleed spread across the gutter', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('20');
+  await expect(label(page)).toHaveText('pp. 40–41');
+  await view(page, 'Open');
+  await settled(page);
+  await shot(page, 'spread-full-bleed.png');
+});
+
+test('turns with the arrow keys, Home and End', async ({ page }) => {
+  await show(page, 'interior');
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('ArrowLeft'); // nothing before the front
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await expect(page.locator('#turn')).toHaveAttribute('aria-valuetext', 'pp. 2–3'); // read out, not the leaf count
+  await page.keyboard.press('End');
+  await expect(label(page)).toHaveText('p. 120');
+  await page.keyboard.press('ArrowLeft');
+  await expect(label(page)).toHaveText('pp. 118–119');
+  await page.keyboard.press('Home');
+  await expect(label(page)).toHaveText('p. 1');
+  // Typing in a panel field doesn't turn pages.
+  await page.locator('#in-bleed').press('ArrowRight');
+  await expect(label(page)).toHaveText('p. 1');
+});
+
+// The file picker keeps the focus after its dialog closes: it is no field to type in.
+test('turns with the keys right after picking a file', async ({ page }) => {
+  await page.goto('/');
+  const chooser = page.waitForEvent('filechooser');
+  await page.locator('#file').click();
+  await (await chooser).setFiles('tests/fixtures/out/interior.pdf');
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+});
+
+test('turns with the buttons, which stop at the ends', async ({ page }) => {
+  await show(page, 'interior_odd');
+  await expect(page.locator('#prev')).toBeDisabled();
+  await page.locator('#next').click();
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await page.locator('#prev').click();
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('End');
+  await expect(label(page)).toHaveText('Blank back'); // 121 pages: the last leaf's back is unprinted
+  await expect(page.locator('#next')).toBeDisabled();
+});
+
+// From where the closed book's Front view left it: a camera moved by the turn would show another picture.
+test('keeps the camera where it is when a leaf turns', async ({ page }) => {
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await settled(page);
+  await shot(page, 'turned.png');
+});
+
+test('has no spine view while the book is open', async ({ page }) => {
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.getByRole('button', { name: 'Spine', exact: true }).click({ force: true }); // a real click, which a disabled button doesn't pass on
+  await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front');
+  expect(errors).toEqual([]);
+  await page.keyboard.press('Home');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeEnabled();
+});
+
+test('shows page 1 under the open book from the front', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Front');
+  await settled(page);
+  await shot(page, 'open-front.png');
+});
+
+test('starts a new book closed', async ({ page }) => {
+  await show(page, 'interior');
+  await page.keyboard.press('End');
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_odd.pdf');
+  await expect(page.locator('#pages')).toContainText('121');
+  await expect(label(page)).toHaveText('p. 1');
+});
