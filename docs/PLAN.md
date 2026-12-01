@@ -276,7 +276,7 @@ is not offered.
   not while typing in a panel field.
 - Clicks and key presses during a turn queue up, and queued turns run faster.
   A held key's repeats add turns only while fewer than four are queued, so the
-  book stops soon after the key is let go.
+  book stops soon after the key is let go; also Enter held on a focused ‹ or ›.
 - **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
   spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
   odd book closed back up; with a cover, "Front cover", "Inside back cover" and
