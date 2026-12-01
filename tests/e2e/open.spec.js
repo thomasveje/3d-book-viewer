@@ -213,6 +213,30 @@ test('queues a held key only four turns ahead', async ({ page }) => {
   await expect(label(page)).toHaveText('pp. 10–11');
 });
 
+// Each frame draws the scene once, also the frame that starts a turn, where the stacks, the leaf and the
+// pages all change. Every draw starts with a clear.
+test('draws the scene once a frame', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+    window.draws_ = 0;
+    const clear = WebGL2RenderingContext.prototype.clear;
+    WebGL2RenderingContext.prototype.clear = function (...args) {
+      window.draws_++;
+      return clear.apply(this, args);
+    };
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  for (const t of [1000, 1016]) { // the frame that starts the turn, then one that moves the leaf
+    await page.evaluate((t) => {
+      window.draws_ = 0;
+      window.frames_.splice(0).forEach((f) => f(t));
+    }, t);
+    expect(await page.evaluate(() => window.draws_)).toBe(1);
+  }
+});
+
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
 // opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
