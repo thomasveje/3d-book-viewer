@@ -27,6 +27,9 @@ export async function renderPage(doc, n, bleed, signal) {
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
+  // Our context, not pdf.js's opaque one (a canvas keeps its first): on an opaque canvas a browser may draw text
+  // with sub-pixel (coloured) anti-aliasing, which turns into colour fringes once the page is a texture.
+  canvas.getContext('2d', { willReadFrequently: true }); // as pdf.js asks for, without enableHWA
   const task = page.render({ canvas, viewport: page.getViewport({ scale, offsetX, offsetY }), intent: 'print' });
   signal.addEventListener('abort', () => task.cancel(), { once: true });
   try {
