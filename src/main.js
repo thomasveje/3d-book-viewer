@@ -78,6 +78,7 @@ function update() {
   $('turn').max = leaves;
   $('turn').value = state.target;
   $('spread').textContent = spreadLabel(state.target, pages);
+  $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
   // No spine to look at while open; like every preset, this goes by where paging ends.
