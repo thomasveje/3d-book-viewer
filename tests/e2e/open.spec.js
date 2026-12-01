@@ -258,6 +258,19 @@ test('jumps instead of turning when motion is reduced', async ({ page }) => {
   expect(await page.evaluate(() => window.frames_.length)).toBe(0);
 });
 
+// Enter held on a focused › clicks it on every repeat: those too queue at most four turns.
+test('queues Enter held on the next button only four turns ahead', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: nothing turns meanwhile
+  });
+  await show(page, 'interior');
+  await page.locator('#next').focus();
+  for (let i = 0; i < 10; i++) await page.keyboard.down('Enter'); // the first press, then nine repeats
+  await page.keyboard.up('Enter');
+  await expect(label(page)).toHaveText('pp. 8–9');
+});
+
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
 // opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
