@@ -221,7 +221,8 @@ block (paper colour, fine stripe pattern like the other edges).
   the other; while it turns the stacks are drawn without it. A turn takes
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
   to four times. The slider, Home and End jump without turning the leaves in
-  between. Covers use the same code with no curl (hardcover) or a little curl
+  between; so do the keys and buttons when the system asks for reduced motion.
+  Covers use the same code with no curl (hardcover) or a little curl
   (paperback card). A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
 - **Modules:** the stacks, the turning leaf's curve, where it rests and its hinge height are pure
