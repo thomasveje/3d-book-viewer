@@ -171,3 +171,16 @@ test('shows the pages of a leaf turned on the way to the target', async ({ page 
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done', { timeout: 15_000 }); // ten pages to render
   await shot(page, 'flip-mid-turn.png');
 });
+
+// Two turns asked for before the next frame run one animation, not two that each draw every frame.
+test('runs one animation however fast the keys come', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 4–5');
+  expect(await page.evaluate(() => window.frames_.length)).toBe(1);
+});

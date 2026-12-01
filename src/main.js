@@ -162,6 +162,7 @@ function renderPages() {
 const TURN_MS = 700;
 const ease = (p) => p * p * (3 - 2 * p); // starts and ends gently
 let last = null; // time of the previous animation frame, null when not animating
+let raf = 0; // the animation frame asked for, 0 when none: one animation however fast the keys come
 
 // Turn leaves one at a time until k reaches k + `by` (clamped to the book).
 function turnBy(by) {
@@ -170,7 +171,7 @@ function turnBy(by) {
   state.target = target;
   update();
   wantPages();
-  if (last === null) requestAnimationFrame(frame);
+  raf ||= requestAnimationFrame(frame);
 }
 
 // Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
@@ -182,6 +183,7 @@ function jumpTo(k) {
 }
 
 function frame(now) {
+  raf = 0;
   const dt = last === null ? 0 : now - last;
   last = now;
   if (!state.book) { // the file could not be read: the turn ends with it
@@ -207,7 +209,7 @@ function frame(now) {
     update();
     showPages();
   } else drawLeaf();
-  requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame);
 }
 
 async function load(file) {
