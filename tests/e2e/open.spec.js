@@ -229,11 +229,14 @@ test('draws the scene once a frame', async ({ page }) => {
   await show(page, 'interior');
   await page.keyboard.press('ArrowRight');
   for (const t of [1000, 1016]) { // the frame that starts the turn, then one that moves the leaf
-    await page.evaluate((t) => {
+    // Counted in one go, as the draw queued by the frame runs: a page that finishes rendering later draws too.
+    const draws = await page.evaluate(async (t) => {
       window.draws_ = 0;
       window.frames_.splice(0).forEach((f) => f(t));
+      await Promise.resolve(); // after the frame's queued draw
+      return window.draws_;
     }, t);
-    expect(await page.evaluate(() => window.draws_)).toBe(1);
+    expect(draws).toBe(1);
   }
 });
 
