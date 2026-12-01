@@ -170,8 +170,9 @@ not replace the printer.
   then page 1 and the last page (under the two stacks), then the leaves that turn
   next either way from the spread paging is heading for. While a leaf turns, its
   two pages and the page it uncovers count as in view, asked for as each turn
-  starts, so flipping through shows every leaf's pages. `pages.js` keeps them as textures in an LRU cache of 40,
-  renders one page at a time in that order, cancels a render no longer wanted and
+  starts, so flipping through shows each leaf's pages as soon as they render; a
+  leaf that turns faster than its pages render shows bare paper. `pages.js`
+  keeps them as textures in an LRU cache of 40, renders one page at a time in that order, cancels a render no longer wanted and
   disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
