@@ -302,9 +302,11 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, leaves turned) and one update function that draws
-the panel and the page bar from it; the 3D scene's two stacks are fed from the
-same function. Page textures are
+measurements, bleed, paper, leaves turned, the spread paging is heading for and
+the leaf turning) and one update function that draws the panel and the page bar
+from it; the 3D scene's two stacks and the turning leaf are fed from the same
+function. While a leaf turns, each animation frame moves only the leaf. The
+scene draws once per task, after all the changes in it. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing
 cancels the render in progress. Until the new pages arrive the book shows bare
