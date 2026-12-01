@@ -46,7 +46,8 @@ const state = {
   loading: 0, // only the most recent load may change the state
 };
 
-// Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten.
+// Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
+// slider excepted, which follows the leaves turned by the keys and buttons.
 function update() {
   const { book } = state;
   $('status').textContent = state.status || state.pagesError;
@@ -148,33 +149,28 @@ function renderPages() {
 }
 
 // Paging. A turn takes TURN_MS; while more turns are queued each runs faster, up to four times, so holding
-// → flips through the book. The camera stays where it is.
+// → flips through the book. The camera stays where it is. Only reachable with a book and a scene: the bar is
+// hidden otherwise and the key handler checks.
 const TURN_MS = 700;
 const ease = (p) => p * p * (3 - 2 * p); // starts and ends gently
 let last = null; // time of the previous animation frame, null when not animating
 
 // Turn leaves one at a time until k reaches k + `by` (clamped to the book).
 function turnBy(by) {
-  if (!state.book) return;
   const target = Math.max(0, Math.min(sheets(state.book.pages), state.target + by));
   if (target === state.target) return;
   state.target = target;
   update();
-  if (!scene) {
-    state.k = target; // no view to animate
-    return;
-  }
   wantPages();
   if (last === null) requestAnimationFrame(frame);
 }
 
 // Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
 function jumpTo(k) {
-  if (!state.book) return;
   state.k = state.target = Math.max(0, Math.min(sheets(state.book.pages), k));
   state.turn = null;
   update();
-  if (scene) wantPages();
+  wantPages();
 }
 
 function frame(now) {
