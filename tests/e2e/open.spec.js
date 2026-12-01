@@ -225,3 +225,21 @@ test('draws the scene once a frame', async ({ page }) => {
     expect(draws).toBe(1);
   }
 });
+
+// The slider, Home and End stop a turn: no leaf left turning over the spread jumped to.
+test('stops a turn on a jump', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000))); // leaf 0 starts turning
+  await page.locator('#turn').fill('21');
+  await expect(label(page)).toHaveText('pp. 42–43');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // both stacks, open at 21
+  expect(await page.evaluate(() => {
+    window.frames_.splice(0).forEach((f) => f(1016)); // the loop's next frame finds no turn and stops
+    return window.frames_.length;
+  })).toBe(0);
+});
