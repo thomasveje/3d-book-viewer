@@ -79,13 +79,14 @@ function update() {
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
   if (!scene) return;
-  // The book in the scene: two stacks, and the leaf between them while one turns. Spine is disabled by the
-  // stacks drawn, the rule presets uses: no spine preset while both stacks are there.
+  // The book in the scene: two stacks, and the leaf between them while one turns. The views frame the book as
+  // it lies at the target, so a view picked mid-turn fits once the leaves land; Spine is disabled by those
+  // stacks, the rule presets uses: no spine preset while both stacks are there.
   const { turn } = state;
   const sheet = state.caliper / 1000; // mm
-  const st = turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k);
-  $('views').querySelector('[data-view=spine]').disabled = Boolean(st.left && st.right);
-  scene.setBook(st);
+  const end = stacks(trim, leaves, sheet, state.target);
+  $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
+  scene.setBook(turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k), end);
   drawLeaf();
 }
 

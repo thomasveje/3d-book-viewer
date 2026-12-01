@@ -84,7 +84,7 @@ export function createScene(canvas) {
   }
   const left = stack();
   const right = stack();
-  let book = { left: null, right: null };
+  let framed = { left: null, right: null }; // the stacks the views frame
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
   // upper side (as it lies on the right), back page on its lower side. Both sides share the positions; the
@@ -144,11 +144,11 @@ export function createScene(canvas) {
 
   return {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
-    // for null. The camera stays where it is.
-    setBook(b) {
-      book = b ?? { left: null, right: null };
-      left.set(book.left);
-      right.set(book.right);
+    // for null; the views frame `f`, the same unless given. The camera stays where it is.
+    setBook(b, f = b) {
+      left.set(b?.left ?? null);
+      right.set(b?.right ?? null);
+      framed = f ?? { left: null, right: null };
       render();
     },
     // A texture for a rendered page (a canvas cropped to the trim), for setPages. Whoever makes it disposes it.
@@ -191,8 +191,7 @@ export function createScene(canvas) {
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     view(name) {
-      if (!book.left && !book.right) return; // a one-leaf book mid-turn
-      const p = presets(book, FOV, camera.aspect)[name];
+      const p = presets(framed, FOV, camera.aspect)[name];
       camera.position.set(...p.position);
       camera.up.set(...p.up);
       controls.target.set(...p.target);
