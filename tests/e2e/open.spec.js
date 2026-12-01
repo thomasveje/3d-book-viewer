@@ -92,6 +92,11 @@ test('has no spine view while the book is open', async ({ page }) => {
   await show(page, 'interior');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled();
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.getByRole('button', { name: 'Spine', exact: true }).click({ force: true }); // a real click, which a disabled button doesn't pass on
+  await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front');
+  expect(errors).toEqual([]);
   await page.keyboard.press('Home');
   await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeEnabled();
 });
