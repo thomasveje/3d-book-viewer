@@ -44,7 +44,8 @@ const state = {
   loading: 0, // only the most recent load may change the state
 };
 
-// Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten.
+// Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
+// slider excepted, which follows the leaves turned by the keys and buttons.
 function update() {
   const { book } = state;
   $('status').textContent = state.status || state.pagesError;
