@@ -79,11 +79,19 @@ test('turns with the buttons, which stop at the ends', async ({ page }) => {
   await expect(page.locator('#next')).toBeDisabled();
 });
 
-test('has no spine view while the book is open, and keeps the camera where it is', async ({ page }) => {
+// From where the closed book's Front view left it: a camera moved by the turn would show another picture.
+test('keeps the camera where it is when a leaf turns', async ({ page }) => {
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await settled(page);
+  await shot(page, 'turned.png');
+});
+
+test('has no spine view while the book is open', async ({ page }) => {
   await show(page, 'interior');
   await page.keyboard.press('ArrowRight');
   await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled();
-  await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front'); // not moved by the turn
   await page.keyboard.press('Home');
   await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeEnabled();
 });
