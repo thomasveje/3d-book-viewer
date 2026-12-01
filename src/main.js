@@ -91,16 +91,22 @@ function drawBook() {
   const trim = trimSize(view, bleed);
   const leaves = sheets(pages);
   const sheet = state.caliper / 1000; // mm
-  const settled = stacks(trim, leaves, sheet, state.k);
   const heading = stacks(trim, leaves, sheet, state.target); // where paging ends: presets frame this
   // Spine is disabled by the stacks presets frame: no spine preset while both are there.
   $('views').querySelector('[data-view=spine]').disabled = Boolean(heading.left && heading.right);
   const leaf = loose();
-  if (!leaf) {
-    scene.setBook(settled, heading);
-    return scene.setLeaf(null);
-  }
-  scene.setBook(stacks(trim, leaves - 1, sheet, leaf.leaf), heading);
+  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), heading);
+  drawLeaf();
+}
+
+// The loose leaf alone: each frame of a turn moves only the leaf, the stacks stay.
+function drawLeaf() {
+  const leaf = loose();
+  if (!leaf) return scene.setLeaf(null);
+  const { book } = state;
+  const trim = trimSize(book.view, book.bleed);
+  const leaves = sheets(book.pages);
+  const sheet = state.caliper / 1000; // mm
   // The leaf's upper side goes from the top of the right stack to the top of the left one.
   const from = (leaves - leaf.leaf) * sheet;
   const to = (leaf.leaf + 1) * sheet;
@@ -197,8 +203,13 @@ function jumpTo(k) {
 function frame(now) {
   const dt = last === null ? 0 : now - last;
   last = now;
+  if (!state.book) { // the file could not be read: the turn ends with it
+    state.turn = null;
+    last = null;
+    return;
+  }
   if (!state.turn) {
-    if (!state.book || state.k === state.target) {
+    if (state.k === state.target) {
       last = null;
       return;
     }
@@ -215,7 +226,7 @@ function frame(now) {
     state.turn = null;
     update();
     showPages();
-  } else drawBook();
+  } else drawLeaf();
   requestAnimationFrame(frame);
 }
 
