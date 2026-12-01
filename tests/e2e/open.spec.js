@@ -285,6 +285,42 @@ test('queues Enter held on the next button only four turns ahead', async ({ page
   await expect(label(page)).toHaveText('pp. 8–9');
 });
 
+// A view picked mid-turn frames the book as it ends up, as the same view picked after the turn does.
+test('frames a view picked mid-turn as the book ends up', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000))); // leaf 0 starts turning
+  await view(page, 'Open');
+  await page.evaluate(() => {
+    for (let t = 1016; window.frames_.length; t += 16) window.frames_.splice(0).forEach((f) => f(t)); // to the end
+  });
+  await settled(page);
+  const picked = await page.locator('#scene').screenshot();
+  await view(page, 'Front');
+  await view(page, 'Open');
+  await settled(page);
+  expect(picked.equals(await page.locator('#scene').screenshot())).toBe(true);
+});
+
+// A one-leaf book: while its leaf turns no stack is drawn, and the views still work.
+test('picks a view while the only leaf turns', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior_2');
+  await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  for (const name of ['Front', 'Spine', 'Back', 'Open']) await view(page, name);
+  expect(errors).toEqual([]);
+});
+
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
 // opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
