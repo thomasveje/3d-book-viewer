@@ -93,7 +93,16 @@ function drawBook() {
   const st = turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k);
   $('views').querySelector('[data-view=spine]').disabled = Boolean(st.left && st.right);
   scene.setBook(st);
+  drawLeaf();
+}
+
+// The turning leaf alone: each frame of a turn moves only the leaf, the stacks stay.
+function drawLeaf() {
+  const { turn, book } = state;
   if (!turn) return scene.setLeaf(null);
+  const trim = trimSize(book.view, book.bleed);
+  const leaves = sheets(book.pages);
+  const sheet = state.caliper / 1000; // mm
   // The leaf's upper side goes from the top of the right stack to the top of the left one.
   const from = (leaves - turn.leaf) * sheet;
   const to = (turn.leaf + 1) * sheet;
@@ -197,7 +206,7 @@ function frame(now) {
     state.turn = null;
     update();
     showPages();
-  } else drawBook();
+  } else drawLeaf();
   requestAnimationFrame(frame);
 }
 
