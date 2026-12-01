@@ -81,8 +81,6 @@ function update() {
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
-  // No spine to look at while open; like every preset, this goes by where paging ends.
-  $('views').querySelector('[data-view=spine]').disabled = state.target > 0 && state.target < leaves;
   drawBook();
 }
 
@@ -95,6 +93,8 @@ function drawBook() {
   const sheet = state.caliper / 1000; // mm
   const settled = stacks(trim, leaves, sheet, state.k);
   const heading = stacks(trim, leaves, sheet, state.target); // where paging ends: presets frame this
+  // Spine is disabled by the stacks presets frame: no spine preset while both are there.
+  $('views').querySelector('[data-view=spine]').disabled = Boolean(heading.left && heading.right);
   const leaf = loose();
   if (!leaf) {
     scene.setBook(settled, heading);
@@ -152,7 +152,7 @@ function showPages() {
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = faces();
-  cache.want([...new Set([...Object.values(f), ...pagesNear(state.target, state.book.pages)])].filter(Boolean));
+  cache.want([...Object.values(f), ...pagesNear(state.target, state.book.pages)].filter(Boolean)); // repeats are harmless
   showPages();
 }
 
