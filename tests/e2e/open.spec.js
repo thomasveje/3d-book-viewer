@@ -104,6 +104,27 @@ test('starts a new book closed', async ({ page }) => {
   await expect(label(page)).toHaveText('p. 1');
 });
 
+// A file that can't be read while a leaf turns stops the turn; the next book turns again. The page clock
+// drives the animation frames, so the file fails mid-turn every run.
+test('turns again after a file failed mid-turn', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.clock.install();
+  await show(page, 'interior');
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(100); // the turn is under way
+  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
+  await page.clock.runFor(100); // frames with no book
+  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf'); // same page, no reload
+  await expect(label(page)).toHaveText('p. 1');
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(1000);
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // open: the leaf has turned
+  expect(errors).toEqual([]);
+});
+
 // The page clock drives the animation frames, so the turn can be stopped exactly halfway. Its frames come
 // every 16 ms of page time; the clock is paused on one, so every run sees the same frames.
 test('bends the leaf as it turns', async ({ page }) => {

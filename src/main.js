@@ -175,8 +175,13 @@ function jumpTo(k) {
 function frame(now) {
   const dt = last === null ? 0 : now - last;
   last = now;
+  if (!state.book) { // the file could not be read: the turn ends with it
+    state.turn = null;
+    last = null;
+    return;
+  }
   if (!state.turn) {
-    if (!state.book || state.k === state.target) {
+    if (state.k === state.target) {
       last = null;
       return;
     }
