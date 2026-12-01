@@ -129,10 +129,8 @@ export function createScene(canvas) {
       render();
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
-    // A view the book doesn't have now (the spine while it is open) is ignored.
     view(name) {
       const p = presets(book, FOV, camera.aspect)[name];
-      if (!p) return;
       camera.position.set(...p.position);
       camera.up.set(...p.up);
       controls.target.set(...p.target);
