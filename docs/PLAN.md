@@ -166,8 +166,12 @@ not replace the printer.
   pages use one pdf.js document, opened once per file and destroyed only when
   another file replaces it. pdf.js takes the file's bytes without a copy, so
   they can't be read a second time.
-- Only pages near the current spread are rendered; an LRU cache (~40 textures)
-  keeps memory in check, so 1000-page books are fine.
+- Only pages near the current spread are rendered: the spread in view first,
+  then the leaves that turn next either way. `pages.js` keeps them as textures in
+  an LRU cache of 40, renders one page at a time in that order, cancels a render
+  no longer wanted and disposes what falls out, so memory stays the same for a
+  1000-page book. A page that fails is reported once and not retried until the
+  pages are rendered afresh.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 
@@ -268,9 +272,11 @@ Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static
 **App state:** `main.js` keeps one state object (the open document,
 measurements, bleed, paper) and one update function that draws the panel from
 it; the 3D scene's block is fed from the same function. Page textures are
-not: rendering is slow, so pages are rendered by their own function, only when
-the file or the bleed changes (not on paper edits), and a newer render cancels
-the one in progress. A render that fails is said in the panel, not left as bare
+not: rendering is slow, so pages come from the page cache (section 4), which
+is cleared only when the file or the bleed changes (not on paper edits); clearing
+cancels the render in progress. Until the new pages arrive the block shows bare
+paper, also while a bleed is typed: never a crop that doesn't match the bleed shown
+(decided 2026-12-01). A render that fails is said in the panel, not left as bare
 paper. The scene gets its own module;
 the geometry it is built from stays in pure, unit-tested functions.
 
@@ -285,7 +291,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, and one with a rotated page (must be rejected). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), and a 1000-page one (rendered on demand, must stay smooth). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine maths and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).

@@ -2,10 +2,11 @@
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
-import { outerPages, renderPage } from './pdf/render.js';
+import { renderPage } from './pdf/render.js';
+import { pageCache } from './pages.js';
 import { blockBox } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, sheets, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, sheets, spread, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -38,7 +39,7 @@ const state = {
   book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
-  pagesError: '', // why the outer pages could not be rendered; shown until a render starts again
+  pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   loading: 0, // only the most recent load may change the state
 };
 
@@ -66,33 +67,42 @@ function update() {
   scene?.setBlock(blockBox(trim, thickness));
 }
 
-// Render the pages on the outside of the block for the current bleed. A newer call cancels this one,
-// so typing a bleed doesn't queue a render per keystroke.
-let rendering = null; // AbortController of the latest render
-async function renderOuter() {
+// Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
+// The cache is cleared when the file or the bleed changes, which cancels the render in progress, so typing a
+// bleed doesn't queue a render per keystroke.
+const cache = scene && pageCache({
+  render: async (n, signal) => scene.texture(await renderPage(state.book.doc, n, pageBleed(state.book, n), signal)),
+  dispose: (texture) => texture.dispose(),
+  ready: showPages,
+  failed: (n, e) => {
+    // Said in the panel: bare paper alone would look like a book whose pages are blank.
+    state.pagesError ||= `Could not render page ${n}: ${e.message}`; // the first: pages render most important first
+    update();
+    showPages();
+  },
+});
+
+// The pages on the outside of the closed block: page 1 on the front, the last page (if printed) on the back.
+const outer = (pages) => ({ front: spread(0, pages).right, back: spread(sheets(pages), pages).left });
+
+// Put whatever is rendered on the block; the rest stays bare paper until it arrives.
+function showPages() {
+  const { front, back } = outer(state.book.pages);
+  scene.setPages({ front: front && cache.get(front), back: back && cache.get(back) });
+  $('scene').dataset.pages = state.pagesError ? 'failed' : cache.pending().length ? 'rendering' : 'done'; // for tests
+}
+
+// Start rendering the pages in view afresh, for a new file or bleed.
+function renderPages() {
   if (!scene || !state.book) return;
-  rendering?.abort();
-  const { signal } = (rendering = new AbortController());
-  const book = state.book;
-  $('scene').dataset.pages = 'rendering'; // for tests
   if (state.pagesError) {
     state.pagesError = '';
-    update();
+    update(); // draws, so before clear() frees the textures still on the block
   }
-  const n = outerPages(book.pages);
-  try {
-    const front = await renderPage(book.doc, n.front, pageBleed(book, n.front), signal);
-    const back = n.back && (await renderPage(book.doc, n.back, pageBleed(book, n.back), signal));
-    if (signal.aborted) return;
-    scene.setPages({ front, back });
-    $('scene').dataset.pages = 'done';
-  } catch (e) {
-    if (signal.aborted) return;
-    // Said in the panel: bare paper alone would look like a book whose outer pages are blank.
-    state.pagesError = `Could not render the pages: ${e.message}`;
-    $('scene').dataset.pages = 'failed';
-    update();
-  }
+  cache.clear();
+  const { front, back } = outer(state.book.pages);
+  cache.want([front, back].filter(Boolean));
+  showPages();
 }
 
 async function load(file) {
@@ -108,13 +118,14 @@ async function load(file) {
     state.status = '';
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
-    scene?.setPages({ front: null, back: null }); // not the previous book's pages while this one renders
     scene?.view('front'); // a new book starts square on to its front
-    renderOuter();
+    renderPages(); // not the previous book's pages while this one renders
   } catch (e) {
     if (me !== state.loading) return;
     state.book?.doc.loadingTask.destroy();
     state.book = null;
+    cache?.clear();
+    scene?.setPages({}); // not the freed textures, which the next book's block would draw and upload again
     state.status = `Could not read ${file.name}: ${e.message}`;
     update();
   }
@@ -132,7 +143,7 @@ $('in-bleed').addEventListener('input', (e) => {
   if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
   state.book.bleed = bleed;
   update();
-  renderOuter(); // the crop to the trim changed
+  renderPages(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {

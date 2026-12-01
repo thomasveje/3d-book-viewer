@@ -92,17 +92,19 @@ export function createScene(canvas) {
       fitStripes(across, s[2]);
       render();
     },
-    // Put rendered pages (canvases cropped to the trim) on the front and back faces; null leaves bare paper.
+    // A texture for a rendered page (a canvas cropped to the trim), for setPages. Whoever makes it disposes it.
+    texture(canvas) {
+      const t = new THREE.CanvasTexture(canvas);
+      t.colorSpace = THREE.SRGBColorSpace;
+      t.anisotropy = renderer.capabilities.getMaxAnisotropy();
+      return t;
+    },
+    // Put page textures on the front and back faces; null or undefined leaves bare paper.
     // On the back (−z) face u runs toward the spine, so the last page reads the right way round from behind.
     setPages(pages) {
-      for (const [material, image] of [[front, pages.front], [back, pages.back]]) {
-        material.map?.dispose();
-        material.map = null;
-        if (image) {
-          material.map = new THREE.CanvasTexture(image);
-          material.map.colorSpace = THREE.SRGBColorSpace;
-          material.map.anisotropy = renderer.capabilities.getMaxAnisotropy();
-        }
+      for (const [material, map] of [[front, pages.front], [back, pages.back]]) {
+        if (material.map === (map ?? null)) continue;
+        material.map = map ?? null;
         material.needsUpdate = true;
       }
       render();

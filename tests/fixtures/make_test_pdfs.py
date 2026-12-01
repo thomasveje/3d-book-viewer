@@ -181,6 +181,7 @@ if __name__ == "__main__":
     interior(f"{out}/interior_170x240_5mm.pdf", trim_w=170 * mm, trim_h=240 * mm, bleed=5 * mm)  # non-ISO, non-3 mm
     interior(f"{out}/interior_no_bleed.pdf", bleed=0)  # TrimBox equals the page
     interior(f"{out}/interior_no_gutter_bleed.pdf", gutter_bleed=False)  # bleed on the outer edge only
+    interior(f"{out}/interior_1000.pdf", pages=1000)  # a long book: rendered on demand, must stay smooth
     # Same interior re-saved the way many modern tools write PDFs: compressed object streams and an xref stream.
     with pikepdf.open(f"{out}/interior.pdf") as pdf:
         pdf.save(f"{out}/interior_objstreams.pdf", object_stream_mode=pikepdf.ObjectStreamMode.generate)

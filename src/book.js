@@ -60,3 +60,16 @@ export function spreadLabel(k, pages) {
   if (left && right) return `pp. ${left}–${right}`;
   return left || right ? `p. ${left ?? right}` : 'Blank back';
 }
+
+// Pages to have rendered with `k` leaves turned, most important first: the spread in view, then the pages on
+// the leaves that turn next either way, two leaves deep. Blank pages are left out.
+export function pagesNear(k, pages) {
+  const { left, right } = spread(k, pages);
+  const list = [left, right];
+  for (let d = 0; d < 2; d++) {
+    for (const i of [k + d, k - 1 - d]) {
+      if (i >= 0 && i < sheets(pages)) list.push(...Object.values(leafPages(i, pages)));
+    }
+  }
+  return [...new Set(list.filter(Boolean))];
+}
