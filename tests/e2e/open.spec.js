@@ -243,3 +243,17 @@ test('stops a turn on a jump', async ({ page }) => {
     return window.frames_.length;
   })).toBe(0);
 });
+
+// With "reduce motion" set, the keys and buttons go straight to the next spread, like the slider.
+test('jumps instead of turning when motion is reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f); // no frames: an animation would not move
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await expect(page.getByRole('button', { name: 'Spine', exact: true })).toBeDisabled(); // open at once
+  expect(await page.evaluate(() => window.frames_.length)).toBe(0);
+});
