@@ -150,6 +150,41 @@ test('bends the leaf as it turns', async ({ page }) => {
   await shot(page, 'mid-turn-back.png');
 });
 
+// Flipping through: a leaf turned on the way to a target leaves ahead shows its pages too, not bare paper.
+// The test hands out the animation frames itself: pdf.js needs the timers that a paused page clock would stop.
+test('shows the pages of a leaf turned on the way to the target', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  for (let i = 0; i < 10; i++) await page.keyboard.press('ArrowRight');
+  await page.evaluate(() => {
+    // Frames 48 ms apart, few as software WebGL is slow: four leaves of four frames at four times the speed
+    // (the first frame only starts the turn), then half of the fifth leaf, pp. 50–51.
+    for (let i = 0; i < 19; i++) window.frames_.splice(0).forEach((f) => f(1000 + 48 * i));
+  });
+  await expect(label(page)).toHaveText('pp. 62–63');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done', { timeout: 15_000 }); // ten pages to render
+  await shot(page, 'flip-mid-turn.png');
+});
+
+// Two turns asked for before the next frame run one animation, not two that each draw every frame.
+test('runs one animation however fast the keys come', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 4–5');
+  expect(await page.evaluate(() => window.frames_.length)).toBe(1);
+});
+
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
 // opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
