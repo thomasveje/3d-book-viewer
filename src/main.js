@@ -78,12 +78,11 @@ function update() {
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
-  const open = state.turn || (state.k > 0 && state.k < leaves);
-  $('views').querySelector('[data-view=spine]').disabled = !!open; // no spine while open
   drawBook();
 }
 
-// The book in the scene: two stacks, and the leaf between them while one turns.
+// The book in the scene: two stacks, and the leaf between them while one turns. Spine is disabled by the
+// stacks drawn, the rule presets uses: no spine preset while both stacks are there.
 function drawBook() {
   if (!scene) return;
   const { pages, view, bleed } = state.book;
@@ -91,11 +90,10 @@ function drawBook() {
   const leaves = sheets(pages);
   const sheet = state.caliper / 1000; // mm
   const { turn } = state;
-  if (!turn) {
-    scene.setBook(stacks(trim, leaves, sheet, state.k));
-    return scene.setLeaf(null);
-  }
-  scene.setBook(stacks(trim, leaves - 1, sheet, turn.leaf));
+  const st = turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k);
+  $('views').querySelector('[data-view=spine]').disabled = Boolean(st.left && st.right);
+  scene.setBook(st);
+  if (!turn) return scene.setLeaf(null);
   // The leaf's upper side goes from the top of the right stack to the top of the left one.
   const from = (leaves - turn.leaf) * sheet;
   const to = (turn.leaf + 1) * sheet;
@@ -134,7 +132,7 @@ function showPages() {
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = faces();
-  cache.want([...new Set([...Object.values(f), ...pagesNear(state.target, state.book.pages)])].filter(Boolean));
+  cache.want([...Object.values(f), ...pagesNear(state.target, state.book.pages)].filter(Boolean)); // repeats are harmless
   showPages();
 }
 
