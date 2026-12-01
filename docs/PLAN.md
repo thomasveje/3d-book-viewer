@@ -223,7 +223,7 @@ block (paper colour, fine stripe pattern like the other edges).
   between. Covers use the same code with no curl (hardcover) or a little curl
   (paperback card). A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
-- **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
+- **Modules:** the stacks, the turning leaf's curve, where it rests and its hinge height are pure
   functions in `geometry.js`; which pages each leaf carries, which show on each
   face (settled or mid-turn) and the spread label are in `book.js`. Both count
   paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves

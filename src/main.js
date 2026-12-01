@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { stacks } from './geometry.js';
+import { leafRest, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -103,9 +103,7 @@ function drawLeaf() {
   const trim = trimSize(book.view, book.bleed);
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
-  // The leaf's upper side goes from the top of the right stack to the top of the left one.
-  const from = (leaves - turn.leaf) * sheet;
-  const to = (turn.leaf + 1) * sheet;
+  const { from, to } = leafRest(leaves, sheet, turn.leaf);
   const t = ease(turn.p);
   scene.setLeaf({ t: turn.forward ? t : 1 - t, trim, from, to, back: !turn.forward });
 }

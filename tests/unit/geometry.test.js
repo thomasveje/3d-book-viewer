@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size, stacks } from '../../src/geometry.js';
+import { center, CURL, fitDistance, hingeHeight, LEAF_SEGMENTS, leafCurve, leafRest, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -99,6 +99,17 @@ it('turns a leaf back to the right with -curl, the fore-edge leading', () => {
     expect(Math.min(...leafCurve(t, 148, -CURL).map((p) => p[1]))).toBeGreaterThanOrEqual(0);
   }
   expect(leafCurve(0.5, 148, -CURL).at(-1)[0]).toBeGreaterThan(0); // mid-turn the fore-edge is already past upright
+});
+
+it('lays the turning leaf on top of each stack drawn without it', () => {
+  const leaves = 5;
+  const sheet = 0.1;
+  for (let leaf = 0; leaf < leaves; leaf++) {
+    const { left, right } = stacks({ width: 148, height: 210 }, leaves - 1, sheet, leaf);
+    const { from, to } = leafRest(leaves, sheet, leaf);
+    expect(from).toBeCloseTo((right?.max[2] ?? 0) + sheet);
+    expect(to).toBeCloseTo((left?.max[2] ?? 0) + sheet);
+  }
 });
 
 it('moves the hinge from one stack top to the other without cutting into either', () => {
