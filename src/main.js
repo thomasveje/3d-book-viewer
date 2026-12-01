@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, pageBleed, pagesNear, sheets, spread, spreadLabel, trimSize } from './book.js';
+import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -93,26 +93,16 @@ const cache = scene && pageCache({
   },
 });
 
-// Which page each face of the two stacks shows: the spread on top, page 1 under the left stack and the last
-// page under the right one (blank when it isn't printed); null for a face that isn't there or is blank.
-function faces() {
-  const { pages } = state.book;
-  const { k } = state;
-  const { left, right } = spread(k, pages);
-  const last = spread(sheets(pages), pages).left;
-  return { leftTop: left, rightTop: right, leftBottom: k > 0 ? 1 : null, rightBottom: k < sheets(pages) ? last : null };
-}
-
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
 function showPages() {
-  const f = faces();
+  const f = faces(state.k, state.book.pages);
   scene.setPages(Object.fromEntries(Object.entries(f).map(([face, n]) => [face, n && cache.get(n)])));
   $('scene').dataset.pages = state.pagesError ? 'failed' : cache.pending().length ? 'rendering' : 'done'; // for tests
 }
 
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
-  const f = faces();
+  const f = faces(state.k, state.book.pages);
   cache.want([...Object.values(f), ...pagesNear(state.k, state.book.pages)].filter(Boolean)); // repeats are harmless
   showPages();
 }

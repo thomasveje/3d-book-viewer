@@ -218,7 +218,8 @@ block (paper colour, fine stripe pattern like the other edges).
   (paperback card).
 - **Modules:** the stacks, the turning leaf's curve and its hinge height are pure
   functions in `geometry.js`; which pages each leaf carries, which show with k
-  leaves turned and the spread label are in `book.js`. Both count paper leaves,
+  leaves turned (the spread, and page 1 and the last page under the stacks) and
+  the spread label are in `book.js`. Both count paper leaves,
   not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves turned.
   Both are unit-tested without WebGL.
 - **Spine:** a strip between the outer spine edges of the two covers. Upright
