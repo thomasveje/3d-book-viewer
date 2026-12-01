@@ -119,8 +119,16 @@ export function createScene(canvas) {
     return mesh;
   });
 
+  // Draw once the calls that change the scene in this task are done (still before the browser paints), so a
+  // frame that moves the stacks, the leaf and the pages draws once, not once per call.
+  let queued = false;
   function render() {
-    renderer.render(scene, camera);
+    if (queued) return;
+    queued = true;
+    queueMicrotask(() => {
+      queued = false;
+      renderer.render(scene, camera);
+    });
   }
 
   function resize() {
@@ -190,7 +198,7 @@ export function createScene(canvas) {
       controls.target.set(...p.target);
       controls.update();
       render();
-      canvas.dataset.view = name; // for tests: the view has been drawn
+      canvas.dataset.view = name; // for tests: the view is drawn before the browser next paints
     },
   };
 }
