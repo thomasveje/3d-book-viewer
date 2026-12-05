@@ -417,3 +417,38 @@ test('lifts nothing on a touch press', async ({ page }) => {
   await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, clientX: x, clientY: y });
   expect((await page.locator('#scene').screenshot()).equals(flat)).toBe(true);
 });
+
+// A second finger makes a gesture (pinch or pan), never a click: lifting the first turns nothing.
+test('turns no page on a two-finger tap', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  const touch = async (type, pointerId, fx) => {
+    const [clientX, clientY] = await at(page, fx, 0.5);
+    await page.locator('#scene').dispatchEvent(type, { pointerType: 'touch', pointerId, isPrimary: pointerId === 1, button: 0, clientX, clientY });
+  };
+  await touch('pointerdown', 1, 0.75);
+  await touch('pointerdown', 2, 0.6);
+  await touch('pointerup', 1, 0.75);
+  await touch('pointerup', 2, 0.6);
+  await expect(label(page)).toHaveText('pp. 42–43');
+});
+
+test('lets go of the grabbing hand when the browser cancels a press', async ({ page }) => {
+  await show(page, 'interior');
+  const [clientX, clientY] = await at(page, 0.02, 0.02); // the background
+  await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX, clientY });
+  expect(await cursor(page)).toBe('grabbing');
+  await page.locator('#scene').dispatchEvent('pointercancel', { pointerType: 'mouse', clientX, clientY });
+  expect(await cursor(page)).toBe('grab');
+});
+
+// Zooming moves the book under a still pointer: what is under it is picked again.
+test('picks the page again when the wheel zooms', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await page.mouse.wheel(0, 2000); // out, until the book is clear of the pointer
+  await expect.poll(() => cursor(page)).toBe('grab');
+});
