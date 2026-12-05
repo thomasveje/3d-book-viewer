@@ -280,8 +280,8 @@ is not offered.
 - **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
   spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
   odd book closed back up; with a cover, "Front cover", "Inside back cover" and
-  so on. Before the first turn a one-line hint stands in its
-  place: "Click a page to turn it · drag to rotate · ← → keys".
+  so on. Before the first turn a one-line hint shows above the bar: "Click a
+  page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
   **Open** (straight down on the whole book). While leaves turn, a preset frames

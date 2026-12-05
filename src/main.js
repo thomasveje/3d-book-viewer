@@ -109,20 +109,21 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
+  const rest = state.turn ? null : leaf.back ? to : from; // lifted, not turning: the hinge stays on its stack
+  scene.setLeaf({ t: leaf.t, trim, from: rest ?? from, to: rest ?? to, back: leaf.back });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
-// null: the one turning, or else the one under the pointer, lifted by LIFT of a turn.
-const LIFT = 0.035; // about 8° at the fore-edge
+// null: the one turning, or else the one under the pointer, lifted as far as LIFT of a turn takes it.
+const LIFT = 0.1124; // share of a turn: ease(LIFT) ≈ 0.035, about 8° at the fore-edge
 function loose() {
   const { turn, hover, k } = state;
   if (turn) {
     const t = ease(turn.p);
     return { leaf: turn.leaf, t: turn.forward ? t : 1 - t, back: !turn.forward };
   }
-  if (hover === 'right') return { leaf: k, t: LIFT, back: false };
-  if (hover === 'left') return { leaf: k - 1, t: 1 - LIFT, back: true };
+  if (hover === 'right') return { leaf: k, t: ease(LIFT), back: false };
+  if (hover === 'left') return { leaf: k - 1, t: 1 - ease(LIFT), back: true };
   return null;
 }
 
@@ -216,7 +217,8 @@ function frame(now) {
       return;
     }
     const forward = state.target > state.k;
-    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
+    // A lifted page turns on from its lift, without dropping flat first.
+    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: state.hover === (forward ? 'right' : 'left') ? LIFT : 0 };
     state.hover = null; // the pointer is picked again on its next move
     update();
     wantPages(); // this leaf's pages first: the target may be leaves ahead
@@ -315,7 +317,7 @@ if (scene) {
   canvas.style.cursor = 'grab';
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 0) press = { x: e.clientX, y: e.clientY, moved: 0 };
-    hoverAt(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); // touch has no hover
   });
   canvas.addEventListener('pointermove', (e) => {
     if (press) {
