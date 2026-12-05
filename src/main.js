@@ -43,6 +43,8 @@ const state = {
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
+  hover: null, // 'left' or 'right' while the pointer is over that page: its corner lifts to show it turns
+  turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
 };
 
@@ -53,6 +55,7 @@ function update() {
   $('status').textContent = state.status || state.pagesError;
   $('result').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
+  $('hint').hidden = !book || !scene || state.turned;
   if (!book) {
     scene?.setLeaf(null);
     return scene?.setBook(null);
@@ -78,28 +81,50 @@ function update() {
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === leaves;
+  drawBook();
+}
+
+// The book in the scene: two stacks, and the leaf between them while one turns.
+function drawBook() {
   if (!scene) return;
-  // The book in the scene: two stacks, and the leaf between them while one turns. The views frame the book as
-  // it lies at the target, so a view picked mid-turn fits once the leaves land; Spine is disabled by those
-  // stacks, the rule presets uses: no spine preset while both stacks are there.
-  const { turn } = state;
+  const { pages, view, bleed } = state.book;
+  const trim = trimSize(view, bleed);
+  const leaves = sheets(pages);
   const sheet = state.caliper / 1000; // mm
+  // The views frame the book as it lies at the target, so a view picked mid-turn fits once the leaves land;
+  // Spine is disabled by those stacks, the rule presets uses: no spine preset while both stacks are there.
   const end = stacks(trim, leaves, sheet, state.target);
   $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
-  scene.setBook(turn ? stacks(trim, leaves - 1, sheet, turn.leaf) : stacks(trim, leaves, sheet, state.k), end);
+  const leaf = loose();
+  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), end);
   drawLeaf();
 }
 
-// The turning leaf alone: each frame of a turn moves only the leaf, the stacks stay.
+// The loose leaf alone: each frame of a turn moves only the leaf, the stacks stay.
 function drawLeaf() {
-  const { turn, book } = state;
-  if (!turn) return scene.setLeaf(null);
+  const leaf = loose();
+  if (!leaf) return scene.setLeaf(null);
+  const { book } = state;
   const trim = trimSize(book.view, book.bleed);
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
-  const { from, to } = leafRest(leaves, sheet, turn.leaf);
-  const t = ease(turn.p);
-  scene.setLeaf({ t: turn.forward ? t : 1 - t, trim, from, to, back: !turn.forward });
+  const { from, to } = leafRest(leaves, sheet, leaf.leaf);
+  const rest = state.turn ? null : leaf.back ? to : from; // lifted, not turning: the hinge stays on its stack
+  scene.setLeaf({ t: leaf.t, trim, from: rest ?? from, to: rest ?? to, back: leaf.back });
+}
+
+// The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
+// null: the one turning, or else the one under the pointer, lifted as far as LIFT of a turn takes it.
+const LIFT = 0.1124; // share of a turn: ease(LIFT) ≈ 0.035, about 8° at the fore-edge
+function loose() {
+  const { turn, hover, k } = state;
+  if (turn) {
+    const t = ease(turn.p);
+    return { leaf: turn.leaf, t: turn.forward ? t : 1 - t, back: !turn.forward };
+  }
+  if (hover === 'right') return { leaf: k, t: ease(LIFT), back: false };
+  if (hover === 'left') return { leaf: k - 1, t: 1 - ease(LIFT), back: true };
+  return null;
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
@@ -119,8 +144,8 @@ const cache = scene && pageCache({
 
 // Which page each face shows now (book.js faces).
 function facesNow() {
-  const { turn, k } = state;
-  return turn ? faces(turn.leaf, state.book.pages, turn.leaf + 1) : faces(k, state.book.pages);
+  const leaf = loose();
+  return leaf ? faces(leaf.leaf, state.book.pages, leaf.leaf + 1) : faces(state.k, state.book.pages);
 }
 
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
@@ -162,6 +187,7 @@ function turnBy(by) {
   const target = Math.max(0, Math.min(sheets(state.book.pages), state.target + by));
   if (target === state.target) return;
   state.target = target;
+  state.turned = true;
   update();
   wantPages();
   raf ||= requestAnimationFrame(frame);
@@ -170,7 +196,8 @@ function turnBy(by) {
 // Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
 function jumpTo(k) {
   state.k = state.target = Math.max(0, Math.min(sheets(state.book.pages), k));
-  state.turn = null;
+  state.turn = state.hover = null;
+  state.turned = true;
   update();
   wantPages();
 }
@@ -190,7 +217,9 @@ function frame(now) {
       return;
     }
     const forward = state.target > state.k;
-    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
+    // A lifted page turns on from its lift, without dropping flat first.
+    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: state.hover === (forward ? 'right' : 'left') ? LIFT : 0 };
+    state.hover = null; // the pointer is picked again on its next move
     update();
     wantPages(); // this leaf's pages first: the target may be leaves ahead
   }
@@ -217,7 +246,7 @@ async function load(file) {
     state.name = file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
-    state.turn = null;
+    state.turn = state.hover = null;
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
     scene?.view('front'); // a new book starts square on to its front
@@ -267,6 +296,51 @@ $('views').addEventListener('click', (e) => {
 $('prev').addEventListener('click', () => turnBy(-1));
 $('next').addEventListener('click', () => turnBy(+1));
 $('turn').addEventListener('input', (e) => jumpTo(Number(e.target.value)));
+// Click a page to turn it, drag anywhere to rotate (PLAN.md section 7). The orbit controls rotate on every
+// drag; a press that moves less than CLICK_PX in all is a click, which turns the page under it.
+const CLICK_PX = 5;
+const canvas = $('scene');
+let press = null; // { x, y, moved } of the primary button or first finger held down on the view
+// Show what a click at (x, y) would do: a pointer and a lifted corner over a page, a grab hand elsewhere.
+function hoverAt(x, y) {
+  setHover(state.book && !state.turn ? scene.pick(x, y) : null);
+}
+function setHover(side) {
+  canvas.style.cursor = press ? 'grabbing' : side ? 'pointer' : 'grab';
+  if (side === state.hover) return;
+  state.hover = side;
+  if (!state.book) return;
+  drawBook();
+  showPages();
+}
+if (scene) {
+  canvas.style.cursor = 'grab';
+  canvas.addEventListener('pointerdown', (e) => {
+    if (press) press.moved = Infinity; // a second finger: a pinch or pan, not a click
+    else if (e.button === 0) press = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); // touch has no hover
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (press) {
+      press.moved = Math.max(press.moved, Math.hypot(e.clientX - press.x, e.clientY - press.y));
+      if (press.moved >= CLICK_PX) setHover(null); // a drag: the book rotates, no page turns
+    } else if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); // touch has no hover
+  });
+  canvas.addEventListener('pointerup', (e) => {
+    const click = press && e.button === 0 && press.moved < CLICK_PX;
+    press = null;
+    const side = click && state.book ? scene.pick(e.clientX, e.clientY) : null;
+    if (side) turnBy(side === 'right' ? 1 : -1);
+    if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY);
+  });
+  canvas.addEventListener('pointercancel', () => {
+    press = null;
+    setHover(null); // picked again on the next move
+  });
+  canvas.addEventListener('pointerleave', () => press || setHover(null));
+  canvas.addEventListener('wheel', (e) => press || hoverAt(e.clientX, e.clientY)); // the orbit controls zoomed first
+}
+
 // ← → turn a leaf, Home and End go to the front and the back; not while typing in a field (the slider
 // handles its own keys) or with a modifier held, which belongs to the browser.
 const KEYS = { ArrowLeft: () => turnBy(-1), ArrowRight: () => turnBy(+1), Home: () => jumpTo(0), End: () => jumpTo(Infinity) };

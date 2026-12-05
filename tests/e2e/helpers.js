@@ -19,7 +19,7 @@ export const show = async (page, name) => {
 // Software WebGL in CI can take seconds per frame of a 1000-page book under load, so a shot may take longer
 // than the default 5 s to come out the same twice.
 export const shot = async (page, name, threshold = 0.2) => {
-  await page.addStyleTag({ content: '#views, #pager { visibility: hidden; }' });
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
   await expect(page.locator('#scene')).toHaveScreenshot(name, { maxDiffPixels: 50, threshold, timeout: 15_000 });
 };
 export const view = async (page, name) => {

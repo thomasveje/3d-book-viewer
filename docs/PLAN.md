@@ -267,9 +267,12 @@ is not offered.
   turns forward, on the left page back. A press that moves less than 5 px is a
   click; more is a drag (orbit). Wheel or pinch zooms.
 - **Showing which is which:** over a page the cursor is a pointer and that
-  page's fore-edge corner lifts a few degrees (a real bend of the leaf, never a
-  tint or overlay on the page). Everywhere else the cursor is a grab hand,
-  grabbing while dragging.
+  page's fore-edge lifts about 8° (a real bend of the leaf, never a tint or
+  overlay on the page). Its spine edge stays on the block, and a click turns it
+  on from the lift; the turn's arc then raises the hinge, by up to about 1 mm in
+  the first frame on a very thick book. Chosen (Thomas, 2026-12-05) over a lifted
+  leaf whose spine edge floats that much off the block. Everywhere else the
+  cursor is a grab hand, grabbing while dragging.
 - **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
   not while typing in a panel field.
 - Clicks and key presses during a turn queue up, and queued turns run faster.
@@ -278,8 +281,8 @@ is not offered.
 - **Bar under the book:** ‹ and › buttons, a slider that jumps straight to any
   spread, and the label: "p. 1", "pp. 42–43", "p. 120", or "Blank back" for an
   odd book closed back up; with a cover, "Front cover", "Inside back cover" and
-  so on. Before the first turn a one-line hint stands in its
-  place: "Click a page to turn it · drag to rotate · ← → keys".
+  so on. Before the first turn a one-line hint shows above the bar: "Click a
+  page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
   **Open** (straight down on the whole book). While leaves turn, a preset frames
@@ -333,6 +336,10 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Unit tests for detection, the spine maths and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
+  Its parallel workers share one X display, so a window opening elsewhere can send
+  a real pointer event into another test; in Firefox, pointer steps in the e2e
+  tests are retried until they show (the other browsers run each step once, so a
+  click that only works some of the time fails there).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
   spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).

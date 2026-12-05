@@ -306,3 +306,149 @@ test('picks a view while the only leaf turns', async ({ page }) => {
   for (const name of ['Front', 'Spine', 'Back', 'Open']) await view(page, name);
   expect(errors).toEqual([]);
 });
+
+// Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
+// Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
+// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So in Firefox
+// each pointer step is retried until it shows; a step that was undone left nothing behind to repeat. The other
+// browsers run each step once, so a click that only works some of the time fails there.
+const retried = (step) => (test.info().project.name === 'firefox' ? expect(step).toPass() : step());
+const at = async (page, fx, fy) => {
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  return [x + width * fx, y + height * fy];
+};
+const cursor = (page) => page.locator('#scene').evaluate((c) => c.style.cursor);
+const clickTurns = async (page, fx, to) =>
+  retried(async () => {
+    if ((await label(page).textContent()) !== to) await page.mouse.click(...(await at(page, fx, 0.5)));
+    await expect(label(page)).toHaveText(to, { timeout: 1000 });
+  });
+const hover = async (page, fx, fy, want) =>
+  retried(async () => {
+    await page.mouse.move(...(await at(page, fx, fy)));
+    expect(await cursor(page)).toBe(want);
+  });
+
+test('turns the page that is clicked, either way', async ({ page }) => {
+  await show(page, 'interior');
+  await expect(page.locator('#hint')).toBeVisible();
+  await clickTurns(page, 0.5, 'pp. 2–3'); // page 1, square on in the middle of the view
+  await expect(page.locator('#hint')).toBeHidden(); // turning once is enough to know how
+  await view(page, 'Open');
+  await clickTurns(page, 0.75, 'pp. 4–5'); // the right page
+  await clickTurns(page, 0.25, 'pp. 2–3'); // the left page
+});
+
+// Lifted, the first left page and the last right page leave their stack empty: the lifted leaf is what is picked.
+test('turns the only leaf on a side, held lifted under the pointer', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('1');
+  await view(page, 'Open');
+  await hover(page, 0.25, 0.5, 'pointer');
+  await hover(page, 0.26, 0.5, 'pointer'); // still over the page, now that it is lifted
+  await clickTurns(page, 0.26, 'p. 1');
+  const leaves = Number(await page.locator('#turn').getAttribute('max'));
+  await page.locator('#turn').fill(String(leaves - 1));
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await hover(page, 0.74, 0.5, 'pointer');
+  await clickTurns(page, 0.74, `p. ${2 * leaves}`); // closed, back up
+});
+
+test('rotates on a drag, without turning, and ignores clicks off the pages', async ({ page }) => {
+  await show(page, 'interior');
+  const before = await page.locator('#scene').screenshot();
+  await hover(page, 0.5, 0.5, 'pointer');
+  const [x, y] = await at(page, 0.5, 0.5);
+  await page.mouse.down();
+  await page.mouse.move(x + 120, y, { steps: 6 });
+  await page.mouse.up();
+  await page.mouse.click(...(await at(page, 0.02, 0.02))); // the background
+  await hover(page, 0.02, 0.5, 'grab');
+  await expect(label(page)).toHaveText('p. 1');
+  expect((await page.locator('#scene').screenshot()).equals(before)).toBe(false); // it rotated
+});
+
+test('lifts the corner of the page under the pointer', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
+  await retried(async () => {
+    await hover(page, 0.75, 0.5, 'pointer');
+    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 15_000 });
+  });
+});
+
+// The turn of a lifted page starts where the lift left it, not flat (frames run by hand, as above). The hinge,
+// which stays on its stack while the page is only lifted, rises with the turn: less than a pixel here.
+test('turns a lifted page on from its lift', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' }); // the label changes
+  for (const [fx, by] of [[0.75, 'right'], [0.25, 'left']]) {
+    // The same shot lifted and in the turn's first frame: only the hinge may move, down onto its stack.
+    const same = () => expect(page.locator('#scene')).toHaveScreenshot(`turn-from-lift-${by}.png`, { maxDiffPixels: 50 });
+    await hover(page, fx, 0.5, 'pointer');
+    await same();
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+    await same();
+    for (const now of [1e6, 2e6]) await page.evaluate((now) => window.frames_.splice(0).forEach((f) => f(now)), now); // lands, then stops
+  }
+});
+
+// Touch has no hover: pressing a page, to tap or to start a drag, doesn't lift it.
+test('lifts nothing on a touch press', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  const flat = await page.locator('#scene').screenshot();
+  const [x, y] = await at(page, 0.75, 0.5);
+  await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, clientX: x, clientY: y });
+  expect((await page.locator('#scene').screenshot()).equals(flat)).toBe(true);
+});
+
+// A second finger makes a gesture (pinch or pan), never a click: lifting the first turns nothing.
+test('turns no page on a two-finger tap', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  const touch = async (type, pointerId, fx) => {
+    const [clientX, clientY] = await at(page, fx, 0.5);
+    await page.locator('#scene').dispatchEvent(type, { pointerType: 'touch', pointerId, isPrimary: pointerId === 1, button: 0, clientX, clientY });
+  };
+  await touch('pointerdown', 1, 0.75);
+  await touch('pointerdown', 2, 0.6);
+  await touch('pointerup', 1, 0.75);
+  await touch('pointerup', 2, 0.6);
+  await expect(label(page)).toHaveText('pp. 42–43');
+});
+
+test('lets go of the grabbing hand when the browser cancels a press', async ({ page }) => {
+  await show(page, 'interior');
+  const [clientX, clientY] = await at(page, 0.02, 0.02); // the background
+  await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX, clientY });
+  expect(await cursor(page)).toBe('grabbing');
+  await page.locator('#scene').dispatchEvent('pointercancel', { pointerType: 'mouse', clientX, clientY });
+  expect(await cursor(page)).toBe('grab');
+});
+
+// Zooming moves the book under a still pointer: what is under it is picked again.
+test('picks the page again when the wheel zooms', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await page.mouse.wheel(0, 2000); // out, until the book is clear of the pointer
+  await expect.poll(() => cursor(page)).toBe('grab');
+});

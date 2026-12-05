@@ -68,6 +68,7 @@ export function createScene(canvas) {
     mesh.visible = false;
     scene.add(mesh);
     return {
+      mesh,
       top,
       bottom,
       // Show the stack as this box (geometry.js stacks), or hide it for null.
@@ -118,6 +119,8 @@ export function createScene(canvas) {
     scene.add(mesh);
     return mesh;
   });
+
+  const raycaster = new THREE.Raycaster();
 
   // Draw once the calls that change the scene in this task are done (still before the browser paints), so a
   // frame that moves the stacks, the leaf and the pages draws once, not once per call.
@@ -188,6 +191,20 @@ export function createScene(canvas) {
         material.needsUpdate = true;
       }
       render();
+    },
+    // Which page is under the point (client coordinates): 'left' or 'right' for the page facing up on
+    // that stack, null for anything else (edges, undersides, the background). The loose leaf counts too: lifted,
+    // it is the page under the pointer, and the only leaf on a side leaves that stack empty. Its front faces up
+    // on the right, its back on the left; the raycaster only hits the side turned to the camera.
+    pick(x, y) {
+      const r = canvas.getBoundingClientRect();
+      raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
+      const shown = [left.mesh, right.mesh, ...leafMeshes].filter((m) => m.visible);
+      const hit = raycaster.intersectObjects(shown)[0];
+      if (hit?.object === leafMeshes[0]) return 'right';
+      if (hit?.object === leafMeshes[1]) return 'left';
+      if (!hit || hit.face.materialIndex !== 4) return null; // 4: the +z face, the page facing up
+      return hit.object === left.mesh ? 'left' : 'right';
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     view(name) {
