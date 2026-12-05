@@ -338,6 +338,7 @@ if (scene) {
     setHover(null); // picked again on the next move
   });
   canvas.addEventListener('pointerleave', () => press || setHover(null));
+  canvas.addEventListener('wheel', (e) => press || hoverAt(e.clientX, e.clientY)); // the orbit controls zoomed first
 }
 
 // ← → turn a leaf, Home and End go to the front and the back; not while typing in a field (the slider

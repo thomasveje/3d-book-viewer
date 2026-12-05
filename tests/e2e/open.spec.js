@@ -442,3 +442,13 @@ test('lets go of the grabbing hand when the browser cancels a press', async ({ p
   await page.locator('#scene').dispatchEvent('pointercancel', { pointerType: 'mouse', clientX, clientY });
   expect(await cursor(page)).toBe('grab');
 });
+
+// Zooming moves the book under a still pointer: what is under it is picked again.
+test('picks the page again when the wheel zooms', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await page.mouse.wheel(0, 2000); // out, until the book is clear of the pointer
+  await expect.poll(() => cursor(page)).toBe('grab');
+});
