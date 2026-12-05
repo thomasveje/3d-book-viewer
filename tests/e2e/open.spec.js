@@ -339,6 +339,22 @@ test('turns the page that is clicked, either way', async ({ page }) => {
   await clickTurns(page, 0.25, 'pp. 2–3'); // the left page
 });
 
+// Lifted, the first left page and the last right page leave their stack empty: the lifted leaf is what is picked.
+test('turns the only leaf on a side, held lifted under the pointer', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('1');
+  await view(page, 'Open');
+  await hover(page, 0.25, 0.5, 'pointer');
+  await hover(page, 0.26, 0.5, 'pointer'); // still over the page, now that it is lifted
+  await clickTurns(page, 0.26, 'p. 1');
+  const leaves = Number(await page.locator('#turn').getAttribute('max'));
+  await page.locator('#turn').fill(String(leaves - 1));
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await hover(page, 0.74, 0.5, 'pointer');
+  await clickTurns(page, 0.74, `p. ${2 * leaves}`); // closed, back up
+});
+
 test('rotates on a drag, without turning, and ignores clicks off the pages', async ({ page }) => {
   await show(page, 'interior');
   const before = await page.locator('#scene').screenshot();
