@@ -268,13 +268,11 @@ is not offered.
   the book however it is turned: a click on the right page (page 1 when closed)
   turns forward, on the left page back. A press that moves less than 5 px is a
   click; more is a drag (orbit). Wheel or pinch zooms.
-- **Showing which is which:** over a page the cursor is a pointer and that
-  page's fore-edge lifts about 8° (a real bend of the leaf, never a tint or
-  overlay on the page). Its spine edge stays on the block, and a click turns it
-  on from the lift; the turn's arc then raises the hinge, by up to about 1 mm in
-  the first frame on a very thick book. Chosen (Thomas, 2026-12-05) over a lifted
-  leaf whose spine edge floats that much off the block. Everywhere else the
-  cursor is a grab hand, grabbing while dragging.
+- **Showing which is which:** over a page the cursor is a pointer; everywhere
+  else it is a grab hand, grabbing while dragging. Nothing on the book moves
+  before the click: no tint, no overlay, no lift. Lifting the page under the
+  pointer was tried and dropped (Thomas, 2026-12-05): the whole page popping out
+  looked awful.
 - **Keys:** ← and → turn a leaf, Home and End go to the front and the back;
   not while typing in a panel field.
 - Clicks and key presses during a turn queue up, and queued turns run faster.
