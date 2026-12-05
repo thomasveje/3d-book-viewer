@@ -380,3 +380,25 @@ test('lifts the corner of the page under the pointer', async ({ page }) => {
     await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 15_000 });
   });
 });
+
+// The turn of a lifted page starts where the lift left it, not flat (frames run by hand, as above).
+test('turns a lifted page on from its lift', async ({ page }) => {
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' }); // the label changes
+  for (const [fx, by] of [[0.75, 'right'], [0.25, 'left']]) {
+    await hover(page, fx, 0.5, 'pointer');
+    const lifted = await page.locator('#scene').screenshot();
+    await page.mouse.down();
+    await page.mouse.up();
+    await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+    expect((await page.locator('#scene').screenshot()).equals(lifted), by).toBe(true);
+    for (const now of [1e6, 2e6]) await page.evaluate((now) => window.frames_.splice(0).forEach((f) => f(now)), now); // lands, then stops
+  }
+});
