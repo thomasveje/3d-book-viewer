@@ -333,7 +333,10 @@ if (scene) {
     if (side) turnBy(side === 'right' ? 1 : -1);
     if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY);
   });
-  canvas.addEventListener('pointercancel', () => (press = null));
+  canvas.addEventListener('pointercancel', () => {
+    press = null;
+    setHover(null); // picked again on the next move
+  });
   canvas.addEventListener('pointerleave', () => press || setHover(null));
 }
 

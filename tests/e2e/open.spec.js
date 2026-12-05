@@ -433,3 +433,12 @@ test('turns no page on a two-finger tap', async ({ page }) => {
   await touch('pointerup', 2, 0.6);
   await expect(label(page)).toHaveText('pp. 42–43');
 });
+
+test('lets go of the grabbing hand when the browser cancels a press', async ({ page }) => {
+  await show(page, 'interior');
+  const [clientX, clientY] = await at(page, 0.02, 0.02); // the background
+  await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'mouse', button: 0, clientX, clientY });
+  expect(await cursor(page)).toBe('grabbing');
+  await page.locator('#scene').dispatchEvent('pointercancel', { pointerType: 'mouse', clientX, clientY });
+  expect(await cursor(page)).toBe('grab');
+});
