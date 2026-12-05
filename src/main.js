@@ -217,7 +217,7 @@ function frame(now) {
     }
     const forward = state.target > state.k;
     state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
-    state.hover = null; // the pointer is picked again once the turn is done
+    state.hover = null; // the pointer is picked again on its next move
     update();
     wantPages(); // this leaf's pages first: the target may be leaves ahead
   }

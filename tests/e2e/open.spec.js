@@ -323,23 +323,25 @@ test('picks a view while the only leaf turns', async ({ page }) => {
 
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
-// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
-// pointer step is retried until it shows; a step that was undone left nothing behind to repeat.
+// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So in Firefox
+// each pointer step is retried until it shows; a step that was undone left nothing behind to repeat. The other
+// browsers run each step once, so a click that only works some of the time fails there.
+const retried = (step) => (test.info().project.name === 'firefox' ? expect(step).toPass() : step());
 const at = async (page, fx, fy) => {
   const { x, y, width, height } = await page.locator('#scene').boundingBox();
   return [x + width * fx, y + height * fy];
 };
 const cursor = (page) => page.locator('#scene').evaluate((c) => c.style.cursor);
 const clickTurns = async (page, fx, to) =>
-  expect(async () => {
+  retried(async () => {
     if ((await label(page).textContent()) !== to) await page.mouse.click(...(await at(page, fx, 0.5)));
     await expect(label(page)).toHaveText(to, { timeout: 1000 });
-  }).toPass();
+  });
 const hover = async (page, fx, fy, want) =>
-  expect(async () => {
+  retried(async () => {
     await page.mouse.move(...(await at(page, fx, fy)));
     expect(await cursor(page)).toBe(want);
-  }).toPass();
+  });
 
 test('turns the page that is clicked, either way', async ({ page }) => {
   await show(page, 'interior');
@@ -349,6 +351,22 @@ test('turns the page that is clicked, either way', async ({ page }) => {
   await view(page, 'Open');
   await clickTurns(page, 0.75, 'pp. 4–5'); // the right page
   await clickTurns(page, 0.25, 'pp. 2–3'); // the left page
+});
+
+// Lifted, the first left page and the last right page leave their stack empty: the lifted leaf is what is picked.
+test('turns the only leaf on a side, held lifted under the pointer', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('1');
+  await view(page, 'Open');
+  await hover(page, 0.25, 0.5, 'pointer');
+  await hover(page, 0.26, 0.5, 'pointer'); // still over the page, now that it is lifted
+  await clickTurns(page, 0.26, 'p. 1');
+  const leaves = Number(await page.locator('#turn').getAttribute('max'));
+  await page.locator('#turn').fill(String(leaves - 1));
+  await view(page, 'Open');
+  await hover(page, 0.75, 0.5, 'pointer');
+  await hover(page, 0.74, 0.5, 'pointer');
+  await clickTurns(page, 0.74, `p. ${2 * leaves}`); // closed, back up
 });
 
 test('rotates on a drag, without turning, and ignores clicks off the pages', async ({ page }) => {
@@ -371,8 +389,8 @@ test('lifts the corner of the page under the pointer', async ({ page }) => {
   await view(page, 'Open');
   await settled(page);
   await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
-  await expect(async () => {
+  await retried(async () => {
     await hover(page, 0.75, 0.5, 'pointer');
-    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 2000 });
-  }).toPass();
+    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 15_000 });
+  });
 });
