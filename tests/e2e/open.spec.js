@@ -381,7 +381,8 @@ test('lifts the corner of the page under the pointer', async ({ page }) => {
   });
 });
 
-// The turn of a lifted page starts where the lift left it, not flat (frames run by hand, as above).
+// The turn of a lifted page starts where the lift left it, not flat (frames run by hand, as above). The hinge,
+// which stays on its stack while the page is only lifted, rises with the turn: less than a pixel here.
 test('turns a lifted page on from its lift', async ({ page }) => {
   await page.addInitScript(() => {
     window.frames_ = [];
@@ -393,12 +394,14 @@ test('turns a lifted page on from its lift', async ({ page }) => {
   await settled(page);
   await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' }); // the label changes
   for (const [fx, by] of [[0.75, 'right'], [0.25, 'left']]) {
+    // The same shot lifted and in the turn's first frame: only the hinge may move, down onto its stack.
+    const same = () => expect(page.locator('#scene')).toHaveScreenshot(`turn-from-lift-${by}.png`, { maxDiffPixels: 50 });
     await hover(page, fx, 0.5, 'pointer');
-    const lifted = await page.locator('#scene').screenshot();
+    await same();
     await page.mouse.down();
     await page.mouse.up();
     await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
-    expect((await page.locator('#scene').screenshot()).equals(lifted), by).toBe(true);
+    await same();
     for (const now of [1e6, 2e6]) await page.evaluate((now) => window.frames_.splice(0).forEach((f) => f(now)), now); // lands, then stops
   }
 });

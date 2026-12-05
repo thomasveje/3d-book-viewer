@@ -109,7 +109,8 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
+  const rest = state.turn ? null : leaf.back ? to : from; // lifted, not turning: the hinge stays on its stack
+  scene.setLeaf({ t: leaf.t, trim, from: rest ?? from, to: rest ?? to, back: leaf.back });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
