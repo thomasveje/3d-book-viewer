@@ -317,7 +317,7 @@ if (scene) {
   canvas.style.cursor = 'grab';
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 0) press = { x: e.clientX, y: e.clientY, moved: 0 };
-    hoverAt(e.clientX, e.clientY);
+    if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); // touch has no hover
   });
   canvas.addEventListener('pointermove', (e) => {
     if (press) {

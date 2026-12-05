@@ -405,3 +405,15 @@ test('turns a lifted page on from its lift', async ({ page }) => {
     for (const now of [1e6, 2e6]) await page.evaluate((now) => window.frames_.splice(0).forEach((f) => f(now)), now); // lands, then stops
   }
 });
+
+// Touch has no hover: pressing a page, to tap or to start a drag, doesn't lift it.
+test('lifts nothing on a touch press', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  const flat = await page.locator('#scene').screenshot();
+  const [x, y] = await at(page, 0.75, 0.5);
+  await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, clientX: x, clientY: y });
+  expect((await page.locator('#scene').screenshot()).equals(flat)).toBe(true);
+});
