@@ -334,8 +334,9 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
   Its parallel workers share one X display, so a window opening elsewhere can send
-  a real pointer event into another test; pointer steps in the e2e tests are
-  retried until they show.
+  a real pointer event into another test; in Firefox, pointer steps in the e2e
+  tests are retried until they show (the other browsers run each step once, so a
+  click that only works some of the time fails there).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
   spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
