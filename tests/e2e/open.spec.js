@@ -14,6 +14,20 @@ test('opens to a spread across the gutter', async ({ page }) => {
   await shot(page, 'spread.png');
 });
 
+// The paper darkens toward the gutter (geometry.js gutterShade). Only the strip either side of the spine is
+// compared, at the low threshold the edge shots use: the shading is a few grey levels, which the default
+// would let through, and the inner margin there carries no text.
+test('darkens the open pages toward the gutter', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  const clip = { x: x + width / 2 - 40, y: y + height * 0.3, width: 80, height: height * 0.4 }; // page coordinates
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
+  await expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
+});
+
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
 test('lines up a full-bleed spread across the gutter', async ({ page }) => {
   await show(page, 'interior');

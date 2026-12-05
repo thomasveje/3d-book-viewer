@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { center, CURL, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
+import { center, CURL, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -56,23 +56,44 @@ export function createScene(canvas) {
   const edge = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
   // A page texture is multiplied by the paper colour, as ink sits on the paper.
   const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
-  function stack() {
+  const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter shading
+  // A stack whose spine is at local x = `spine` (+0.5 for the left stack, −0.5 for the right).
+  function stack(spine) {
     const across = edgeTexture(); // lines vary along v
     const along = edgeTexture();
     along.rotation = Math.PI / 2; // lines vary along u
     const xEdge = edge(along);
     const yEdge = edge(across);
     const top = page();
+    top.vertexColors = true; // the gutter shading; only the page facing up uses it
     const bottom = page();
-    const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), [xEdge, xEdge, yEdge, yEdge, top, bottom]);
+    const geometry = new THREE.BoxGeometry(1, 1, 1, GUTTER_SEGMENTS);
+    const position = geometry.attributes.position;
+    const normal = geometry.attributes.normal;
+    const colors = new THREE.Float32BufferAttribute(new Float32Array(position.count * 3).fill(1), 3);
+    geometry.setAttribute('color', colors);
+    const mesh = new THREE.Mesh(geometry, [xEdge, xEdge, yEdge, yEdge, top, bottom]);
     mesh.visible = false;
     scene.add(mesh);
+    let shaded = null; // the page width the shading was worked out for, 0 for none
+    // Darken the top face toward the spine for a page `width` mm wide, or not at all for 0.
+    function shade(width) {
+      if (width === shaded) return;
+      shaded = width;
+      for (let i = 0; i < position.count; i++) {
+        if (normal.getZ(i) <= 0) continue;
+        const f = width ? gutterShade(Math.abs(position.getX(i) - spine) * width) : 1;
+        colors.setXYZ(i, f, f, f);
+      }
+      colors.needsUpdate = true;
+    }
     return {
       mesh,
       top,
       bottom,
-      // Show the stack as this box (geometry.js stacks), or hide it for null.
-      set(b) {
+      // Show the stack as this box (geometry.js stacks), or hide it for null. `open`: the book lies open, so
+      // the page on top runs down into a gutter.
+      set(b, open) {
         mesh.visible = !!b;
         if (!b) return;
         const s = size(b);
@@ -80,11 +101,12 @@ export function createScene(canvas) {
         mesh.position.set(...center(b));
         fitStripes(along, s[2]);
         fitStripes(across, s[2]);
+        shade(open ? s[0] : 0);
       },
     };
   }
-  const left = stack();
-  const right = stack();
+  const left = stack(0.5);
+  const right = stack(-0.5);
   let framed = { left: null, right: null }; // the stacks the views frame
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
@@ -152,8 +174,9 @@ export function createScene(canvas) {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
     // for null; the views frame `f`, the same unless given. The camera stays where it is.
     setBook(b, f = b) {
-      left.set(b?.left ?? null);
-      right.set(b?.right ?? null);
+      const open = !!(b?.left && b?.right);
+      left.set(b?.left ?? null, open);
+      right.set(b?.right ?? null, open);
       framed = f ?? { left: null, right: null };
       render();
     },

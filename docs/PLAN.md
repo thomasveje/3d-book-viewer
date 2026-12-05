@@ -238,8 +238,10 @@ block (paper colour, fine stripe pattern like the other edges).
 - **Shading (decision 2026-11-29):** even ambient light (not a sky/ground
   light: that left the head white and the tail grey) plus a directional light that
   moves with the camera, so the face looked at square on shows paper and page
-  at their own colour and faces seen at an angle shade off. Darker toward the
-  gutter on open pages (M3). No shadow under the book: it doesn't change what
+  at their own colour and faces seen at an angle shade off. On an open book
+  the pages darken toward the gutter, by up to 20% at the spine and not at all
+  beyond 12 mm, as the paper there curves away from the light (decision
+  2026-11-30, Thomas). The gutter itself stays flat (below): shading only. No shadow under the book: it doesn't change what
   the printer delivers.
 
 ### Simplification to revisit
