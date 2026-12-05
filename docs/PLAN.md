@@ -341,6 +341,11 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
   spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
+- The 1000-page fixture checks that a long book costs no more than a short one:
+  jumping through it keeps at most 40 page textures, and a spread in its middle,
+  settled and mid-turn, takes the same draw calls as one in the 120-page book.
+  Frame rate itself is not tested: in CI, software WebGL shares the CPU with the
+  other test workers, so it measures the machine more than the viewer.
 
 ## 10. Milestones
 
