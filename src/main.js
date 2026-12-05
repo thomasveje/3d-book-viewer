@@ -43,7 +43,6 @@ const state = {
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
-  hover: null, // 'left' or 'right' while the pointer is over that page: its corner lifts to show it turns
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
 };
@@ -109,22 +108,16 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  const rest = state.turn ? null : leaf.back ? to : from; // lifted, not turning: the hinge stays on its stack
-  scene.setLeaf({ t: leaf.t, trim, from: rest ?? from, to: rest ?? to, back: leaf.back });
+  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
-// null: the one turning, or else the one under the pointer, lifted as far as LIFT of a turn takes it.
-const LIFT = 0.1124; // share of a turn: ease(LIFT) ≈ 0.035, about 8° at the fore-edge
+// null: the one turning, if any.
 function loose() {
-  const { turn, hover, k } = state;
-  if (turn) {
-    const t = ease(turn.p);
-    return { leaf: turn.leaf, t: turn.forward ? t : 1 - t, back: !turn.forward };
-  }
-  if (hover === 'right') return { leaf: k, t: ease(LIFT), back: false };
-  if (hover === 'left') return { leaf: k - 1, t: 1 - ease(LIFT), back: true };
-  return null;
+  const { turn } = state;
+  if (!turn) return null;
+  const t = ease(turn.p);
+  return { leaf: turn.leaf, t: turn.forward ? t : 1 - t, back: !turn.forward };
 }
 
 // Pages are rendered on demand into a cache of textures (PLAN.md section 4), cropped for the current bleed.
@@ -196,7 +189,7 @@ function turnBy(by) {
 // Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
 function jumpTo(k) {
   state.k = state.target = Math.max(0, Math.min(sheets(state.book.pages), k));
-  state.turn = state.hover = null;
+  state.turn = null;
   state.turned = true;
   update();
   wantPages();
@@ -217,9 +210,7 @@ function frame(now) {
       return;
     }
     const forward = state.target > state.k;
-    // A lifted page turns on from its lift, without dropping flat first.
-    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: state.hover === (forward ? 'right' : 'left') ? LIFT : 0 };
-    state.hover = null; // the pointer is picked again on its next move
+    state.turn = { leaf: forward ? state.k : state.k - 1, forward, p: 0 };
     update();
     wantPages(); // this leaf's pages first: the target may be leaves ahead
   }
@@ -246,7 +237,7 @@ async function load(file) {
     state.name = file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
-    state.turn = state.hover = null;
+    state.turn = null;
     $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
     update();
     scene?.view('front'); // a new book starts square on to its front
@@ -301,17 +292,13 @@ $('turn').addEventListener('input', (e) => jumpTo(Number(e.target.value)));
 const CLICK_PX = 5;
 const canvas = $('scene');
 let press = null; // { x, y, moved } of the primary button or first finger held down on the view
-// Show what a click at (x, y) would do: a pointer and a lifted corner over a page, a grab hand elsewhere.
+// Show what a click at (x, y) would do: a pointer over a page, a grab hand elsewhere. Nothing on the page
+// moves: a lift under the pointer was tried and looked wrong (PLAN.md section 7).
 function hoverAt(x, y) {
-  setHover(state.book && !state.turn ? scene.pick(x, y) : null);
+  setHover(state.book ? scene.pick(x, y) : null);
 }
 function setHover(side) {
   canvas.style.cursor = press ? 'grabbing' : side ? 'pointer' : 'grab';
-  if (side === state.hover) return;
-  state.hover = side;
-  if (!state.book) return;
-  drawBook();
-  showPages();
 }
 if (scene) {
   canvas.style.cursor = 'grab';
