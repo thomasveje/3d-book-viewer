@@ -417,3 +417,19 @@ test('lifts nothing on a touch press', async ({ page }) => {
   await page.locator('#scene').dispatchEvent('pointerdown', { pointerType: 'touch', button: 0, clientX: x, clientY: y });
   expect((await page.locator('#scene').screenshot()).equals(flat)).toBe(true);
 });
+
+// A second finger makes a gesture (pinch or pan), never a click: lifting the first turns nothing.
+test('turns no page on a two-finger tap', async ({ page }) => {
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  const touch = async (type, pointerId, fx) => {
+    const [clientX, clientY] = await at(page, fx, 0.5);
+    await page.locator('#scene').dispatchEvent(type, { pointerType: 'touch', pointerId, isPrimary: pointerId === 1, button: 0, clientX, clientY });
+  };
+  await touch('pointerdown', 1, 0.75);
+  await touch('pointerdown', 2, 0.6);
+  await touch('pointerup', 1, 0.75);
+  await touch('pointerup', 2, 0.6);
+  await expect(label(page)).toHaveText('pp. 42–43');
+});

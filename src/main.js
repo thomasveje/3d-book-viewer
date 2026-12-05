@@ -300,7 +300,7 @@ $('turn').addEventListener('input', (e) => jumpTo(Number(e.target.value)));
 // drag; a press that moves less than CLICK_PX in all is a click, which turns the page under it.
 const CLICK_PX = 5;
 const canvas = $('scene');
-let press = null; // { x, y, moved } of the primary button held down on the view
+let press = null; // { x, y, moved } of the primary button or first finger held down on the view
 // Show what a click at (x, y) would do: a pointer and a lifted corner over a page, a grab hand elsewhere.
 function hoverAt(x, y) {
   setHover(state.book && !state.turn ? scene.pick(x, y) : null);
@@ -316,7 +316,8 @@ function setHover(side) {
 if (scene) {
   canvas.style.cursor = 'grab';
   canvas.addEventListener('pointerdown', (e) => {
-    if (e.button === 0) press = { x: e.clientX, y: e.clientY, moved: 0 };
+    if (press) press.moved = Infinity; // a second finger: a pinch or pan, not a click
+    else if (e.button === 0) press = { x: e.clientX, y: e.clientY, moved: 0 };
     if (e.pointerType === 'mouse') hoverAt(e.clientX, e.clientY); // touch has no hover
   });
   canvas.addEventListener('pointermove', (e) => {
