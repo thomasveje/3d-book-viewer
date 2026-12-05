@@ -309,23 +309,25 @@ test('picks a view while the only leaf turns', async ({ page }) => {
 
 // Click a page to turn it, drag anywhere to rotate (PLAN.md section 7).
 // Headed Firefox on Linux shares one X display between parallel workers: when another worker's window
-// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So each
-// pointer step is retried until it shows; a step that was undone left nothing behind to repeat.
+// opens, this one can get a real pointer leave or move that undoes a synthetic hover or click. So in Firefox
+// each pointer step is retried until it shows; a step that was undone left nothing behind to repeat. The other
+// browsers run each step once, so a click that only works some of the time fails there.
+const retried = (step) => (test.info().project.name === 'firefox' ? expect(step).toPass() : step());
 const at = async (page, fx, fy) => {
   const { x, y, width, height } = await page.locator('#scene').boundingBox();
   return [x + width * fx, y + height * fy];
 };
 const cursor = (page) => page.locator('#scene').evaluate((c) => c.style.cursor);
 const clickTurns = async (page, fx, to) =>
-  expect(async () => {
+  retried(async () => {
     if ((await label(page).textContent()) !== to) await page.mouse.click(...(await at(page, fx, 0.5)));
     await expect(label(page)).toHaveText(to, { timeout: 1000 });
-  }).toPass();
+  });
 const hover = async (page, fx, fy, want) =>
-  expect(async () => {
+  retried(async () => {
     await page.mouse.move(...(await at(page, fx, fy)));
     expect(await cursor(page)).toBe(want);
-  }).toPass();
+  });
 
 test('turns the page that is clicked, either way', async ({ page }) => {
   await show(page, 'interior');
@@ -357,8 +359,8 @@ test('lifts the corner of the page under the pointer', async ({ page }) => {
   await view(page, 'Open');
   await settled(page);
   await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
-  await expect(async () => {
+  await retried(async () => {
     await hover(page, 0.75, 0.5, 'pointer');
-    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 2000 });
-  }).toPass();
+    await expect(page.locator('#scene')).toHaveScreenshot('hover-lift.png', { maxDiffPixels: 50, timeout: 15_000 });
+  });
 });
