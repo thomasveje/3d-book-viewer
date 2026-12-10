@@ -77,6 +77,8 @@ test('flags a cover of the wrong height and one without a TrimBox', async ({ pag
   await expect(page.locator('#cover-height')).toHaveAttribute('data-status', 'error');
   await cover(page, 'cover_no_trimbox');
   await expect(page.locator('#cover-bleed')).toHaveText('3 mm (default, no TrimBox read)');
+  await cover(page, 'cover_inside_no_bleed'); // page 2 has no bleed: measured on its own, it is the same size
+  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
 });
 
 test('refuses a file that is not a cover and keeps the cover shown', async ({ page }) => {

@@ -71,9 +71,10 @@ def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, blee
     c.save()
 
 
-def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages=0):
+def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages=0, inside_bleed=True):
     """A paperback cover spread for the A5 interior: page 1 outside, page 2 (inside=True) the inside spread.
-    trim_h other than the interior's makes a cover that doesn't fit; extra_pages makes a file that isn't a cover."""
+    trim_h other than the interior's makes a cover that doesn't fit; extra_pages makes a file that isn't a cover;
+    inside_bleed=False gives the inside spread no bleed, as some printers ask: page 2 is smaller than page 1."""
     TRIM_H = trim_h  # shadow the A5 default for this file
     S = spine_mm * mm
     W, H = 2 * BLEED + 2 * TRIM_W + S, TRIM_H + 2 * BLEED
@@ -119,6 +120,10 @@ def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages
     c.drawCentredString(back_x + TRIM_W - 32 * mm, BLEED + 22 * mm, "BARCODE")
     c.showPage()
     if inside:
+        if not inside_bleed:
+            c.setPageSize((W - 2 * BLEED, H - 2 * BLEED))
+            c.setTrimBox((0, 0, W - 2 * BLEED, H - 2 * BLEED))
+            c.translate(-BLEED, -BLEED)  # draw as on page 1, the bleed falling off the page
         c.setFillColor(HexColor("#f3ead8"))
         c.rect(0, 0, W, H, fill=1, stroke=0)
         c.setFillColor(HexColor("#555555"))
@@ -205,7 +210,9 @@ if __name__ == "__main__":
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
     cover(f"{out}/cover_no_trimbox.pdf", 7.6, trimbox=False)  # bleed falls back to 3 mm
     cover(f"{out}/cover_tall.pdf", 7.6, trim_h=TRIM_H + 4 * mm)  # 4 mm taller than the interior: flagged
+    cover(f"{out}/cover_short.pdf", 7.6, trim_h=TRIM_H - 4 * mm)  # 4 mm shorter: bare card at head and tail
     cover(f"{out}/cover_three_pages.pdf", 7.6, inside=True, extra_pages=1)  # not a cover file: refused
+    cover(f"{out}/cover_inside_no_bleed.pdf", 7.6, inside=True, inside_bleed=False)  # page 2 smaller than page 1
     # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
     cover(f"{out}/cover_1000.pdf", 59.1)
     print("ok")

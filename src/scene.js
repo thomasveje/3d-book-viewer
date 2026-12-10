@@ -181,9 +181,9 @@ export function createScene(canvas) {
     }
     if (!cover) return;
     for (const [name, t] of Object.entries(panels)) {
-      const { x, y } = cover.regions[name];
-      t.offset.set(x[0] / cover.size.width, y[0] / cover.size.height);
-      t.repeat.set((x[1] - x[0]) / cover.size.width, (y[1] - y[0]) / cover.size.height);
+      const { x, y } = cover.uv[name];
+      t.offset.set(x[0], y[0]);
+      t.repeat.set(x[1] - x[0], y[1] - y[0]);
     }
   }
   // Each card's faces: up (+z) and down (−z), lying where it lies.
@@ -309,8 +309,9 @@ export function createScene(canvas) {
       return t;
     },
     // Wrap the cover around the book, or take it off for null: { outside, inside } textures of its pages
-    // (inside null without a second page), its trim `size` and its `regions` (cover.js coverRegions) for the
-    // spine the book is drawn with. Called again whenever the regions change; textures are made by texture().
+    // (inside null without a second page; made by texture()) and `uv`, each panel's rectangle on its page's
+    // texture ({ x: [u0, u1], y: [v0, v1] }, region names as in cover.js coverRegions). Called again whenever
+    // the rectangles change.
     setCover(cover) {
       setPanels(cover);
       showPanels();
