@@ -128,6 +128,6 @@ describe('cover regions', () => {
     close(r.insideFront.x, [0, 148]);
     close(r.insideBack.x, [158, 306]);
     const s = coverRegions(cover, A5, 7.62);
-    close(s.insideFront.x, [2.19, 150.19]); // the front's place, mirrored
+    close(s.insideFront.x, [2.19, 150.19]); // the back's place: the sheet turned over
   });
 });
