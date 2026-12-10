@@ -54,8 +54,9 @@ describe('cover fixtures', () => {
     expect(inside.width).toBeCloseTo(303.6, 2); // the same trim as the outside, on a smaller page
     expect(inside.height).toBeCloseTo(210, 2);
     expect(coverPageBleed({ ...cover, trimBoxes: [info.trimBoxes[0]] }, 2).detected).toBe(false); // no box of its own: default
-    const edited = { left: 1, right: 1, top: 1, bottom: 1, edited: true };
-    expect(coverPageBleed({ ...cover, bleed: edited }, 2)).toBe(edited);
+    const edited = { left: 3, right: 3, top: 3, bottom: 3, edited: true }; // page 1's bleed, typed: page 2 keeps its own
+    expect(coverPageBleed({ ...cover, bleed: edited }, 2).left).toBeCloseTo(0, 2);
+    expect(coverPageBleed({ ...cover, bleed: edited, insideView: cover.view }, 2)).toBe(edited); // same size: shared
   });
 
   it('refuses a file with more than two pages', async () => {

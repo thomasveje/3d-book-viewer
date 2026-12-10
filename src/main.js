@@ -98,7 +98,8 @@ function showCover() {
   const c = spineCheck(ct, trim, book.pages, state.caliper, state.card);
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
-  const spine = verdict(c.difference, 'cover spine', 'too wide', 'too narrow');
+  const spine = c.designed > 0 ? verdict(c.difference, 'cover spine', 'too wide', 'too narrow')
+    : { status: 'error', text: 'Error: the cover has no room for a spine' }; // a difference would mean nothing
   say('spine-difference', spine.text);
   $('spine-difference').dataset.status = spine.status;
   const height = verdict(c.heightDifference, 'cover', 'taller than the trim', 'shorter than the trim');

@@ -122,7 +122,8 @@ def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages
     if inside:
         if not inside_bleed:
             c.setPageSize((W - 2 * BLEED, H - 2 * BLEED))
-            c.setTrimBox((0, 0, W - 2 * BLEED, H - 2 * BLEED))
+            if trimbox:
+                c.setTrimBox((0, 0, W - 2 * BLEED, H - 2 * BLEED))
             c.translate(-BLEED, -BLEED)  # draw as on page 1, the bleed falling off the page
         c.setFillColor(HexColor("#f3ead8"))
         c.rect(0, 0, W, H, fill=1, stroke=0)
@@ -213,6 +214,8 @@ if __name__ == "__main__":
     cover(f"{out}/cover_short.pdf", 7.6, trim_h=TRIM_H - 4 * mm)  # 4 mm shorter: bare card at head and tail
     cover(f"{out}/cover_three_pages.pdf", 7.6, inside=True, extra_pages=1)  # not a cover file: refused
     cover(f"{out}/cover_inside_no_bleed.pdf", 7.6, inside=True, inside_bleed=False)  # page 2 smaller than page 1
+    # ...and without TrimBoxes: both pages take the 3 mm default, so the inside's trim comes out 6 mm smaller
+    cover(f"{out}/cover_inside_no_bleed_no_trimbox.pdf", 7.6, inside=True, inside_bleed=False, trimbox=False)
     # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
     cover(f"{out}/cover_1000.pdf", 59.1)
     print("ok")
