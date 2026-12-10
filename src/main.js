@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { spineCheck, spineStatus } from './cover.js';
+import { coverPageBleed, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -79,7 +79,11 @@ function showCover() {
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
   $('cover-name').textContent = cover.name;
-  $('cover-pages').textContent = cover.pages === 2 ? '2 (outside and inside)' : '1 (outside; the inside is plain)';
+  const inside = cover.insideView && trimSize(cover.insideView, coverPageBleed(cover, 2));
+  const same = inside && Math.abs(inside.width - ct.width) < 0.05 && Math.abs(inside.height - ct.height) < 0.05;
+  $('cover-pages').textContent = !inside ? '1 (outside; the inside is plain)'
+    : same ? '2 (outside and inside)' : `2 (outside and inside; the inside is ${fmt(inside.width)} × ${fmt(inside.height)} mm)`;
+  $('cover-pages').dataset.status = !inside || same ? '' : 'warn'; // mixed page sizes
   $('cover-trim').textContent = `${fmt(ct.width)} × ${fmt(ct.height)} mm`;
   $('cover-bleed').textContent = bleedText(cover.bleed);
   $('cover-waiting').hidden = !!book;
@@ -306,9 +310,10 @@ async function loadCover(file) {
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
+    const insideView = info.pages === 2 ? (await info.doc.getPage(2)).view : null; // its size is its own
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     state.cover?.doc.loadingTask.destroy();
-    state.cover = { ...info, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
+    state.cover = { ...info, insideView, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.coverStatus = '';
     $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
