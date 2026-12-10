@@ -71,6 +71,22 @@ test('checks the spine again when paper, card or bleed change', async ({ page })
   await expect(page.locator('#cover-bleed')).toHaveText('0 mm (entered)');
 });
 
+// The verdicts are live regions: rewriting the same text would have a screen reader say it again on every turn.
+test('leaves the verdicts untouched while a page turns', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover');
+  await page.evaluate(() => {
+    window.mutations = 0;
+    const observer = new MutationObserver((m) => { window.mutations += m.length; });
+    for (const id of ['spine-difference', 'cover-height']) observer.observe(document.getElementById(id), { childList: true, characterData: true, subtree: true });
+  });
+  const spread = await page.locator('#spread').textContent();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('#spread')).not.toHaveText(spread); // the turn has ended: update() ran
+  expect(await page.evaluate(() => window.mutations)).toBe(0);
+});
+
 test('flags a cover of the wrong height and one without a TrimBox', async ({ page }) => {
   await page.goto('/');
   await interior(page, 'interior');

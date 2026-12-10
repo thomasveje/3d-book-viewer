@@ -16,6 +16,8 @@ const asset = (dir) => new URL(`pdfjs/${dir}/`, document.baseURI).href;
 const PDFJS_ASSETS = { useSystemFonts: false, wasmUrl: asset('wasm'), cMapUrl: asset('cmaps'), iccUrl: asset('iccs'), standardFontDataUrl: asset('standard_fonts') };
 
 const $ = (id) => document.getElementById(id);
+// Text for a live region: written only when it changes, or a screen reader says it again on every update().
+const say = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 // The maths is exact; this is where numbers get rounded, to 0.1 mm for sizes and 0.01 mm for bleed.
 const fmt = (v, digits = 1) => v.toLocaleString('en', { maximumFractionDigits: digits });
 const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits;
@@ -74,7 +76,7 @@ function verdict(difference, what, more, less) {
 // The cover and, with an interior, its spine check (PLAN.md section 3).
 function showCover() {
   const { cover, book } = state;
-  $('cover-status').textContent = state.coverStatus;
+  say('cover-status', state.coverStatus);
   $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -94,10 +96,10 @@ function showCover() {
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
   const spine = verdict(c.difference, 'cover spine', 'too wide', 'too narrow');
-  $('spine-difference').textContent = spine.text;
+  say('spine-difference', spine.text);
   $('spine-difference').dataset.status = spine.status;
   const height = verdict(c.heightDifference, 'cover', 'taller than the trim', 'shorter than the trim');
-  $('cover-height').textContent = height.text;
+  say('cover-height', height.text);
   $('cover-height').dataset.status = height.status;
 }
 
@@ -105,7 +107,7 @@ function showCover() {
 // slider excepted, which follows the leaves turned by the keys and buttons.
 function update() {
   const { book } = state;
-  $('status').textContent = state.status || state.pagesError;
+  say('status', state.status || state.pagesError);
   $('result').hidden = $('settings').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
