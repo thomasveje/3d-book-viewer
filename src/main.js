@@ -338,6 +338,7 @@ function removeCover() {
   state.coverStatus = '';
   state.coverRefused = false;
   update();
+  $('cover-file').focus(); // the button just hid itself: keep the keyboard where a cover is added
 }
 
 // A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
@@ -353,6 +354,8 @@ function typeBleed(doc, value) {
 }
 
 $('in-card').value = state.card;
+$('spine-ok').textContent = DEFAULTS.spineOk;
+$('spine-warn').textContent = DEFAULTS.spineWarn;
 $('in-card').addEventListener('input', (e) => {
   if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
   state.card = Number(e.target.value);
