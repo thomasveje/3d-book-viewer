@@ -43,6 +43,22 @@ test('keeps the gutter shading as a turn starts', async ({ page }) => {
   await check();
 });
 
+// Seen low from the tail at pp. 2–3, the first leaf climbs from the table to the gutter on top of the block:
+// all leaves are bound at the spine, so the side of the unturned ones doesn't stand there as a wall (geometry.js binding).
+test('binds the leaves at the spine, with no wall of paper at the gutter', async ({ page }) => {
+  await show(page, 'interior');
+  await page.keyboard.press('ArrowRight');
+  await expect(label(page)).toHaveText('pp. 2–3');
+  await view(page, 'Open');
+  await settled(page);
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  await page.mouse.move(x + width * 0.02, y + height * 0.5); // off the pages, so the press only rotates
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.02, y + height * 0.5 - 170, { steps: 8 });
+  await page.mouse.up();
+  await shot(page, 'gutter-side.png', 0.02);
+});
+
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
 test('lines up a full-bleed spread across the gutter', async ({ page }) => {
   await show(page, 'interior');

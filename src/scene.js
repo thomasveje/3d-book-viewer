@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { center, CURL, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, presets, size } from './geometry.js';
+import { binding, CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, sidePoint, size } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -56,7 +56,7 @@ export function createScene(canvas) {
   const edge = (map) => new THREE.MeshStandardMaterial({ map, roughness: 0.9 });
   // A page texture is multiplied by the paper colour, as ink sits on the paper.
   const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
-  const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter shading
+  const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter's shape and shading
   // A stack whose spine is at local x = `spine` (+0.5 for the left stack, −0.5 for the right).
   function stack(spine) {
     const across = edgeTexture(); // lines vary along v
@@ -74,15 +74,27 @@ export function createScene(canvas) {
     const mesh = new THREE.Mesh(geometry, [xEdge, xEdge, yEdge, yEdge, top, bottom]);
     mesh.visible = false;
     scene.add(mesh);
-    let shaded = null; // the page width the shading was worked out for, 0 for none
-    // Darken the top face toward the spine for a page `width` mm wide, or not at all for 0.
-    function shade(width) {
-      if (width === shaded) return;
-      shaded = width;
+    const flat = position.array.slice(); // the unit box
+    const out = spine < 0 ? 1 : -1; // which way x runs away from the spine
+    let shaped = null; // what the shape and shading were worked out for
+    // Lay the unit box out as the stack box `b` bent at the spine as `side` of binding `g` gives it
+    // (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open book.
+    function shape(b, g, side, open) {
+      const [width, height] = size(b);
+      const key = `${width} ${height} ${g} ${side.h} ${open}`;
+      if (key === shaped) return;
+      shaped = key;
+      for (let i = 0; i < position.count; i++) {
+        const [x, z] = sidePoint(g, side, Math.abs(flat[3 * i] - spine) * width, flat[3 * i + 2] + 0.5);
+        position.setXYZ(i, out * x, flat[3 * i + 1] * height, z);
+      }
+      position.needsUpdate = true;
+      geometry.computeVertexNormals();
+      geometry.computeBoundingSphere();
       const { start, count } = geometry.groups[4]; // 4: the +z face, the page facing up, as in pick
       for (let j = start; j < start + count; j++) {
         const i = geometry.index.getX(j);
-        const f = width ? gutterShade(Math.abs(position.getX(i) - spine) * width) : 1;
+        const f = open ? gutterShade(Math.abs(flat[3 * i] - spine) * width) : 1;
         colors.setXYZ(i, f, f, f);
       }
       colors.needsUpdate = true;
@@ -91,23 +103,21 @@ export function createScene(canvas) {
       mesh,
       top,
       bottom,
-      // Show the stack as this box (geometry.js stacks), or hide it for null. `open`: the book lies open, so
-      // the page on top runs down into a gutter.
-      set(b, open) {
+      // Show the stack as this box (geometry.js stacks), bent at the spine as `side` of binding `g` gives
+      // it, or hide it for null. `open`: the book lies open, so the page on top darkens toward the gutter.
+      set(b, g, side, open) {
         mesh.visible = !!b;
         if (!b) return;
-        const s = size(b);
-        mesh.scale.set(...s);
-        mesh.position.set(...center(b));
-        fitStripes(along, s[2]);
-        fitStripes(across, s[2]);
-        shade(open ? s[0] : 0);
+        fitStripes(along, side.h);
+        fitStripes(across, side.h);
+        shape(b, g, side, open);
       },
     };
   }
   const left = stack(0.5);
   const right = stack(-0.5);
   let framed = { left: null, right: null }; // the stacks the views frame
+  let bound = binding(0, 0); // the spine of the stacks shown, which the turning leaf hangs from
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
   // upper side (as it lies on the right), back page on its lower side. Both sides share the positions; the
@@ -178,8 +188,10 @@ export function createScene(canvas) {
     // for null; the views frame `f`, the same unless given. `open`: the pages on top run down into a gutter.
     // The camera stays where it is.
     setBook(b, f = b, open = false) {
-      left.set(b?.left ?? null, open);
-      right.set(b?.right ?? null, open);
+      const thick = (s) => (s ? size(s)[2] : 0);
+      bound = binding(thick(b?.left), thick(b?.right));
+      left.set(b?.left ?? null, bound.g, bound.left, open);
+      right.set(b?.right ?? null, bound.g, bound.right, open);
       framed = f ?? { left: null, right: null };
       render();
     },
@@ -190,20 +202,21 @@ export function createScene(canvas) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     },
-    // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
-    // from height `from` to height `to` (mm), or hide it for null. `back` for a turn back to the right, which
+    // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), `sheet` mm thick,
+    // hanging from the gutter of the stacks setBook shows (geometry.js leafBase), or hide it for null. `back` for a turn back to the right, which
     // curls the other way so the fore-edge leads. Trim size in mm. `shade`: how much of the gutter shading the
     // leaf takes (geometry.js leafShade).
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
-        const { t, trim, from, to, back, shade } = leaf;
-        const z0 = hingeHeight(t, from, to);
+        const { t, trim, sheet, back, shade } = leaf;
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {
-          leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
-          leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
-          const f = 1 - shade * (1 - gutterShade((i * trim.width) / LEAF_SEGMENTS)); // the points are evenly spaced from the hinge
+          const s = (i * trim.width) / LEAF_SEGMENTS; // the points are evenly spaced from the hinge
+          const zi = leafBase(bound, s, t) + sheet + z;
+          leafPositions.setXYZ(2 * i, x, -trim.height / 2, zi);
+          leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, zi);
+          const f = 1 - shade * (1 - gutterShade(s));
           leafColors.setXYZ(2 * i, f, f, f);
           leafColors.setXYZ(2 * i + 1, f, f, f);
         });
