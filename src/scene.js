@@ -69,7 +69,6 @@ export function createScene(canvas) {
     const bottom = page();
     const geometry = new THREE.BoxGeometry(1, 1, 1, GUTTER_SEGMENTS);
     const position = geometry.attributes.position;
-    const normal = geometry.attributes.normal;
     const colors = new THREE.Float32BufferAttribute(new Float32Array(position.count * 3).fill(1), 3);
     geometry.setAttribute('color', colors);
     const mesh = new THREE.Mesh(geometry, [xEdge, xEdge, yEdge, yEdge, top, bottom]);
@@ -80,8 +79,9 @@ export function createScene(canvas) {
     function shade(width) {
       if (width === shaded) return;
       shaded = width;
-      for (let i = 0; i < position.count; i++) {
-        if (normal.getZ(i) <= 0) continue;
+      const { start, count } = geometry.groups[4]; // 4: the +z face, the page facing up, as in pick
+      for (let j = start; j < start + count; j++) {
+        const i = geometry.index.getX(j);
         const f = width ? gutterShade(Math.abs(position.getX(i) - spine) * width) : 1;
         colors.setXYZ(i, f, f, f);
       }
