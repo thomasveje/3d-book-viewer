@@ -39,8 +39,9 @@ describe('cover fixtures', () => {
 
   it('checks the 1000-page cover against the 1000-page interior', async () => {
     const c = await measure('cover_1000');
-    expect(spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card).designed).toBeCloseTo(59.1, 2);
-    expect(spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card).status).toBe('ok');
+    const check = spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card);
+    expect(check.designed).toBeCloseTo(59.1, 2);
+    expect(check.status).toBe('ok');
   });
 
   it('measures an inside spread without bleed on its own page', async () => {
@@ -81,6 +82,10 @@ describe('spine maths', () => {
   ])('grades a spine %f mm off as %s', (d, status) => {
     expect(spineStatus(d)).toBe(status);
   });
+  it("grades by the user's own tolerance when given one", () => {
+    expect(spineStatus(0.4, 0.3, 0.6)).toBe('warn');
+    expect(spineCheck({ width: 304.4, height: 210 }, A5, 120, 117, 0.3, 0.3, 0.6).status).toBe('error'); // 0.78 mm off
+  });
   it('grades a cover read from points exactly on the tolerance by its millimetres, not float noise', () => {
     for (let pages = 2; pages <= 1000; pages += 2) {
       for (const [off, status] of [[0.5, 'ok'], [-0.5, 'ok'], [1, 'warn'], [-1, 'warn']]) {
@@ -109,6 +114,11 @@ describe('cover regions', () => {
   });
   it('cuts a taller cover at head and tail, not stretched', () => {
     close(coverRegions(cover, A5, 12).front.y, [2, 212]);
+  });
+  it('reaches past the artwork when the spine is wider than designed', () => {
+    const r = coverRegions({ width: 303.6, height: 210 }, A5, 59.1); // a 7.6 mm cover on the 1000-page book
+    close(r.back.x, [-25.75, 122.25]);
+    close(r.front.x, [181.35, 329.35]);
   });
   it('reaches past a shorter cover at head and tail, where it has no artwork', () => {
     close(coverRegions({ width: 308, height: 206 }, A5, 12).front.y, [-2, 208]);
