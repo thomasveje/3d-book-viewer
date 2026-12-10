@@ -274,8 +274,9 @@ block (paper colour, fine stripe pattern like the other edges).
 The binding above is a fixed shape: straight spine arms, one curve for every
 paper, and the gutter's height from the two block thicknesses alone. A real
 open book's spine curves, how far the paper bends depends on its stiffness and
-grain, and thick books visibly bulge, which hides part of the inner margin. Since the goal is to show what the printed book looks like, how much of
-the gutter disappears matters; this is the first candidate after v1.
+grain, and thick books visibly bulge, which hides part of the inner margin.
+Since the goal is to show what the printed book looks like, how much of the
+gutter disappears matters; this is the first candidate after v1.
 
 ## 6. Rendering technology
 
@@ -311,7 +312,9 @@ is not offered.
   page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
-  **Open** (straight down on the whole book). While leaves turn, a preset frames
+  **Open** (straight down on the whole book). Each frames the book as it is
+  bent at the spine: open in the middle it is as wide as both pages plus the
+  block thickness. While leaves turn, a preset frames
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
