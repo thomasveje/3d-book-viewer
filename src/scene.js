@@ -77,7 +77,7 @@ export function createScene(canvas) {
     const flat = position.array.slice(); // the unit box
     const out = spine < 0 ? 1 : -1; // which way x runs away from the spine
     let shaped = null; // what the shape was worked out for
-    let shaded = null; // and the shading: it changes with neither the gutter nor the thickness, so not every frame of a turn
+    let shaded = null; // and the shading: not every frame of a turn, as it doesn't change with the gutter
     // Lay the unit box out as the stack box `b` bent at the spine as `side` of binding `g` gives it
     // (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open book.
     // The box fills the side from the bottom up; the rest, if any, is the turning leaf.
@@ -256,8 +256,8 @@ export function createScene(canvas) {
     pick(x, y) {
       const r = canvas.getBoundingClientRect();
       raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
-      const shown = [left.mesh, right.mesh].filter((m) => m.visible);
-      const hit = raycaster.intersectObjects(shown)[0];
+      const meshes = [left.mesh, right.mesh].filter((m) => m.visible);
+      const hit = raycaster.intersectObjects(meshes)[0];
       if (!hit || hit.face.materialIndex !== 4) return null; // 4: the +z face, the page facing up
       return hit.object === left.mesh ? 'left' : 'right';
     },
