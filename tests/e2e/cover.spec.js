@@ -116,6 +116,7 @@ test('says a cover narrower than two pages has no spine', async ({ page }) => {
   await interior(page, 'interior');
   await cover(page, 'interior_2'); // two A5 pages: each one page wide, so no room for a spine
   await expect(page.locator('#spine-designed')).toHaveText('none: the cover is narrower than two pages');
+  await expect(page.locator('#spine-difference')).toHaveText('Error: the cover has no room for a spine');
   await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error');
 });
 
