@@ -23,6 +23,7 @@ test('adds, swaps and removes a cover without reloading the interior', async ({ 
   await expect(page.locator('#cover')).toBeHidden();
 
   await cover(page, 'cover');
+  await expect(page.locator('#cover-settings .note').last()).toHaveText(/OK within ±0\.5 mm,\s+a warning up to ±1 mm/);
   await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
   await expect(page.locator('#cover-trim')).toHaveText('303.6 × 210 mm');
   await expect(page.locator('#cover-bleed')).toHaveText('3 mm (from the TrimBox)');

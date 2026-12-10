@@ -64,8 +64,8 @@
     <label>Cover bleed, every edge (mm) <input id="in-cover-bleed" type="number" min="0" step="any"></label>
     <label>Cover card thickness (mm) <input id="in-card" type="number" min="0" step="any"></label>
     <p class="note">Defaults: 3 mm bleed when the cover has no TrimBox, 0.3 mm card (about 300 g/m²).</p>
-    <p class="note">Tolerance for spine and height, typical, not a standard: OK within ±0.5 mm, a warning
-      up to ±1 mm, an error beyond.</p>
+    <p class="note">Tolerance for spine and height, typical, not a standard: OK within ±<span id="spine-ok"></span> mm,
+      a warning up to ±<span id="spine-warn"></span> mm, an error beyond.</p>
   </fieldset>
 
   <p><a href="https://github.com/thomasveje/3d-book-viewer">Source on GitHub</a></p>
