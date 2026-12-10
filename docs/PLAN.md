@@ -245,8 +245,8 @@ block (paper colour, fine stripe pattern like the other edges).
   lifts off and fades to that of the page it lands on, measured from its
   hinge, so the gutter doesn't flash as a turn starts or ends; while a leaf
   turns the stacks count as open, so opening or closing the book fades the
-  shading in or out too. The gutter itself stays flat (below): shading only. No shadow under the book: it doesn't change what
-  the printer delivers.
+  shading in or out too. The gutter itself stays flat (below): shading only.
+  No shadow under the book: it doesn't change what the printer delivers.
 
 ### Simplification to revisit
 The gutter has zero width: both page blocks hinge on the same line, and the spine
