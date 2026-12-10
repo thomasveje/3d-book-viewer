@@ -58,6 +58,8 @@ test('checks the spine again when paper, card or bleed change', async ({ page })
   await page.goto('/');
   await interior(page, 'interior');
   await cover(page, 'cover');
+  for (const id of ['#spine-difference', '#cover-height']) // a screen reader hears the verdict change
+    await expect(page.locator(id)).toHaveAttribute('aria-live', 'polite');
   await page.locator('#in-caliper').fill('125'); // 60 × 0.125 + 0.6 = 8.1 mm
   await expect(page.locator('#spine-difference')).toHaveText('OK: cover spine 0.5 mm too narrow (within ±0.5 mm)');
   await page.locator('#in-card').fill('0.6'); // 7.5 + 1.2 = 8.7 mm
