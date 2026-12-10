@@ -369,7 +369,8 @@ is not offered.
   **Remove cover** button; a file refused as a cover is said under the cover
   box and leaves the cover shown before. The cover's section, right under the
   interior's measurements so the check shows without scrolling, gives its trim
-  size and bleed and, once there is an interior, the spine check: OK / warning /
+  size and bleed (with the inside spread's trim size when it differs from the
+  outside's, flagged as mixed page sizes) and, once there is an interior, the spine check: OK / warning /
   error first, in words and colour, with how much the cover's spine is too wide
   or too narrow, then the designed and expected spine and the cover's height
   against the trim (same tolerance). Interior and cover settings follow, the
