@@ -99,7 +99,7 @@ export const leafShade = (leaf, leaves, t) => (leaf > 0 ? 1 - t : 0) + (leaf < l
 // table, then flat along it): `xB` out from the spine and `zB` up. Within `D` mm of the spine a side's
 // paper runs from its bound edge to where it lies flat (sidePoint).
 // shortcut: straight arms and a fixed curve, not paper physics; the realistic gutter after v1 replaces it.
-export const GUTTER_RISE = 2; // the paper runs flat after this many times the height it climbs or falls
+const GUTTER_RISE = 2; // the paper runs flat after this many times the height it climbs or falls
 export function binding(left, right) {
   const total = left + right;
   const g = total ? (right - left) ** 2 / total : 0;
