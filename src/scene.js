@@ -124,18 +124,18 @@ export function createScene(canvas) {
   let framed = { left: null, right: null }; // the stacks the views frame
   let shown = { b: null, open: false }; // the stacks setBook shows
   const thick = (s) => (s ? size(s)[2] : 0);
-  let bound = null; // the binding the stacks are still to be bent to (bend)
+  let pending = null; // the binding the stacks are still to be bent to (bend)
   // Bend the stacks shown at the spine as binding `b` gives it (geometry.js restBinding or turnBinding), once,
   // before they are next drawn or picked: as a turn starts or ends, setBook and setLeaf both ask for it.
   function bend(b) {
-    bound = b;
+    pending = b;
     render();
   }
   function bent() {
-    if (!bound) return;
-    left.set(shown.b?.left ?? null, bound.g, bound.left, shown.open);
-    right.set(shown.b?.right ?? null, bound.g, bound.right, shown.open);
-    bound = null;
+    if (!pending) return;
+    left.set(shown.b?.left ?? null, pending.g, pending.left, shown.open);
+    right.set(shown.b?.right ?? null, pending.g, pending.right, shown.open);
+    pending = null;
   }
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
