@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { leafRest, stacks } from './geometry.js';
+import { leafRest, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -95,7 +95,8 @@ function drawBook() {
   const end = stacks(trim, leaves, sheet, state.target);
   $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
   const leaf = loose();
-  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), end);
+  const b = leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k);
+  scene.setBook(b, end, Boolean(leaf || (b.left && b.right))); // a turn opens the book, if only partly
   drawLeaf();
 }
 
@@ -108,7 +109,7 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
+  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back, shade: leafShade(leaf.leaf, leaves, leaf.t) });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or

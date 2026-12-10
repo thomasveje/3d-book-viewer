@@ -84,3 +84,15 @@ export const leafRest = (leaves, sheet, leaf) => ({ from: (leaves - leaf) * shee
 // difference so the leaf never cuts into the higher stack.
 export const hingeHeight = (t, from, to) =>
   from + (to - from) * t + (Math.abs(to - from) / 2) * Math.sin(Math.PI * t);
+
+// How much light reaches an open page `d` mm from the spine, as a factor on its colour: the paper curves down
+// into the gutter there, so it gets darker the closer it is, by up to GUTTER_DARK at the spine and not at all
+// beyond GUTTER_MM. A factor on linear light: 0.8 shows as about 0.9 of the sRGB colour on screen. The model's
+// gutter is flat (PLAN.md section 5), so this is shading only, not geometry.
+export const GUTTER_MM = 12;
+export const GUTTER_DARK = 0.2;
+export const gutterShade = (d) => 1 - GUTTER_DARK * Math.max(0, 1 - d / GUTTER_MM) ** 2;
+
+// How much of the gutter shading leaf `leaf` of `leaves` takes `t` into its turn (leafCurve): that of the page
+// it lies on, faded from the right to the left. A page lies open, so shaded, when the other side has leaves too.
+export const leafShade = (leaf, leaves, t) => (leaf > 0 ? 1 - t : 0) + (leaf < leaves - 1 ? t : 0);
