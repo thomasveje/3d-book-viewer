@@ -1,0 +1,101 @@
+import { test, expect } from '@playwright/test';
+
+// Fixtures from tests/fixtures/make_test_pdfs.py.
+const pick = (page, input, name) => page.locator(input).setInputFiles(`tests/fixtures/out/${name}.pdf`);
+const interior = async (page, name) => {
+  await pick(page, '#file', name);
+  await expect(page.locator('#name')).toHaveText(`${name}.pdf`);
+};
+const cover = async (page, name) => {
+  await pick(page, '#cover-file', name);
+  await expect(page.locator('#cover-name')).toHaveText(`${name}.pdf`);
+};
+
+test('adds, swaps and removes a cover without reloading the interior', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await page.locator('#in-bleed').fill('2'); // the interior's own state survives the cover changes
+  await expect(page.locator('#cover')).toBeHidden();
+
+  await cover(page, 'cover');
+  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
+  await expect(page.locator('#cover-trim')).toHaveText('303.6 × 210 mm');
+  await expect(page.locator('#cover-bleed')).toHaveText('3 mm (from the TrimBox)');
+  await page.locator('#in-bleed').fill('3');
+  await expect(page.locator('#spine-designed')).toHaveText('7.6 mm');
+  await expect(page.locator('#spine-expected')).toHaveText('7.62 mm (7.02 block + 2 × 0.3 card)');
+  await expect(page.locator('#spine-difference')).toHaveText('−0.02 mm: OK, within ±0.5 mm');
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'ok');
+  await expect(page.locator('#cover-height')).toHaveText('matches the trim');
+
+  await cover(page, 'cover_wrong_spine');
+  await expect(page.locator('#cover-pages')).toHaveText('1 (outside; the inside is plain)');
+  await expect(page.locator('#spine-designed')).toHaveText('12 mm');
+  await expect(page.locator('#spine-difference')).toHaveText('+4.38 mm: error, more than ±1 mm');
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error');
+
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(page.locator('#cover')).toBeHidden();
+  await expect(page.locator('#name')).toHaveText('interior.pdf');
+  await expect(page.locator('#bleed')).toHaveText('3 mm (entered)'); // not reloaded: still the bleed typed
+});
+
+test('keeps a cover loaded before the interior, and when the interior is replaced', async ({ page }) => {
+  await page.goto('/');
+  await cover(page, 'cover');
+  await expect(page.locator('#cover-waiting')).toBeVisible();
+  await expect(page.locator('#check')).toBeHidden();
+  await interior(page, 'interior');
+  await expect(page.locator('#cover-waiting')).toBeHidden();
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'ok');
+  await interior(page, 'interior_1000'); // a cover for 120 pages on 1000: far too narrow a spine
+  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+  await expect(page.locator('#spine-difference')).toHaveText('−51.5 mm: error, more than ±1 mm');
+});
+
+test('checks the spine again when paper, card or bleed change', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover');
+  await page.locator('#in-caliper').fill('125'); // 60 × 0.125 + 0.6 = 8.1 mm
+  await expect(page.locator('#spine-difference')).toHaveText('−0.5 mm: OK, within ±0.5 mm');
+  await page.locator('#in-card').fill('0.6'); // 7.5 + 1.2 = 8.7 mm
+  await expect(page.locator('#spine-difference')).toHaveText('−1.1 mm: error, more than ±1 mm');
+  await page.locator('#in-card').fill('0.4'); // 7.5 + 0.8 = 8.3 mm
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'warn');
+  await page.locator('#in-cover-bleed').fill('0'); // the whole page is cover: 309.6 − 296 = 13.6 mm
+  await expect(page.locator('#spine-designed')).toHaveText('13.6 mm');
+  await expect(page.locator('#cover-bleed')).toHaveText('0 mm (entered)');
+});
+
+test('flags a cover of the wrong height and one without a TrimBox', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover_tall');
+  await expect(page.locator('#cover-height')).toHaveText('4 mm taller than the trim');
+  await expect(page.locator('#cover-height')).toHaveAttribute('data-status', 'warn');
+  await cover(page, 'cover_no_trimbox');
+  await expect(page.locator('#cover-bleed')).toHaveText('3 mm (default, no TrimBox read)');
+});
+
+test('refuses a file that is not a cover and keeps the cover shown', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover');
+  await pick(page, '#cover-file', 'cover_three_pages');
+  await expect(page.locator('#status')).toHaveText('Could not read cover_three_pages.pdf as a cover: A cover file has one or two pages; this one has 3.');
+  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+});
+
+test('takes a cover dropped on its own box', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  const dataTransfer = await page.evaluateHandle(async (url) => {
+    const dt = new DataTransfer();
+    dt.items.add(new File([await (await fetch(url)).blob()], 'dropped.pdf', { type: 'application/pdf' }));
+    return dt;
+  }, 'data:application/pdf;base64,' + (await import('node:fs')).readFileSync('tests/fixtures/out/cover.pdf').toString('base64'));
+  await page.dispatchEvent('#cover-drop', 'drop', { dataTransfer });
+  await expect(page.locator('#cover-name')).toHaveText('dropped.pdf');
+  await expect(page.locator('#name')).toHaveText('interior.pdf');
+});

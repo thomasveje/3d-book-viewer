@@ -9,11 +9,15 @@
 <body>
 <aside>
   <h1>3D Book Viewer</h1>
-  <p>See a book from its print-ready interior PDF. The PDF is read in your browser and never uploaded.</p>
+  <p>See a book from its print-ready PDFs. They are read in your browser and never uploaded.</p>
 
   <label id="drop" class="drop">
     <input id="file" type="file" accept="application/pdf,.pdf">
     <span>Drop an interior PDF here, or click to choose one.</span>
+  </label>
+  <label id="cover-drop" class="drop">
+    <input id="cover-file" type="file" accept="application/pdf,.pdf">
+    <span>Optional: drop a cover PDF here, or click to choose one.</span>
   </label>
   <p id="status" role="status"></p>
 
@@ -35,6 +39,29 @@
       <label>Caliper per sheet (µm) <input id="in-caliper" type="number" min="1" step="any"></label>
       <p class="note">Defaults: 3 mm bleed, 90 g/m² paper at volume 1.3. These are typical European values,
         not standards: use your printer's figures where you have them. Caliper is g/m² × volume, or enter it directly.</p>
+    </fieldset>
+  </section>
+
+  <section id="cover" hidden>
+    <h2><span id="cover-name"></span> <button type="button" id="cover-remove">Remove cover</button></h2>
+    <dl>
+      <dt>Pages</dt><dd id="cover-pages"></dd>
+      <dt>Cover size</dt><dd id="cover-trim"></dd>
+      <dt>Bleed</dt><dd id="cover-bleed"></dd>
+    </dl>
+    <p id="cover-waiting">Load an interior to check the spine.</p>
+    <dl id="check">
+      <dt>Designed spine</dt><dd id="spine-designed"></dd>
+      <dt>Expected spine</dt><dd id="spine-expected"></dd>
+      <dt>Difference</dt><dd id="spine-difference"></dd>
+      <dt>Height</dt><dd id="cover-height"></dd>
+    </dl>
+    <fieldset>
+      <legend>Cover settings</legend>
+      <label>Bleed, every edge (mm) <input id="in-cover-bleed" type="number" min="0" step="any"></label>
+      <label>Cover card (mm) <input id="in-card" type="number" min="0" step="any"></label>
+      <p class="note">Defaults: 3 mm bleed without a TrimBox, 0.3 mm card (about 300 g/m²). Spine tolerance:
+        OK within ±0.5 mm, a warning up to ±1 mm, an error beyond; typical values, not standards.</p>
     </fieldset>
   </section>
 

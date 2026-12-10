@@ -1,11 +1,12 @@
 // Entry point. The viewer is built up milestone by milestone (docs/PLAN.md section 10).
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { readInterior } from './pdf/read.js';
+import { readCover, readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
+import { spineCheck } from './cover.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -37,6 +38,8 @@ try {
 const state = {
   name: '',
   book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
+  cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
+  card: DEFAULTS.card, // mm, last valid value
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
@@ -45,7 +48,48 @@ const state = {
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
+  coverLoading: 0, // the same for covers
 };
+
+// A difference in mm with its sign: "+4.38 mm", "−0.02 mm".
+const signed = (v) => {
+  const r = round(v, 2);
+  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r), 2)} mm`;
+};
+// "3 mm (from the TrimBox)" or per edge.
+function bleedText(bleed) {
+  const even = evenBleed(bleed);
+  const amount = even !== null
+    ? `${fmt(even, 2)} mm`
+    : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
+  const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
+  return `${amount} (${source})`;
+}
+const SPINE_STATUS = { ok: 'OK, within ±0.5 mm', warn: 'warning, more than ±0.5 mm', error: 'error, more than ±1 mm' };
+
+// The cover and, with an interior, its spine check (PLAN.md section 3).
+function showCover() {
+  const { cover, book } = state;
+  $('cover').hidden = !cover;
+  if (!cover) return;
+  const ct = trimSize(cover.view, cover.bleed);
+  $('cover-name').textContent = cover.name;
+  $('cover-pages').textContent = cover.pages === 2 ? '2 (outside and inside)' : '1 (outside; the inside is plain)';
+  $('cover-trim').textContent = `${fmt(ct.width)} × ${fmt(ct.height)} mm`;
+  $('cover-bleed').textContent = bleedText(cover.bleed);
+  $('cover-waiting').hidden = !!book;
+  $('check').hidden = !book;
+  if (!book) return;
+  const trim = trimSize(book.view, book.bleed);
+  const c = spineCheck(ct, trim, book.pages, state.caliper, state.card);
+  $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
+  $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
+  $('spine-difference').textContent = `${signed(c.difference)}: ${SPINE_STATUS[c.status]}`;
+  $('spine-difference').dataset.status = c.status;
+  const h = round(c.heightDifference, 1);
+  $('cover-height').textContent = h ? `${fmt(Math.abs(h))} mm ${h > 0 ? 'taller' : 'shorter'} than the trim` : 'matches the trim';
+  $('cover-height').dataset.status = h ? 'warn' : 'ok';
+}
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
 // slider excepted, which follows the leaves turned by the keys and buttons.
@@ -55,21 +99,17 @@ function update() {
   $('result').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
+  showCover();
   if (!book) {
     scene?.setLeaf(null);
     return scene?.setBook(null);
   }
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
-  const even = evenBleed(bleed);
-  const amount = even !== null
-    ? `${fmt(even, 2)} mm`
-    : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
-  const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   $('name').textContent = state.name;
   $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm`;
-  $('bleed').textContent = `${amount} (${source})`;
+  $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
   $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
@@ -253,6 +293,54 @@ async function load(file) {
   }
 }
 
+// The cover is its own document, added, replaced or removed without touching the interior (PLAN.md section 1).
+async function loadCover(file) {
+  const me = ++state.coverLoading;
+  state.status = `Reading ${file.name}…`;
+  update();
+  try {
+    const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
+    if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
+    state.cover?.doc.loadingTask.destroy();
+    state.cover = { ...info, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
+    state.status = '';
+    $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
+  } catch (e) {
+    if (me !== state.coverLoading) return;
+    state.status = `Could not read ${file.name} as a cover: ${e.message}`; // the cover shown before, if any, stays
+  }
+  update();
+}
+
+function removeCover() {
+  state.coverLoading++; // a cover still being read is dropped too
+  state.cover?.doc.loadingTask.destroy();
+  state.cover = null;
+  update();
+}
+
+$('in-card').value = state.card;
+$('in-card').addEventListener('input', (e) => {
+  if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
+  state.card = Number(e.target.value);
+  update();
+});
+$('in-cover-bleed').addEventListener('input', (e) => {
+  const v = Number(e.target.value);
+  if (!state.cover || e.target.value === '' || v < 0) return;
+  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
+  const trim = trimSize(state.cover.view, bleed);
+  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
+  state.cover.bleed = bleed;
+  update();
+});
+$('cover-remove').addEventListener('click', removeCover);
+$('cover-file').addEventListener('change', (e) => {
+  const file = e.target.files[0];
+  e.target.value = ''; // so picking the same file again reloads it
+  if (file) loadCover(file);
+});
+
 $('in-grammage').value = DEFAULTS.grammage;
 $('in-volume').value = DEFAULTS.volume;
 $('in-caliper').value = state.caliper;
@@ -347,13 +435,18 @@ $('file').addEventListener('change', (e) => {
   e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
   if (file) load(file);
 });
-const drop = $('drop');
-drop.addEventListener('dragover', () => drop.classList.add('over'));
-drop.addEventListener('dragleave', () => drop.classList.remove('over'));
-// The whole page takes the drop, so a near miss doesn't make the browser open the PDF itself.
+for (const zone of [$('drop'), $('cover-drop')]) {
+  zone.addEventListener('dragover', () => zone.classList.add('over'));
+  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
+}
+// The whole page takes the drop, so a near miss doesn't make the browser open the PDF itself: a cover on its
+// own box, an interior anywhere else.
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => {
   e.preventDefault();
-  drop.classList.remove('over');
-  if (e.dataTransfer.files[0]) load(e.dataTransfer.files[0]);
+  for (const zone of [$('drop'), $('cover-drop')]) zone.classList.remove('over');
+  const file = e.dataTransfer.files[0];
+  if (!file) return;
+  if (e.target.closest('#cover-drop')) loadCover(file);
+  else load(file);
 });

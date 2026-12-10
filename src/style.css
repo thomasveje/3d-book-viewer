@@ -14,6 +14,9 @@ aside { padding: 0 1rem; overflow-y: auto; }
 #spread { min-width: 7em; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 @media (max-width: 50rem) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; } }
+.drop + .drop { margin-top: 0.5rem; padding: 1rem; }
+[data-status=warn] { color: #b36b00; }
+[data-status=error] { color: #c0392b; font-weight: 600; }
 .drop { display: block; border: 2px dashed GrayText; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; }
 .drop.over { border-color: Highlight; }
 .drop input { display: block; margin: 0 auto 0.5rem; }

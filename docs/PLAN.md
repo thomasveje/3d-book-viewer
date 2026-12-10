@@ -332,6 +332,16 @@ is not offered.
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
+- **Loading a cover (decision 2026-12-10, Thomas):** the panel has a second,
+  explicit drop zone for the cover PDF under the interior's, so nothing is
+  guessed; recognising files by page size is the wizard's (M5). A file dropped
+  on the cover box is a cover, anywhere else an interior. A cover can come
+  before the interior, is kept when the interior is replaced, and has a
+  **Remove cover** button; a file refused as a cover leaves the cover shown
+  before. The cover's section shows its size and bleed, the spine check once
+  there is an interior (designed and expected spine, the difference with its
+  OK / warning / error in words and colour, the height against the trim), and
+  its own bleed and card fields (card in mm, 0.3 mm default, Thomas 2026-12-10).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
@@ -351,7 +361,7 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, leaves turned, the spread paging is heading for and
+measurements, bleed, paper, the cover's open document and measurements, card, leaves turned, the spread paging is heading for and
 the leaf turning) and one update function that draws the panel and the page bar
 from it; the 3D scene's two stacks and the turning leaf are fed from the same
 function. While a leaf turns, each animation frame moves the leaf and bends
