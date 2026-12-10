@@ -184,10 +184,11 @@ not replace the printer.
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
 - **Cover pages** are rendered once each when the cover is loaded or its bleed
-  edited, cropped to the cover's trim, and kept while it is loaded, outside the
+  edited, each cropped to its own trim, and kept while it is loaded, outside the
   page cache. Every panel shows its region of the page through its own texture
-  offset and repeat, so each page is uploaded once. Until they arrive, the cover
-  is bare card.
+  offset and repeat, so each page is uploaded once. Each texture has a border of
+  blank card, so a region reaching past the artwork shows bare card there.
+  Until they arrive, the cover is bare card.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 
@@ -418,7 +419,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (flagged), a three-page file (refused as a cover) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (flagged) and one 4 mm shorter, one whose inside spread has no bleed (a smaller page 2), a three-page file (refused as a cover) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), and a 1000-page one (rendered on demand, must stay smooth). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine check and the cover regions.
@@ -433,7 +434,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   spread, mid-turn, interior-only (coverless block); with a cover its front,
   spine and back, inside front and back covers, the front cover mid-turn, and
   the wrong-spine cover from the front (its spine artwork creeping on) and the
-  spine.
+  spine, an inside spread without bleed (the same as with), and a cover shorter
+  than the trim (bare card at head and tail).
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book,

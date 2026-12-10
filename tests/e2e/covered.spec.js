@@ -58,6 +58,22 @@ test('opens on the inside front cover', async ({ page }) => {
   await shot(page, 'inside-front.png');
 });
 
+// Page 2 of this cover has no bleed, so it is smaller than page 1; measured on its own page, the inside front
+// cover looks exactly as the one with bleed.
+test('crops an inside spread without bleed by its own page', async ({ page }) => {
+  await covered(page, 'cover_inside_no_bleed');
+  await page.locator('#turn').fill('1');
+  await view(page, 'Open');
+  await settled(page);
+  await shot(page, 'inside-front.png');
+});
+
+// A cover 4 mm shorter than the trim leaves 2 mm of bare card at head and tail, as in print.
+test('leaves bare card where a short cover has no artwork', async ({ page }) => {
+  await covered(page, 'cover_short');
+  await shot(page, 'short-cover-front.png');
+});
+
 test('ends on the inside back cover and the back cover', async ({ page }) => {
   await covered(page);
   await page.keyboard.press('End');

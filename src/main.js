@@ -156,8 +156,15 @@ function drawBook() {
   // The cover wrapped round the block as the paper makes it (PLAN.md section 3): its spine region as wide as
   // block and card, so a spine designed for other paper shows its artwork creeping onto front or back.
   const { cover, coverMaps } = state;
-  const coverTrim = cover && trimSize(cover.view, cover.bleed);
-  scene.setCover(cover && { ...coverMaps, size: coverTrim, regions: coverRegions(coverTrim, trim, expectedSpine(pages, state.caliper, state.card)) });
+  const spine = expectedSpine(pages, state.caliper, state.card);
+  // Each panel's place on its page's texture (cover.js coverRegions, each page measured on its own size).
+  const uv = {};
+  for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
+    if (!map) continue;
+    const regions = coverRegions(trimSize(n === 1 ? cover.view : cover.insideView, coverPageBleed(cover, n)), trim, spine);
+    for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
+  }
+  scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
   scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), sides(leaves, sheet, card(), a, b), trim); // a turn opens the book, if only partly
   drawLeaf();
 }
@@ -361,11 +368,31 @@ function place(on) {
   state.turn = null;
 }
 
+// A cover page's texture, with a border of bare card round the artwork: where a panel reaches past the page
+// (a cover shorter than the trim, or a spine far wider than designed), the edge pixels the texture repeats are
+// blank, as in print. `trimHeight`: the page's, mm. With `u` and `v`, mm from the bottom left of the page's trim → texture coordinates.
+const BORDER_PX = 2;
+function withBorder(page, trimHeight) {
+  const canvas = document.createElement('canvas');
+  canvas.width = page.width + 2 * BORDER_PX;
+  canvas.height = page.height + 2 * BORDER_PX;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // times the card's colour, as the page is
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(page, BORDER_PX, BORDER_PX);
+  const pxPerMm = page.height / trimHeight; // the page is rendered cropped to its trim
+  return {
+    texture: scene.texture(canvas),
+    u: (mm) => (mm * pxPerMm + BORDER_PX) / canvas.width,
+    v: (mm) => (mm * pxPerMm + BORDER_PX) / canvas.height,
+  };
+}
+
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed; the old ones are freed.
 let coverRender = null; // AbortController of the render in progress
 async function renderCover() {
   coverRender?.abort();
-  for (const t of Object.values(state.coverMaps ?? {})) t?.dispose();
+  for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
   state.coverMaps = null;
   const { cover } = state;
   if (!scene || !cover) {
@@ -377,8 +404,12 @@ async function renderCover() {
   const { signal } = controller;
   try {
     const maps = [];
-    for (let n = 1; n <= cover.pages; n++) maps.push(scene.texture(await renderPage(cover.doc, n, pageBleed(cover, n), signal)));
-    if (signal.aborted) return maps.forEach((t) => t.dispose());
+    for (let n = 1; n <= cover.pages; n++) {
+      const bleed = coverPageBleed(cover, n);
+      const { height } = trimSize(n === 1 ? cover.view : cover.insideView, bleed);
+      maps.push(withBorder(await renderPage(cover.doc, n, bleed, signal), height));
+    }
+    if (signal.aborted) return maps.forEach((m) => m.texture.dispose());
     state.coverMaps = { outside: maps[0], inside: maps[1] ?? null };
     $('scene').dataset.cover = 'done';
   } catch (e) {
