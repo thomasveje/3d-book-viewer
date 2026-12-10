@@ -96,6 +96,9 @@ describe('cover regions', () => {
   it('cuts a taller cover at head and tail, not stretched', () => {
     close(coverRegions(cover, A5, 12).front.y, [2, 212]);
   });
+  it('reaches past a shorter cover at head and tail, where it has no artwork', () => {
+    close(coverRegions({ width: 308, height: 206 }, A5, 12).front.y, [-2, 208]);
+  });
   it('mirrors the inside spread: inside front cover on the left', () => {
     const r = coverRegions({ width: 306, height: 210 }, A5, 10);
     close(r.insideFront.x, [0, 148]);
