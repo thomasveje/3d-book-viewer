@@ -22,7 +22,7 @@ export function fitDistance(w, h, fov, aspect, margin = 1.15) {
 export function presets(st, fov, aspect) {
   // The stacks as scene.js bends them at the spine: each side's bottom leaf starts its bound edge (binding xB)
   // out from the spine, so the book is that much wider than the flat boxes.
-  const b = binding(st.left ? size(st.left)[2] : 0, st.right ? size(st.right)[2] : 0, size(st.left ?? st.right)[0]);
+  const b = restBinding(st);
   const left = st.left && { min: [st.left.min[0] - b.left.xB, ...st.left.min.slice(1)], max: st.left.max };
   const right = st.right && { min: st.right.min, max: [st.right.max[0] + b.right.xB, ...st.right.max.slice(1)] };
   const up = [0, 1, 0];
@@ -120,6 +120,13 @@ export function sidePoint(g, s, d, u) {
   const [x0, z0] = [s.xB + d, s.zB * c];
   const [x1, z1] = [d, s.h + (g - s.h) * c];
   return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
+}
+
+// The book at rest as `stacks` gives it ({ left, right }, null where a side is empty), bound at the spine.
+export function restBinding({ left, right }) {
+  const thick = (box) => (box ? size(box)[2] : 0);
+  const one = left ?? right; // none while the only leaf turns
+  return binding(thick(left), thick(right), one ? size(one)[0] : 0);
 }
 
 // The book `t` into turning a leaf `sheet` mm thick (leafCurve) between stacks `left` and `right` mm thick
