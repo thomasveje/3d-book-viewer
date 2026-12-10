@@ -226,9 +226,10 @@ block (paper colour, fine stripe pattern like the other edges).
     width, so it lies flat by the fore-edge), then lie flat. Just
     past the front, the first leaf climbs from the table to the top of the
     block; in the middle both pages rise out of a valley.
-  - From the gutter the **spine** runs down to each block's bottom leaf, as
-    long as that block is thick: straight down as far as the table, then flat
-    along it. The leaves between top and bottom follow in proportion.
+  - From the gutter the **spine** runs in a straight line down to each
+    block's bottom leaf, as long as that block is thick: straight down when
+    the block is thinner than the gutter is high, else slanting out to the
+    table. The leaves between top and bottom follow in proportion.
   - Closed, the same rules give the square block.
   - This is a fixed shape, not paper physics (see the simplification below).
 - **Page turn:** the leaf is a strip of ~40 segments bent along a curve. Base

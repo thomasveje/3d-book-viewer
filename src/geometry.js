@@ -95,8 +95,9 @@ export const leafShade = (leaf, leaves, t) => (leaf > 0 ? 1 - t : 0) + (leaf < l
 // (0 for none) of pages `width` mm wide. Every leaf is glued to the spine, a strip as wide as the block is thick. The gutter is the
 // point on it between the two stacks' top pages, at height `g`: at the top of the block when it is closed,
 // on the table when it lies open in the middle, sliding between as the leaves turn. From there the spine
-// runs down to each stack's bottom leaf (an arm as long as the stack is thick, straight down as far as the
-// table, then flat along it): `xB` out from the spine and `zB` up. Within `D` mm of the spine a side's
+// runs in a straight line down to each stack's bottom leaf (an arm as long as the stack is thick, straight
+// down when the stack is thinner than the gutter is high, else slanting out to the table): `xB` out from the
+// spine and `zB` up. Within `D` mm of the spine a side's
 // paper runs from its bound edge to where it lies flat (sidePoint), at the fore-edge at the latest.
 // shortcut: straight arms and a fixed curve, not paper physics; the realistic gutter after v1 replaces it.
 const GUTTER_RISE = 2; // the paper runs flat after this many times the height it climbs or falls
