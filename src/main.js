@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, sides, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverRegions, expectedSpine, spineCheck, spineStatus } from './cover.js';
+import { coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -41,6 +41,7 @@ const state = {
   cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page)
   card: DEFAULTS.card, // mm, last valid value
+  spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   coverStatus: '', // the cover being read, or why a file was refused as a cover
@@ -103,6 +104,15 @@ const covered = () => !!state.cover;
 const count = () => items(state.book.pages, covered());
 const card = () => (covered() ? state.card : 0);
 const isCard = (i) => covered() && (i === 0 || i === count() - 1);
+// The cover's designed spine, or null without a cover and interior.
+function designed() {
+  const { cover, book } = state;
+  return cover && book ? designedSpine(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed)) : null;
+}
+// Whether the book is drawn as thick as the cover's spine: asked for, and the cover leaves room for the card.
+const fromCover = () => state.spineFrom === 'cover' && designed() > 2 * card();
+// A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
+const sheetMm = () => (fromCover() ? (designed() - 2 * card()) / sheets(state.book.pages) : state.caliper / 1000);
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
 // slider excepted, which follows the leaves turned by the keys and buttons.
@@ -125,7 +135,9 @@ function update() {
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
-  $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
+  $('block').textContent = fromCover()
+    ? `${fmt(designed() - 2 * card(), 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
+    : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
   $('turn').max = count();
   $('turn').value = state.target;
   $('spread').textContent = spreadLabel(state.target, pages, covered());
@@ -141,7 +153,7 @@ function drawBook() {
   const { pages, view, bleed } = state.book;
   const trim = trimSize(view, bleed);
   const leaves = sheets(pages);
-  const sheet = state.caliper / 1000; // mm
+  const sheet = sheetMm();
   // The views frame the book as it lies at the target, so a view picked mid-turn fits once the leaves land;
   // Spine is disabled by those stacks, the rule presets uses: no spine preset while both stacks are there.
   const end = stacks(trim, leaves, sheet, state.target, card());
@@ -149,11 +161,12 @@ function drawBook() {
   const leaf = loose();
   const [a, b] = leaf ? [leaf.leaf, leaf.leaf + 1] : [state.k, state.k];
   const st = stacks(trim, leaves, sheet, a, card(), b);
-  // The cover wrapped round the block as the paper makes it (PLAN.md section 3): its spine region as wide as
-  // block and card, so a spine designed for other paper shows its artwork creeping onto front or back.
+  // The cover wrapped round the block as it is drawn (PLAN.md section 3): its spine region as wide as block and
+  // card, so from the paper a spine designed for other paper shows its artwork creeping onto front or back.
   const { cover, coverMaps } = state;
   const coverTrim = cover && trimSize(cover.view, cover.bleed);
-  scene.setCover(cover && { ...coverMaps, size: coverTrim, regions: coverRegions(coverTrim, trim, expectedSpine(pages, state.caliper, state.card)) });
+  const spine = leaves * sheet + 2 * card();
+  scene.setCover(cover && { ...coverMaps, size: coverTrim, regions: coverRegions(coverTrim, trim, spine) });
   scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), sides(leaves, sheet, card(), a, b), trim); // a turn opens the book, if only partly
   drawLeaf();
 }
@@ -165,7 +178,7 @@ function drawLeaf() {
   const { book } = state;
   const trim = trimSize(book.view, book.bleed);
   const cover = isCard(leaf.leaf);
-  const sheet = cover ? state.card : state.caliper / 1000; // mm
+  const sheet = cover ? state.card : sheetMm(); // mm
   scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, count(), leaf.t), curl: cover ? CARD_CURL : CURL });
 }
 
@@ -402,6 +415,12 @@ $('in-cover-bleed').addEventListener('input', (e) => {
   renderCover(); // the crop to the cover's trim changed
 });
 $('cover-remove').addEventListener('click', removeCover);
+for (const radio of document.querySelectorAll('[name=spine-from]')) {
+  radio.addEventListener('change', (e) => {
+    state.spineFrom = e.target.value;
+    update();
+  });
+}
 $('cover-file').addEventListener('change', (e) => {
   const file = e.target.files[0];
   e.target.value = ''; // so picking the same file again reloads it

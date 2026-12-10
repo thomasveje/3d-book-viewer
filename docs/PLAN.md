@@ -118,7 +118,13 @@ not replace the printer.
      **physical** block, so a wrong spine shows up exactly as it would in print:
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
-   - *cover spine*, to see the design as intended.
+   - *cover spine*, to see the design as intended: the block is drawn
+     designed spine − 2 × card thick, and the panel says the block thickness
+     in 3D comes from the cover. The check itself stays the paper's. Without a
+     cover, or with one whose spine leaves no room for the card, the paper is
+     used.
+
+   A switch under the cover settings, "Spine in 3D from", picks between them.
 5. Case B (no cover): there is nothing to check. The block thickness is the
    expected block from the paper calculation (no cover material).
 

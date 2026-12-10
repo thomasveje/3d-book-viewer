@@ -63,7 +63,14 @@
     <legend>Cover settings</legend>
     <label>Cover bleed, every edge (mm) <input id="in-cover-bleed" type="number" min="0" step="any"></label>
     <label>Cover card thickness (mm) <input id="in-card" type="number" min="0" step="any"></label>
-    <p class="note">Defaults: 3 mm bleed when the cover has no TrimBox, 0.3 mm card (about 300 g/m²).</p>
+    <div class="choice" role="radiogroup" aria-labelledby="spine-from-label">
+      <span id="spine-from-label">Spine in 3D from</span>
+      <label><input type="radio" name="spine-from" value="paper" checked> paper calculation</label>
+      <label><input type="radio" name="spine-from" value="cover"> cover</label>
+    </div>
+    <p class="note">Defaults: 3 mm bleed when the cover has no TrimBox, 0.3 mm card (about 300 g/m²). From the paper
+      calculation, the book is as thick as the paper makes it and a spine designed for other paper shows as it
+      will print; from the cover, it is as thick as the cover's spine, to see the design as intended.</p>
     <p class="note">Tolerance for spine and height, typical, not a standard: OK within ±0.5 mm, a warning
       up to ±1 mm, an error beyond.</p>
   </fieldset>

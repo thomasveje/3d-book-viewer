@@ -33,6 +33,10 @@ aside { padding: 0 1rem; overflow-y: auto; }
 dl { display: grid; grid-template-columns: 8.5em 1fr; gap: 0.25rem 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0; }
+fieldset .choice { display: flex; flex-wrap: wrap; gap: 0.25rem 1rem; margin: 0.4rem 0; }
+fieldset .choice span { flex-basis: 100%; }
+fieldset .choice label { margin: 0; justify-content: flex-start; gap: 0.3rem; }
+fieldset .choice input { width: auto; }
 fieldset label { display: flex; justify-content: space-between; gap: 1rem; margin: 0.4rem 0; }
 fieldset input { width: 7rem; }
 .note { font-size: 0.85em; opacity: 0.8; }
