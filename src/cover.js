@@ -27,8 +27,9 @@ export function spineCheck(cover, trim, pages, caliperUm, card) {
 // { x: [x0, x1], y: [y0, y1] } in mm from the bottom left of the cover's trim. The panels are centred on the
 // spread, at true size: a spine narrower than designed takes the panels into the spine artwork, as in print,
 // and a cover taller than the trim is cut at head and tail, never stretched. A shorter cover leaves the
-// rectangles reaching past its artwork (y0 < 0): there the card is bare, as in print. The inside spread (page 2) is
-// the outside mirrored: the inside front cover on its left, the inside back on its right.
+// rectangles reaching past its artwork (y0 < 0): there the card is bare, as in print.
+// The inside spread (page 2) is the outside mirrored: the inside front cover on its left, the inside back on
+// its right. Pass page 2's own trim size as `cover` for it: a file may give it another size or bleed.
 export function coverRegions(cover, trim, spine) {
   const xc = cover.width / 2;
   const y = [(cover.height - trim.height) / 2, (cover.height + trim.height) / 2];
