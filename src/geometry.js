@@ -86,6 +86,7 @@ export function stacks(trim, leaves, sheet, a, card = 0, b = a) {
 
 export const LEAF_SEGMENTS = 40;
 export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-turn
+export const CARD_CURL = CURL / 3; // a paperback cover: card is stiffer than paper
 
 // Cross-section of a leaf `width` mm wide turning over the spine: t = 0 lies flat on the right, t = 1 flat
 // on the left. Points [x, z] from the hinge to the fore-edge, relative to the hinge. The base angle goes
