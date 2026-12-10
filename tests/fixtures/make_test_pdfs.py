@@ -204,7 +204,7 @@ if __name__ == "__main__":
     cover(f"{out}/cover.pdf", 7.6, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
     cover(f"{out}/cover_no_trimbox.pdf", 7.6, trimbox=False)  # bleed falls back to 3 mm
-    cover(f"{out}/cover_tall.pdf", 7.6, trim_h=TRIM_H + 4 * mm)  # 4 mm taller than the interior: flagged
+    cover(f"{out}/cover_tall.pdf", 7.6, trim_h=TRIM_H + 4 * mm)  # 4 mm taller than the interior: height difference reported
     cover(f"{out}/cover_three_pages.pdf", 7.6, inside=True, extra_pages=1)  # not a cover file: refused
     # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
     cover(f"{out}/cover_1000.pdf", 59.1)
