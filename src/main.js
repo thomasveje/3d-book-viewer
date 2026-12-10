@@ -366,6 +366,7 @@ function removeCover() {
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
+  $('cover-file').focus(); // the button just hid itself: keep the keyboard where a cover is added
 }
 
 // Keep the reader's place as a cover comes (`on`) or goes: the same leaves turned (book.js coverPlace). A turn
@@ -442,6 +443,8 @@ function typeBleed(doc, value) {
 }
 
 $('in-card').value = state.card;
+$('spine-ok').textContent = DEFAULTS.spineOk;
+$('spine-warn').textContent = DEFAULTS.spineWarn;
 $('in-card').addEventListener('input', (e) => {
   if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
   state.card = Number(e.target.value);
