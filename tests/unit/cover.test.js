@@ -39,8 +39,9 @@ describe('cover fixtures', () => {
 
   it('checks the 1000-page cover against the 1000-page interior', async () => {
     const c = await measure('cover_1000');
-    expect(spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card).designed).toBeCloseTo(59.1, 2);
-    expect(spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card).status).toBe('ok');
+    const check = spineCheck(c.trim, A5, 1000, PAPER, DEFAULTS.card);
+    expect(check.designed).toBeCloseTo(59.1, 2);
+    expect(check.status).toBe('ok');
   });
 
   it('refuses a file with more than two pages', async () => {
