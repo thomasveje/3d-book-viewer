@@ -103,8 +103,11 @@ test('flags a cover of the wrong height and one without a TrimBox', async ({ pag
   await cover(page, 'cover_inside_no_bleed'); // page 2 has no bleed: measured on its own, it is the same size
   await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
   await expect(page.locator('#cover-pages')).toHaveAttribute('data-status', '');
-  await page.locator('#in-cover-bleed').fill('0'); // page 1 grows by its bleed, page 2 has none: sizes differ
-  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside; the inside is 303.6 × 210 mm)');
+  await page.locator('#in-cover-bleed').fill('3'); // page 1's bleed, typed: page 2 keeps its own, none
+  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
+  await expect(page.locator('#cover-pages')).toHaveAttribute('data-status', '');
+  await cover(page, 'cover_inside_no_bleed_no_trimbox'); // the 3 mm default on both pages: their trims differ
+  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside; the inside is 297.6 × 204 mm)');
   await expect(page.locator('#cover-pages')).toHaveAttribute('data-status', 'warn');
 });
 

@@ -42,11 +42,12 @@ export function coverRegions(cover, trim, spine) {
 }
 
 // The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`
-// page 2's, and `bleed` page 1's, or the one entered for both. Page 2 is measured on its own size and TrimBox
-// (a file may give the inside spread no bleed); without a TrimBox it takes page 1's only when it is the same
-// size, else the default.
+// page 2's, and `bleed` page 1's, detected or entered. Page 2 of the same size shares page 1's bleed when it
+// was entered or page 2 has no TrimBox; otherwise page 2 is measured on its own size and TrimBox (a file may
+// give the inside spread no bleed), or takes the default.
 export function coverPageBleed(cover, n) {
-  if (cover.bleed.edited || n === 1) return cover.bleed;
+  if (n === 1) return cover.bleed;
   const sameSize = cover.insideView.every((v, i) => Math.abs(v - cover.view[i]) < 0.01);
+  if (cover.bleed.edited && sameSize) return cover.bleed;
   return detectBleed(cover.insideView, cover.trimBoxes[1] ?? (sameSize ? cover.trimBoxes[0] : null));
 }
