@@ -406,7 +406,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   click that only works some of the time fails there).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
-  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
+  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block), and
+  the panel's spine check in its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book.

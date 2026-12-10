@@ -46,6 +46,15 @@ test('adds, swaps and removes a cover without reloading the interior', async ({ 
   await expect(page.locator('#bleed')).toHaveText('3 mm (entered)'); // not reloaded: still the bleed typed
 });
 
+// The verdicts' colours and the section's layout, which the text checks don't see. A panel uses system fonts,
+// so like every baseline this one is made in the CI image (CLAUDE.md), where they are the same.
+test('shows the spine check in colour', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover_wrong_spine'); // spine an error, height OK
+  await expect(page.locator('#cover')).toHaveScreenshot('cover-check.png', { maxDiffPixels: 50 });
+});
+
 test('keeps a cover loaded before the interior, and when the interior is replaced', async ({ page }) => {
   await page.goto('/');
   await cover(page, 'cover');
