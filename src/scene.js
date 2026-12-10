@@ -76,7 +76,8 @@ export function createScene(canvas) {
     scene.add(mesh);
     const flat = position.array.slice(); // the unit box
     const out = spine < 0 ? 1 : -1; // which way x runs away from the spine
-    let shaped = null; // what the shape and shading were worked out for
+    let shaped = null; // what the shape was worked out for
+    let shaded = null; // and the shading: it changes with neither the gutter nor the thickness, so not every frame of a turn
     // Lay the unit box out as the stack box `b` bent at the spine as `side` of binding `g` gives it
     // (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open book.
     // The box fills the side from the bottom up; the rest, if any, is the turning leaf.
@@ -93,6 +94,8 @@ export function createScene(canvas) {
       position.needsUpdate = true;
       geometry.computeVertexNormals();
       geometry.computeBoundingSphere();
+      if (`${width} ${open}` === shaded) return;
+      shaded = `${width} ${open}`;
       const { start, count } = geometry.groups[4]; // 4: the +z face, the page facing up, as in pick
       for (let j = start; j < start + count; j++) {
         const i = geometry.index.getX(j);
