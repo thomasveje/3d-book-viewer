@@ -8,26 +8,27 @@ export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
 // The spine the paper gives: the block plus the card on either side of it.
 export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
 
-// 'ok', 'warn' or 'error' for a spine `difference` mm off, by the default printer tolerance.
+// 'ok', 'warn' or 'error' for a spine `difference` mm off: within ±`ok` mm, within ±`warn` mm, beyond.
 // Graded to 0.01 mm, so a cover exactly on a limit is not tipped over it by the point-to-mm float noise.
-export function spineStatus(difference) {
+export function spineStatus(difference, ok = DEFAULTS.spineOk, warn = DEFAULTS.spineWarn) {
   const d = Math.round(Math.abs(difference) * 100) / 100;
-  return d <= DEFAULTS.spineOk ? 'ok' : d <= DEFAULTS.spineWarn ? 'warn' : 'error';
+  return d <= ok ? 'ok' : d <= warn ? 'warn' : 'error';
 }
 
 // The check report: designed against expected spine, and the cover's height against the trim's.
-export function spineCheck(cover, trim, pages, caliperUm, card) {
+// `ok` and `warn` are the printer's tolerance, the defaults unless the user set their own.
+export function spineCheck(cover, trim, pages, caliperUm, card, ok, warn) {
   const designed = designedSpine(cover, trim);
   const expected = expectedSpine(pages, caliperUm, card);
   const difference = designed - expected;
-  return { designed, expected, difference, status: spineStatus(difference), heightDifference: cover.height - trim.height };
+  return { designed, expected, difference, status: spineStatus(difference, ok, warn), heightDifference: cover.height - trim.height };
 }
 
 // Where each panel's artwork is on the cover, for a book whose spine is `spine` mm wide in 3D: rectangles
 // { x: [x0, x1], y: [y0, y1] } in mm from the bottom left of the cover's trim. The panels are centred on the
 // spread, at true size: a spine narrower than designed takes the panels into the spine artwork, as in print,
-// and a cover taller than the trim is cut at head and tail, never stretched. A shorter cover leaves the
-// rectangles reaching past its artwork (y0 < 0): there the card is bare, as in print.
+// and a cover taller than the trim is cut at head and tail, never stretched. A wider spine or a shorter cover
+// takes the rectangles past the cover's artwork (below 0 or beyond its size): there the card is bare, as in print.
 // The inside spread (page 2) is the outside mirrored: the inside front cover on its left, the inside back on
 // its right. Pass page 2's own trim size as `cover` for it: a file may give it another size or bleed.
 export function coverRegions(cover, trim, spine) {
