@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, size, stacks } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, size, stacks, turnBinding } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -163,22 +163,39 @@ it('keeps every stack the right way up', () => {
 });
 
 // The leaf hangs from the gutter and lies on the top page under it at the ends of its turn; on the way it
-// never cuts into either stack.
+// never cuts into either stack (drawn from the bottom up to its own leaves, as scene.js does).
 it('turns the leaf from one top page to the other without cutting into either', () => {
   const width = 148;
+  const sheet = 0.1;
   for (const [l, r] of [[0, 6.9], [0.1, 6.8], [3.4, 3.5], [6.8, 0.1], [6.9, 0], [2, 50]]) {
-    const b = binding(l, r);
     for (const curl of [CURL, -CURL]) {
       for (let t = 0; t <= 1.0001; t += 0.02) {
+        const b = turnBinding(l, r, sheet, t);
+        const stackTop = (side, d) => (b[side].h ? sidePoint(b.g, b[side], d, (side === 'left' ? l : r) / b[side].h)[1] : 0);
         leafCurve(t, width, curl).forEach(([x, z], i) => {
           const s = (i * width) / LEAF_SEGMENTS;
-          const under = x >= 0 ? top(b, 'right', x) : top(b, 'left', -x);
+          const under = x >= 0 ? stackTop('right', x) : stackTop('left', -x);
           expect(leafBase(b, s, t) + z).toBeGreaterThanOrEqual(under - 1e-6);
         });
       }
     }
+    const b = turnBinding(l, r, sheet, 0.5);
     expect(leafBase(b, 0, 0.5)).toBeCloseTo(b.g);
-    expect(leafBase(b, 50, 0)).toBeCloseTo(top(b, 'right', 50));
-    expect(leafBase(b, 50, 1)).toBeCloseTo(top(b, 'left', 50));
+  }
+});
+
+// At either end of its turn the leaf and both stacks lie where they lie at rest, so nothing jumps as a turn
+// starts or ends, also at the gutter of a thick book.
+it('starts and ends a turn as the book lies at rest', () => {
+  const sheet = 0.1;
+  for (const [l, r] of [[0, 49.9], [10, 39.9], [24.9, 25], [49.9, 0]]) {
+    const before = binding(l, r + sheet); // the leaf on the right
+    const after = binding(l + sheet, r);
+    expect(turnBinding(l, r, sheet, 0)).toEqual(before);
+    expect(turnBinding(l, r, sheet, 1)).toEqual(after);
+    for (const d of [0, 1, 5, 20, 148]) {
+      expect(leafBase(turnBinding(l, r, sheet, 0), d, 0)).toBeCloseTo(top(before, 'right', d), 9);
+      expect(leafBase(turnBinding(l, r, sheet, 1), d, 1)).toBeCloseTo(top(after, 'left', d), 9);
+    }
   }
 });

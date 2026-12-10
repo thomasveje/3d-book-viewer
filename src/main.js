@@ -100,7 +100,7 @@ function drawBook() {
   drawLeaf();
 }
 
-// The loose leaf alone: each frame of a turn moves only the leaf, the stacks stay.
+// The loose leaf alone: each frame of a turn moves the leaf, and the stacks only bend to the gutter.
 function drawLeaf() {
   const leaf = loose();
   if (!leaf) return scene.setLeaf(null);

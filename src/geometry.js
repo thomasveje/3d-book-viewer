@@ -117,7 +117,12 @@ export function sidePoint(g, s, d, u) {
   return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
 }
 
-// Height of what the turning leaf lies on `s` mm from its hinge, `t` into its turn (leafCurve), on the book
-// as `binding` gives it without the leaf: the top page on the right, blended into the top page on the left.
-// Its hinge stays at the gutter.
+// The book `t` into turning a leaf `sheet` mm thick (leafCurve) between stacks `left` and `right` mm thick
+// without it: bound as if t of the leaf lay on the left, so it starts and ends bound as the book at rest.
+// The stacks keep their own leaves, the bottom of each side; the leaf is its top page (leafBase).
+export const turnBinding = (left, right, sheet, t) => binding(left + t * sheet, right + (1 - t) * sheet);
+
+// Height of the turning leaf `s` mm from its hinge, `t` into its turn (leafCurve), on the book as
+// turnBinding gives it: the top page on the right, blended into the top page on the left. Its hinge stays
+// at the gutter.
 export const leafBase = (b, s, t) => (1 - t) * sidePoint(b.g, b.right, s, 1)[1] + t * sidePoint(b.g, b.left, s, 1)[1];

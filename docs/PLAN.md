@@ -234,7 +234,9 @@ block (paper colour, fine stripe pattern like the other edges).
   angle goes 0→π, plus a curl that's largest mid-turn, so paper bends and the
   leading edge goes first. The hinge stays at the gutter, and the leaf
   takes the shape of the top page it lifts off, blended into the one it lands
-  on, so it never cuts into either stack.
+  on, so it never cuts into either stack. The book is bound as if that part
+  of the leaf already lay on the left, so the gutter slides with the turn and
+  the leaf and both stacks start and end where they lie at rest.
   The leaf is a surface with the front page on one side and the back page on
   the other; while it turns the stacks are drawn without it. A turn takes
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
@@ -333,7 +335,8 @@ Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static
 measurements, bleed, paper, leaves turned, the spread paging is heading for and
 the leaf turning) and one update function that draws the panel and the page bar
 from it; the 3D scene's two stacks and the turning leaf are fed from the same
-function. While a leaf turns, each animation frame moves only the leaf. The
+function. While a leaf turns, each animation frame moves the leaf and bends
+the two stacks to the moving gutter, nothing else. The
 scene draws once per task, after all the changes in it. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing

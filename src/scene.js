@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { binding, CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, sidePoint, size } from './geometry.js';
+import { binding, CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, sidePoint, size, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -79,13 +79,15 @@ export function createScene(canvas) {
     let shaped = null; // what the shape and shading were worked out for
     // Lay the unit box out as the stack box `b` bent at the spine as `side` of binding `g` gives it
     // (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open book.
+    // The box fills the side from the bottom up; the rest, if any, is the turning leaf.
     function shape(b, g, side, open) {
-      const [width, height] = size(b);
-      const key = `${width} ${height} ${g} ${side.h} ${open}`;
+      const [width, height, thick] = size(b);
+      const key = `${width} ${height} ${thick} ${g} ${side.h} ${open}`;
       if (key === shaped) return;
       shaped = key;
       for (let i = 0; i < position.count; i++) {
-        const [x, z] = sidePoint(g, side, Math.abs(flat[3 * i] - spine) * width, flat[3 * i + 2] + 0.5);
+        const u = (flat[3 * i + 2] + 0.5) * (thick / side.h);
+        const [x, z] = sidePoint(g, side, Math.abs(flat[3 * i] - spine) * width, u);
         position.setXYZ(i, out * x, flat[3 * i + 1] * height, z);
       }
       position.needsUpdate = true;
@@ -108,8 +110,8 @@ export function createScene(canvas) {
       set(b, g, side, open) {
         mesh.visible = !!b;
         if (!b) return;
-        fitStripes(along, side.h);
-        fitStripes(across, side.h);
+        fitStripes(along, size(b)[2]);
+        fitStripes(across, size(b)[2]);
         shape(b, g, side, open);
       },
     };
@@ -117,7 +119,13 @@ export function createScene(canvas) {
   const left = stack(0.5);
   const right = stack(-0.5);
   let framed = { left: null, right: null }; // the stacks the views frame
-  let bound = binding(0, 0); // the spine of the stacks shown, which the turning leaf hangs from
+  let shown = { b: null, open: false }; // the stacks setBook shows
+  const thick = (s) => (s ? size(s)[2] : 0);
+  // Bend the stacks shown at the spine as binding `bound` gives it (geometry.js binding or turnBinding).
+  function bend(bound) {
+    left.set(shown.b?.left ?? null, bound.g, bound.left, shown.open);
+    right.set(shown.b?.right ?? null, bound.g, bound.right, shown.open);
+  }
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
   // upper side (as it lies on the right), back page on its lower side. Both sides share the positions; the
@@ -188,10 +196,8 @@ export function createScene(canvas) {
     // for null; the views frame `f`, the same unless given. `open`: the pages on top run down into a gutter.
     // The camera stays where it is.
     setBook(b, f = b, open = false) {
-      const thick = (s) => (s ? size(s)[2] : 0);
-      bound = binding(thick(b?.left), thick(b?.right));
-      left.set(b?.left ?? null, bound.g, bound.left, open);
-      right.set(b?.right ?? null, bound.g, bound.right, open);
+      shown = { b, open };
+      bend(binding(thick(b?.left), thick(b?.right)));
       framed = f ?? { left: null, right: null };
       render();
     },
@@ -203,17 +209,20 @@ export function createScene(canvas) {
       return t;
     },
     // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), `sheet` mm thick,
-    // hanging from the gutter of the stacks setBook shows (geometry.js leafBase), or hide it for null. `back` for a turn back to the right, which
+    // between the stacks setBook shows, both bent at the spine as geometry.js turnBinding gives it (the
+    // stacks setBook bent are bent again, every frame), or hide it for null. `back` for a turn back to the right, which
     // curls the other way so the fore-edge leads. Trim size in mm. `shade`: how much of the gutter shading the
     // leaf takes (geometry.js leafShade).
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
         const { t, trim, sheet, back, shade } = leaf;
+        const bound = turnBinding(thick(shown.b?.left), thick(shown.b?.right), sheet, t);
+        bend(bound);
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {
           const s = (i * trim.width) / LEAF_SEGMENTS; // the points are evenly spaced from the hinge
-          const zi = leafBase(bound, s, t) + sheet + z;
+          const zi = leafBase(bound, s, t) + z;
           leafPositions.setXYZ(2 * i, x, -trim.height / 2, zi);
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, zi);
           const f = 1 - shade * (1 - gutterShade(s));
