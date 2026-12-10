@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { spineCheck } from './cover.js';
+import { spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -42,6 +42,7 @@ const state = {
   card: DEFAULTS.card, // mm, last valid value
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
+  coverStatus: '', // the cover being read, or why a file was refused as a cover
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
@@ -51,11 +52,6 @@ const state = {
   coverLoading: 0, // the same for covers
 };
 
-// A difference in mm with its sign: "+4.38 mm", "−0.02 mm".
-const signed = (v) => {
-  const r = round(v, 2);
-  return `${r > 0 ? '+' : r < 0 ? '−' : ''}${fmt(Math.abs(r), 2)} mm`;
-};
 // "3 mm (from the TrimBox)" or per edge.
 function bleedText(bleed) {
   const even = evenBleed(bleed);
@@ -65,12 +61,21 @@ function bleedText(bleed) {
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   return `${amount} (${source})`;
 }
-const SPINE_STATUS = { ok: 'OK, within ±0.5 mm', warn: 'warning, more than ±0.5 mm', error: 'error, more than ±1 mm' };
+const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
+const LIMIT = { ok: 'within ±0.5 mm', warn: 'over ±0.5 mm', error: 'over ±1 mm' };
+// "Error: cover spine 4.38 mm too wide (over ±1 mm)", or a height with "taller" and "shorter".
+function verdict(difference, what, more, less) {
+  const status = spineStatus(difference);
+  const d = round(difference, 2);
+  const off = d ? `${what} ${fmt(Math.abs(d), 2)} mm ${d > 0 ? more : less}` : `${what} matches`;
+  return { status, text: `${VERDICT[status]}: ${off} (${LIMIT[status]})` };
+}
 
 // The cover and, with an interior, its spine check (PLAN.md section 3).
 function showCover() {
   const { cover, book } = state;
-  $('cover').hidden = !cover;
+  $('cover-status').textContent = state.coverStatus;
+  $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
   $('cover-name').textContent = cover.name;
@@ -84,11 +89,12 @@ function showCover() {
   const c = spineCheck(ct, trim, book.pages, state.caliper, state.card);
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
-  $('spine-difference').textContent = `${signed(c.difference)}: ${SPINE_STATUS[c.status]}`;
-  $('spine-difference').dataset.status = c.status;
-  const h = round(c.heightDifference, 1);
-  $('cover-height').textContent = h ? `${fmt(Math.abs(h))} mm ${h > 0 ? 'taller' : 'shorter'} than the trim` : 'matches the trim';
-  $('cover-height').dataset.status = h ? 'warn' : 'ok';
+  const spine = verdict(c.difference, 'cover spine', 'too wide', 'too narrow');
+  $('spine-difference').textContent = spine.text;
+  $('spine-difference').dataset.status = spine.status;
+  const height = verdict(c.heightDifference, 'cover', 'taller than the trim', 'shorter than the trim');
+  $('cover-height').textContent = height.text;
+  $('cover-height').dataset.status = height.status;
 }
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
@@ -96,7 +102,7 @@ function showCover() {
 function update() {
   const { book } = state;
   $('status').textContent = state.status || state.pagesError;
-  $('result').hidden = !book;
+  $('result').hidden = $('settings').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
   showCover();
@@ -296,18 +302,19 @@ async function load(file) {
 // The cover is its own document, added, replaced or removed without touching the interior (PLAN.md section 1).
 async function loadCover(file) {
   const me = ++state.coverLoading;
-  state.status = `Reading ${file.name}…`;
+  state.coverStatus = `Reading ${file.name}…`;
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     state.cover?.doc.loadingTask.destroy();
     state.cover = { ...info, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
-    state.status = '';
+    state.coverStatus = '';
     $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
     if (me !== state.coverLoading) return;
-    state.status = `Could not read ${file.name} as a cover: ${e.message}`; // the cover shown before, if any, stays
+    const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
+    state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
   }
   update();
 }
@@ -316,6 +323,7 @@ function removeCover() {
   state.coverLoading++; // a cover still being read is dropped too
   state.cover?.doc.loadingTask.destroy();
   state.cover = null;
+  state.coverStatus = '';
   update();
 }
 

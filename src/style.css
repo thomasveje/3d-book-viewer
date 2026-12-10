@@ -14,13 +14,23 @@ aside { padding: 0 1rem; overflow-y: auto; }
 #spread { min-width: 7em; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 @media (max-width: 50rem) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; } }
-.drop + .drop { margin-top: 0.5rem; padding: 1rem; }
-[data-status=warn] { color: #b36b00; }
-[data-status=error] { color: #c0392b; font-weight: 600; }
-.drop { display: block; border: 2px dashed GrayText; border-radius: 8px; padding: 2rem; text-align: center; cursor: pointer; }
+.drop + .drop { margin-top: 0.5rem; }
+/* Check results, always in words too. Colours meet WCAG AA contrast on either scheme. */
+[data-status=ok] { color: #1e7a34; }
+[data-status=warn] { color: #8a5300; font-weight: 600; }
+[data-status=error] { color: #b02a1c; font-weight: 600; }
+@media (prefers-color-scheme: dark) {
+  [data-status=ok] { color: #6fd08c; }
+  [data-status=warn] { color: #ffb84d; }
+  [data-status=error] { color: #ff7b6b; }
+}
+.head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.head h2 { overflow-wrap: anywhere; }
+.head button { white-space: nowrap; }
+.drop { display: block; border: 2px dashed GrayText; border-radius: 8px; padding: 1rem; text-align: center; cursor: pointer; }
 .drop.over { border-color: Highlight; }
 .drop input { display: block; margin: 0 auto 0.5rem; }
-dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.25rem 1rem; }
+dl { display: grid; grid-template-columns: 8.5em 1fr; gap: 0.25rem 1rem; }
 dt { font-weight: 600; }
 dd { margin: 0; }
 fieldset label { display: flex; justify-content: space-between; gap: 1rem; margin: 0.4rem 0; }

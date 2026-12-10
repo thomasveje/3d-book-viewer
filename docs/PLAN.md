@@ -337,11 +337,15 @@ is not offered.
   guessed; recognising files by page size is the wizard's (M5). A file dropped
   on the cover box is a cover, anywhere else an interior. A cover can come
   before the interior, is kept when the interior is replaced, and has a
-  **Remove cover** button; a file refused as a cover leaves the cover shown
-  before. The cover's section shows its size and bleed, the spine check once
-  there is an interior (designed and expected spine, the difference with its
-  OK / warning / error in words and colour, the height against the trim), and
-  its own bleed and card fields (card in mm, 0.3 mm default, Thomas 2026-12-10).
+  **Remove cover** button; a file refused as a cover is said under the cover
+  box and leaves the cover shown before. The cover's section, right under the
+  interior's measurements so the check shows without scrolling, gives its trim
+  size and bleed and, once there is an interior, the spine check: OK / warning /
+  error first, in words and colour, with how much the cover's spine is too wide
+  or too narrow, then the designed and expected spine and the cover's height
+  against the trim (same tolerance). Interior and cover settings follow, the
+  cover's with its own bleed and card thickness (in mm, 0.3 mm default, Thomas
+  2026-12-10).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
