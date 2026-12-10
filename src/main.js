@@ -16,6 +16,8 @@ const asset = (dir) => new URL(`pdfjs/${dir}/`, document.baseURI).href;
 const PDFJS_ASSETS = { useSystemFonts: false, wasmUrl: asset('wasm'), cMapUrl: asset('cmaps'), iccUrl: asset('iccs'), standardFontDataUrl: asset('standard_fonts') };
 
 const $ = (id) => document.getElementById(id);
+// Text for a live region: written only when it changes, or a screen reader says it again on every update().
+const say = (id, text) => { if ($(id).textContent !== text) $(id).textContent = text; };
 // The maths is exact; this is where numbers get rounded, to 0.1 mm for sizes and 0.01 mm for bleed.
 const fmt = (v, digits = 1) => v.toLocaleString('en', { maximumFractionDigits: digits });
 const round = (v, digits) => Math.round(v * 10 ** digits) / 10 ** digits;
@@ -43,6 +45,7 @@ const state = {
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   coverStatus: '', // the cover being read, or why a file was refused as a cover
+  coverRefused: false, // coverStatus is a refusal, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
@@ -74,7 +77,8 @@ function verdict(difference, what, more, less) {
 // The cover and, with an interior, its spine check (PLAN.md section 3).
 function showCover() {
   const { cover, book } = state;
-  $('cover-status').textContent = state.coverStatus;
+  say('cover-status', state.coverStatus);
+  $('cover-status').dataset.status = state.coverRefused ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -94,10 +98,10 @@ function showCover() {
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
   const spine = verdict(c.difference, 'cover spine', 'too wide', 'too narrow');
-  $('spine-difference').textContent = spine.text;
+  say('spine-difference', spine.text);
   $('spine-difference').dataset.status = spine.status;
   const height = verdict(c.heightDifference, 'cover', 'taller than the trim', 'shorter than the trim');
-  $('cover-height').textContent = height.text;
+  say('cover-height', height.text);
   $('cover-height').dataset.status = height.status;
 }
 
@@ -105,7 +109,7 @@ function showCover() {
 // slider excepted, which follows the leaves turned by the keys and buttons.
 function update() {
   const { book } = state;
-  $('status').textContent = state.status || state.pagesError;
+  say('status', state.status || state.pagesError);
   $('result').hidden = $('settings').hidden = !book;
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
@@ -307,6 +311,7 @@ async function load(file) {
 async function loadCover(file) {
   const me = ++state.coverLoading;
   state.coverStatus = `Reading ${file.name}…`;
+  state.coverRefused = false;
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
@@ -320,6 +325,7 @@ async function loadCover(file) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
     state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
+    state.coverRefused = true;
   }
   update();
 }
@@ -329,7 +335,20 @@ function removeCover() {
   state.cover?.doc.loadingTask.destroy();
   state.cover = null;
   state.coverStatus = '';
+  state.coverRefused = false;
   update();
+}
+
+// A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
+function typeBleed(doc, value) {
+  const v = Number(value);
+  if (!doc || value === '' || v < 0) return false;
+  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
+  const trim = trimSize(doc.view, bleed);
+  if (trim.width <= 0 || trim.height <= 0) return false; // more bleed than page
+  doc.bleed = bleed;
+  update();
+  return true;
 }
 
 $('in-card').value = state.card;
@@ -338,15 +357,7 @@ $('in-card').addEventListener('input', (e) => {
   state.card = Number(e.target.value);
   update();
 });
-$('in-cover-bleed').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  if (!state.cover || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(state.cover.view, bleed);
-  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  state.cover.bleed = bleed;
-  update();
-});
+$('in-cover-bleed').addEventListener('input', (e) => typeBleed(state.cover, e.target.value));
 $('cover-remove').addEventListener('click', removeCover);
 $('cover-file').addEventListener('change', (e) => {
   const file = e.target.files[0];
@@ -359,14 +370,7 @@ $('in-volume').value = DEFAULTS.volume;
 $('in-caliper').value = state.caliper;
 
 $('in-bleed').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  if (!state.book || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(state.book.view, bleed);
-  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  state.book.bleed = bleed;
-  update();
-  renderPages(); // the crop to the trim changed
+  if (typeBleed(state.book, e.target.value)) renderPages(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
