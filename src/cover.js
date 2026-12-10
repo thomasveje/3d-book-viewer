@@ -9,8 +9,9 @@ export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
 export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
 
 // 'ok', 'warn' or 'error' for a spine `difference` mm off, by the default printer tolerance.
+// Graded to 0.01 mm, so a cover exactly on a limit is not tipped over it by the point-to-mm float noise.
 export function spineStatus(difference) {
-  const d = Math.abs(difference);
+  const d = Math.round(Math.abs(difference) * 100) / 100;
   return d <= DEFAULTS.spineOk ? 'ok' : d <= DEFAULTS.spineWarn ? 'warn' : 'error';
 }
 
