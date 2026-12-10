@@ -71,11 +71,15 @@ def interior(path, trimbox=True, pages=PAGES, trim_w=TRIM_W, trim_h=TRIM_H, blee
     c.save()
 
 
-def cover(path, spine_mm, inside=False):
+def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages=0):
+    """A paperback cover spread for the A5 interior: page 1 outside, page 2 (inside=True) the inside spread.
+    trim_h other than the interior's makes a cover that doesn't fit; extra_pages makes a file that isn't a cover."""
+    TRIM_H = trim_h  # shadow the A5 default for this file
     S = spine_mm * mm
     W, H = 2 * BLEED + 2 * TRIM_W + S, TRIM_H + 2 * BLEED
     c = canvas.Canvas(path, pagesize=(W, H))
-    c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
+    if trimbox:
+        c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
     back_x = BLEED
     spine_x = BLEED + TRIM_W
     front_x = spine_x + S
@@ -121,6 +125,9 @@ def cover(path, spine_mm, inside=False):
         c.setFont("Times-Italic", 11)
         c.drawCentredString(BLEED + TRIM_W / 2, H / 2, "inside front cover")
         c.drawCentredString(front_x + TRIM_W / 2, H / 2, "inside back cover")
+        c.showPage()
+    for _ in range(extra_pages):
+        c.drawString(BLEED + 10 * mm, H / 2, "not a cover page")
         c.showPage()
     c.save()
 
@@ -196,4 +203,9 @@ if __name__ == "__main__":
     # 120 pages = 60 sheets; default paper 117 um -> 7.02 mm, plus 2 x 0.3 mm cover card = 7.6 mm
     cover(f"{out}/cover.pdf", 7.6, inside=True)
     cover(f"{out}/cover_wrong_spine.pdf", 12.0)
+    cover(f"{out}/cover_no_trimbox.pdf", 7.6, trimbox=False)  # bleed falls back to 3 mm
+    cover(f"{out}/cover_tall.pdf", 7.6, trim_h=TRIM_H + 4 * mm)  # 4 mm taller than the interior: height difference reported
+    cover(f"{out}/cover_three_pages.pdf", 7.6, inside=True, extra_pages=1)  # not a cover file: refused
+    # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
+    cover(f"{out}/cover_1000.pdf", 59.1)
     print("ok")

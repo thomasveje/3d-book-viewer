@@ -106,11 +106,13 @@ batch). The viewer **checks** the cover against the paper calculation, it does
 not replace the printer.
 
 ### What the viewer does with it
-1. **Designed spine** is read from the cover PDF (cases A and C):
-   - paperback: `cover width − 2 × bleed − 2 × trim width`
+1. **Designed spine** is read from the cover PDF (cases A and C), whose own
+   bleed comes from its TrimBox like an interior's (3 mm without one):
+   - paperback: `cover trim width − 2 × trim width`
    - hardcover: `cover width − 2 × wrap − 2 × board width − 2 × hinge`
 2. **Expected spine** is calculated from page count × paper caliper.
-3. Report the difference using the tolerance above.
+3. Report the difference using the tolerance above, and the cover's height
+   against the trim height.
 4. Choice of what the 3D model's thickness is based on:
    - *paper calculation* (default). The cover is wrapped around the
      **physical** block, so a wrong spine shows up exactly as it would in print:
@@ -143,6 +145,11 @@ not replace the printer.
 - **Rotated pages (decision 2026-11-28):** a page with `/Rotate` ≠ 0 is
   rejected with a message, not supported. Print PDFs almost never use it, and
   supporting it would mean mapping every size and bleed edge through the rotation.
+- **Cover files:** page 1 is the outside spread (back · spine · front), an
+  optional page 2 the inside spread. A file with more pages is refused: a cover
+  and interior in one file is case C, for the wizard. Rotated pages are refused
+  as for interiors. The spine check and the cover's regions are pure functions
+  in `cover.js`.
 - **Classifying files** (wizard step 1): compare page sizes. A page roughly
   2 × trim width + spine wide is a cover spread.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
@@ -179,18 +186,26 @@ not replace the printer.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 
-### Cover spread regions (mm from the left edge of the spread)
+### Cover spread regions (mm from the bottom left of the cover's trim)
 ```
-xc = cover width / 2,  S = physical spine,  g = hinge (0 for paperback)
+xc = cover trim width / 2,  S = spine as drawn in 3D,  g = hinge (0 for paperback)
 Wb = board width (= trim width for paperback, trim + overhang for hardcover)
+Hb = board height (= trim height for paperback)
 
 back cover    [xc − S/2 − g − Wb , xc − S/2 − g]   fore-edge on the left
 spine         [xc − S/2          , xc + S/2    ]
 front cover   [xc + S/2 + g      , xc + S/2 + g + Wb]
-vertical      [edge, edge + board height]          edge = bleed or wrap
+vertical      [(cover trim height − Hb) / 2, (cover trim height + Hb) / 2]
 ```
-The inside spread (cover page 2) is mirrored: inside front cover on the
-**left**, inside back cover on the **right**. Without an inside spread the
+The regions are centred on the spread at true size, never stretched: a spine
+narrower than designed takes the front and back into the spine artwork (and
+cuts as much off their fore-edges), and a cover taller than the trim is cut at
+head and tail, as in print. A spine wider than designed or a cover shorter than
+the trim takes the regions past the cover's artwork: there the card is bare
+(paper white), as in print. The inside spread (cover page 2) is mirrored:
+inside front cover on the **left**, inside back cover on the **right**, its
+regions measured on its own trim size and bleed, which a file may give
+different from page 1's (reported as mixed page sizes). Without an inside spread the
 inside of the cover is plain (paper white for paperback, endpaper for hardcover).
 Hardcover board edges are textured from the wrap strip just outside each board
 (that's the material that physically folds around the edge).
@@ -363,10 +378,10 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine; full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported), a three-page file (refused as a cover) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), and a 1000-page one (rendered on demand, must stay smooth). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
-- Unit tests for detection, the spine maths and the cover regions.
+- Unit tests for detection, the spine check and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
   Its parallel workers share one X display, so a window opening elsewhere can send
