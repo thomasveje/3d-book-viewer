@@ -446,20 +446,9 @@ $('in-card').addEventListener('input', (e) => {
   state.card = Number(e.target.value);
   update();
 });
-<<<<<<< HEAD
 $('in-cover-bleed').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  if (!state.cover || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(state.cover.view, bleed);
-  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  state.cover.bleed = bleed;
-  update();
-  renderCover(); // the crop to the cover's trim changed
+  if (typeBleed(state.cover, e.target.value)) renderCover(); // the crop to the cover's trim changed
 });
-=======
-$('in-cover-bleed').addEventListener('input', (e) => typeBleed(state.cover, e.target.value));
->>>>>>> claude/project-thread-fe65rl-bind
 $('cover-remove').addEventListener('click', removeCover);
 $('cover-file').addEventListener('change', (e) => {
   const file = e.target.files[0];
