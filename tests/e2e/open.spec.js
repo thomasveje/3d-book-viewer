@@ -45,7 +45,10 @@ test('keeps the gutter shading as a turn starts', async ({ page }) => {
 
 // Seen low from the tail at pp. 2–3, the first leaf climbs from the table to the gutter on top of the block:
 // all leaves are bound at the spine, so the side of the unturned ones doesn't stand there as a wall (geometry.js binding).
+// Halfway through the next turn the gutter has slid with it: the leaf hangs from it, over both stacks
+// (geometry.js turnBinding). The page clock drives the frames, as in 'bends the leaf as it turns'.
 test('binds the leaves at the spine, with no wall of paper at the gutter', async ({ page }) => {
+  await page.clock.install();
   await show(page, 'interior');
   await page.keyboard.press('ArrowRight');
   await expect(label(page)).toHaveText('pp. 2–3');
@@ -57,6 +60,13 @@ test('binds the leaves at the spine, with no wall of paper at the gutter', async
   await page.mouse.move(x + width * 0.02, y + height * 0.5 - 170, { steps: 8 });
   await page.mouse.up();
   await shot(page, 'gutter-side.png', 0.02);
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.clock.runFor(16 - ((await page.evaluate(() => performance.now())) % 16));
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(16); // the first frame starts the turn
+  await page.clock.runFor(350); // half of the 700 ms turn
+  await expect(label(page)).toHaveText('pp. 4–5');
+  await shot(page, 'gutter-side-mid-turn.png', 0.02);
 });
 
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
