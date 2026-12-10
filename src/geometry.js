@@ -101,7 +101,9 @@ const GUTTER_RISE = 2; // the paper runs flat after this many times the height i
 // is thick, straight down when the stack is thinner than the gutter is high, else slanting out to the
 // table): `xB` out from the spine and `zB` up. Within `D` mm of the spine a side's paper runs from its bound
 // edge to where it lies flat (sidePoint), at the fore-edge at the latest.
-// shortcut: straight arms and a fixed curve, not paper physics; the realistic gutter after v1 replaces it.
+// shortcut: straight arms and a fixed curve, not paper physics, and a page keeps its width across the table
+// where it climbs, so it is drawn longer than the paper (PLAN.md section 5); the realistic gutter after v1
+// replaces it.
 export function binding(left, right, width) {
   const total = left + right;
   const g = total ? (right - left) ** 2 / total : 0;

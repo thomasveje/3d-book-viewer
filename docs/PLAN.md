@@ -272,7 +272,10 @@ block (paper colour, fine stripe pattern like the other edges).
 
 ### Simplification to revisit
 The binding above is a fixed shape: straight spine arms, one curve for every
-paper, and the gutter's height from the two block thicknesses alone. A real
+paper, and the gutter's height from the two block thicknesses alone. A page
+keeps its full width across the table where it climbs or falls, so it is
+drawn longer than the paper is: about 2 mm on a 120-page A5 book just past the
+front, up to about 17 mm on a 1000-page one. A real
 open book's spine curves, how far the paper bends depends on its stiffness and
 grain, and thick books visibly bulge, which hides part of the inner margin.
 Since the goal is to show what the printed book looks like, how much of the
