@@ -95,7 +95,8 @@ function drawBook() {
   const end = stacks(trim, leaves, sheet, state.target);
   $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
   const leaf = loose();
-  scene.setBook(leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k), end);
+  const b = leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k);
+  scene.setBook(b, end, Boolean(leaf || (b.left && b.right))); // a turn opens the book, if only partly
   drawLeaf();
 }
 
@@ -108,7 +109,8 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back });
+  // open: whether the book lies open with the leaf on the right, and with it on the left
+  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back, open: [leaf.leaf > 0, leaf.leaf < leaves - 1] });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or

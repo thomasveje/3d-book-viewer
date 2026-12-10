@@ -28,6 +28,22 @@ test('darkens the open pages toward the gutter', async ({ page }) => {
   await expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
 });
 
+// As a turn starts, the leaf lifting off the right page is shaded like that page was: the gutter doesn't flash.
+test('keeps the gutter shading as a turn starts', async ({ page }) => {
+  await page.clock.install();
+  await show(page, 'interior');
+  await page.locator('#turn').fill('21');
+  await view(page, 'Open');
+  await settled(page);
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  const clip = { x: x + width / 2 - 40, y: y + height * 0.3, width: 80, height: height * 0.4 };
+  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
+  await page.clock.pauseAt(Date.now() + 60_000);
+  await page.keyboard.press('ArrowRight');
+  await page.clock.runFor(16); // the first frame starts the turn: the leaf still lies on the right
+  await expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
+});
+
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
 test('lines up a full-bleed spread across the gutter', async ({ page }) => {
   await show(page, 'interior');

@@ -130,12 +130,15 @@ export function createScene(canvas) {
   };
   const leafPositions = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3);
   const leafNormals = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3); // same shape both sides
+  const leafColors = new THREE.Float32BufferAttribute(new Float32Array((LEAF_SEGMENTS + 1) * 2 * 3), 3); // the gutter shading
   const leafFront = page();
   const leafBack = page();
   leafBack.side = THREE.BackSide;
   const leafMeshes = [[strip(false), leafFront], [strip(true), leafBack]].map(([g, m]) => {
+    m.vertexColors = true;
     g.setAttribute('position', leafPositions);
     g.setAttribute('normal', leafNormals);
+    g.setAttribute('color', leafColors);
     const mesh = new THREE.Mesh(g, m);
     mesh.visible = false;
     scene.add(mesh);
@@ -172,9 +175,9 @@ export function createScene(canvas) {
 
   return {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
-    // for null; the views frame `f`, the same unless given. The camera stays where it is.
-    setBook(b, f = b) {
-      const open = !!(b?.left && b?.right);
+    // for null; the views frame `f`, the same unless given. `open`: the pages on top run down into a gutter.
+    // The camera stays where it is.
+    setBook(b, f = b, open = false) {
       left.set(b?.left ?? null, open);
       right.set(b?.right ?? null, open);
       framed = f ?? { left: null, right: null };
@@ -189,18 +192,24 @@ export function createScene(canvas) {
     },
     // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
     // from height `from` to height `to` (mm), or hide it for null. `back` for a turn back to the right, which
-    // curls the other way so the fore-edge leads. Trim size in mm.
+    // curls the other way so the fore-edge leads. Trim size in mm. `open`: [with the leaf lying on the right,
+    // on the left], whether the book lies open, so the leaf is shaded toward the gutter like the page it lies on.
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
-        const { t, trim, from, to, back } = leaf;
+        const { t, trim, from, to, back, open } = leaf;
+        const w = (open[0] ? 1 - t : 0) + (open[1] ? t : 0); // how much of the shading the leaf takes now
         const z0 = hingeHeight(t, from, to);
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {
           leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
+          const f = 1 - w * (1 - gutterShade((i * trim.width) / LEAF_SEGMENTS)); // the points are evenly spaced from the hinge
+          leafColors.setXYZ(2 * i, f, f, f);
+          leafColors.setXYZ(2 * i + 1, f, f, f);
         });
         leafPositions.needsUpdate = true;
+        leafColors.needsUpdate = true;
         leafMeshes[0].geometry.computeVertexNormals(); // into leafNormals, which the back shares
         for (const m of leafMeshes) m.geometry.computeBoundingSphere();
       }
