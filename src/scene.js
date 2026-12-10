@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, turnBinding } from './geometry.js';
+import { CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -123,7 +123,6 @@ export function createScene(canvas) {
   const right = stack(-0.5);
   let framed = { left: null, right: null }; // the stacks the views frame
   let shown = { b: null, open: false }; // the stacks setBook shows
-  const thick = (s) => (s ? size(s)[2] : 0);
   let pending = null; // the binding the stacks are still to be bent to (bend)
   // Bend the stacks shown at the spine as binding `b` gives it (geometry.js restBinding or turnBinding), once,
   // before they are next drawn or picked: as a turn starts or ends, setBook and setLeaf both ask for it.
@@ -229,7 +228,7 @@ export function createScene(canvas) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
         const { t, trim, sheet, back, shade } = leaf;
-        const bound = turnBinding(thick(shown.b?.left), thick(shown.b?.right), sheet, t, trim.width);
+        const bound = turnBinding(thickness(shown.b?.left), thickness(shown.b?.right), sheet, t, trim.width);
         bend(bound);
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {

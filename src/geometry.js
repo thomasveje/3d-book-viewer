@@ -4,6 +4,7 @@
 
 export const center = (box) => box.min.map((v, i) => (v + box.max[i]) / 2);
 export const size = (box) => box.max.map((v, i) => v - box.min[i]);
+export const thickness = (box) => (box ? size(box)[2] : 0); // 0 for no box
 
 // Camera distance from a face's centre so a w × h face fits a perspective view
 // with vertical field of view `fov` (degrees) and the given aspect (width / height), with some margin.
@@ -40,12 +41,11 @@ export function presets(st, fov, aspect) {
   };
   const closed = !left || !right;
   const width = (b) => size(b)[0];
-  const thick = (b) => size(b)[2];
   return {
     front: left ? at(left, 2, -1, width(left)) : at(right, 2, +1, width(right)),
     back: right ? at(right, 2, -1, width(right)) : at(left, 2, +1, width(left)),
     // The spine is at x = 0: the −x face of a book closed on the right, the +x face of one closed on the left.
-    spine: closed ? (right ? at(right, 0, -1, thick(right)) : at(left, 0, +1, thick(left))) : null,
+    spine: closed ? (right ? at(right, 0, -1, thickness(right)) : at(left, 0, +1, thickness(left))) : null,
     open: at(whole, 2, +1, width(whole)),
   };
 }
@@ -128,9 +128,8 @@ export function sidePoint(g, s, d, u) {
 
 // The book at rest as `stacks` gives it ({ left, right }, null where a side is empty), bound at the spine.
 export function restBinding({ left, right }) {
-  const thick = (box) => (box ? size(box)[2] : 0);
   const one = left ?? right; // none while the only leaf turns
-  return binding(thick(left), thick(right), one ? size(one)[0] : 0);
+  return binding(thickness(left), thickness(right), one ? size(one)[0] : 0);
 }
 
 // The book `t` into turning a leaf `sheet` mm thick (leafCurve) between stacks `left` and `right` mm thick
