@@ -8,19 +8,20 @@ export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
 // The spine the paper gives: the block plus the card on either side of it.
 export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
 
-// 'ok', 'warn' or 'error' for a spine `difference` mm off, by the default printer tolerance.
+// 'ok', 'warn' or 'error' for a spine `difference` mm off: within ±`ok` mm, within ±`warn` mm, beyond.
 // Graded to 0.01 mm, so a cover exactly on a limit is not tipped over it by the point-to-mm float noise.
-export function spineStatus(difference) {
+export function spineStatus(difference, ok = DEFAULTS.spineOk, warn = DEFAULTS.spineWarn) {
   const d = Math.round(Math.abs(difference) * 100) / 100;
-  return d <= DEFAULTS.spineOk ? 'ok' : d <= DEFAULTS.spineWarn ? 'warn' : 'error';
+  return d <= ok ? 'ok' : d <= warn ? 'warn' : 'error';
 }
 
 // The check report: designed against expected spine, and the cover's height against the trim's.
-export function spineCheck(cover, trim, pages, caliperUm, card) {
+// `ok` and `warn` are the printer's tolerance, the defaults unless the user set their own.
+export function spineCheck(cover, trim, pages, caliperUm, card, ok, warn) {
   const designed = designedSpine(cover, trim);
   const expected = expectedSpine(pages, caliperUm, card);
   const difference = designed - expected;
-  return { designed, expected, difference, status: spineStatus(difference), heightDifference: cover.height - trim.height };
+  return { designed, expected, difference, status: spineStatus(difference, ok, warn), heightDifference: cover.height - trim.height };
 }
 
 // Where each panel's artwork is on the cover, for a book whose spine is `spine` mm wide in 3D: rectangles

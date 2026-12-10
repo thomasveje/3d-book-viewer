@@ -67,6 +67,10 @@ describe('spine maths', () => {
   ])('grades a spine %f mm off as %s', (d, status) => {
     expect(spineStatus(d)).toBe(status);
   });
+  it("grades by the user's own tolerance when given one", () => {
+    expect(spineStatus(0.4, 0.3, 0.6)).toBe('warn');
+    expect(spineCheck({ width: 304.4, height: 210 }, A5, 120, 117, 0.3, 0.3, 0.6).status).toBe('error'); // 0.78 mm off
+  });
   it('grades a cover read from points exactly on the tolerance by its millimetres, not float noise', () => {
     for (let pages = 2; pages <= 1000; pages += 2) {
       for (const [off, status] of [[0.5, 'ok'], [-0.5, 'ok'], [1, 'warn'], [-1, 'warn']]) {
