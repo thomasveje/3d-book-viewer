@@ -1,9 +1,9 @@
 # 3D Book Viewer — plan
 
-> **Status:** M1 and M2 are done and live; M3 is next (section 10). This file holds the
-> design and the decisions as they are now, never how they were (git keeps the
-> history); a PR that changes either updates it. Open questions are collected at
-> the end.
+> **Status:** M1, M2 and M3 are done and live; M4 is next (section 10). This
+> file holds the design and the decisions as they are now, never how they were
+> (git keeps the history); a PR that changes either updates it. Open questions
+> are collected at the end.
 
 ## 1. Goal
 
