@@ -58,6 +58,8 @@ test('checks the spine again when paper, card or bleed change', async ({ page })
   await page.goto('/');
   await interior(page, 'interior');
   await cover(page, 'cover');
+  for (const id of ['#spine-difference', '#cover-height']) // a screen reader hears the verdict change
+    await expect(page.locator(id)).toHaveAttribute('aria-live', 'polite');
   await page.locator('#in-caliper').fill('125'); // 60 × 0.125 + 0.6 = 8.1 mm
   await expect(page.locator('#spine-difference')).toHaveText('OK: cover spine 0.5 mm too narrow (within ±0.5 mm)');
   await page.locator('#in-card').fill('0.6'); // 7.5 + 1.2 = 8.7 mm
@@ -79,6 +81,18 @@ test('flags a cover of the wrong height and one without a TrimBox', async ({ pag
   await expect(page.locator('#cover-bleed')).toHaveText('3 mm (default, no TrimBox read)');
   await cover(page, 'cover_inside_no_bleed'); // page 2 has no bleed: measured on its own, it is the same size
   await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
+  await expect(page.locator('#cover-pages')).toHaveAttribute('data-status', '');
+  await page.locator('#in-cover-bleed').fill('0'); // page 1 grows by its bleed, page 2 has none: sizes differ
+  await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside; the inside is 303.6 × 210 mm)');
+  await expect(page.locator('#cover-pages')).toHaveAttribute('data-status', 'warn');
+});
+
+test('says a cover narrower than two pages has no spine', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'interior_2'); // two A5 pages: each one page wide, so no room for a spine
+  await expect(page.locator('#spine-designed')).toHaveText('none: the cover is narrower than two pages');
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error');
 });
 
 test('refuses a file that is not a cover and keeps the cover shown', async ({ page }) => {

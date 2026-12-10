@@ -64,7 +64,7 @@ function bleedText(bleed) {
   return `${amount} (${source})`;
 }
 const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
-const LIMIT = { ok: 'within ±0.5 mm', warn: 'over ±0.5 mm', error: 'over ±1 mm' };
+const LIMIT = { ok: `within ±${DEFAULTS.spineOk} mm`, warn: `over ±${DEFAULTS.spineOk} mm`, error: `over ±${DEFAULTS.spineWarn} mm` };
 // "Error: cover spine 4.38 mm too wide (over ±1 mm)", or a height with "taller" and "shorter".
 function verdict(difference, what, more, less) {
   const status = spineStatus(difference);
