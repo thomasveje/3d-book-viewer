@@ -22,7 +22,7 @@ export function fitDistance(w, h, fov, aspect, margin = 1.15) {
 export function presets(st, fov, aspect) {
   // The stacks as scene.js bends them at the spine: each side's bottom leaf starts its bound edge (binding xB)
   // out from the spine, so the book is that much wider than the flat boxes.
-  const b = binding(st.left ? size(st.left)[2] : 0, st.right ? size(st.right)[2] : 0);
+  const b = binding(st.left ? size(st.left)[2] : 0, st.right ? size(st.right)[2] : 0, size(st.left ?? st.right)[0]);
   const left = st.left && { min: [st.left.min[0] - b.left.xB, ...st.left.min.slice(1)], max: st.left.max };
   const right = st.right && { min: st.right.min, max: [st.right.max[0] + b.right.xB, ...st.right.max.slice(1)] };
   const up = [0, 1, 0];
@@ -92,20 +92,20 @@ export const gutterShade = (d) => 1 - GUTTER_DARK * Math.max(0, 1 - d / GUTTER_M
 export const leafShade = (leaf, leaves, t) => (leaf > 0 ? 1 - t : 0) + (leaf < leaves - 1 ? t : 0);
 
 // The bound edge of the book seen from the tail (PLAN.md section 5), for stacks `left` and `right` mm thick
-// (0 for none). Every leaf is glued to the spine, a strip as wide as the block is thick. The gutter is the
+// (0 for none) of pages `width` mm wide. Every leaf is glued to the spine, a strip as wide as the block is thick. The gutter is the
 // point on it between the two stacks' top pages, at height `g`: at the top of the block when it is closed,
 // on the table when it lies open in the middle, sliding between as the leaves turn. From there the spine
 // runs down to each stack's bottom leaf (an arm as long as the stack is thick, straight down as far as the
 // table, then flat along it): `xB` out from the spine and `zB` up. Within `D` mm of the spine a side's
-// paper runs from its bound edge to where it lies flat (sidePoint).
+// paper runs from its bound edge to where it lies flat (sidePoint), at the fore-edge at the latest.
 // shortcut: straight arms and a fixed curve, not paper physics; the realistic gutter after v1 replaces it.
 const GUTTER_RISE = 2; // the paper runs flat after this many times the height it climbs or falls
-export function binding(left, right) {
+export function binding(left, right, width) {
   const total = left + right;
   const g = total ? (right - left) ** 2 / total : 0;
   const side = (h) => {
     const zB = Math.max(0, g - h);
-    return { h, xB: Math.sqrt(Math.max(0, h * h - (g - zB) ** 2)), zB, D: GUTTER_RISE * Math.abs(g - h) };
+    return { h, xB: Math.sqrt(Math.max(0, h * h - (g - zB) ** 2)), zB, D: Math.min(GUTTER_RISE * Math.abs(g - h), width) };
   };
   return { g, left: side(left), right: side(right) };
 }
@@ -122,9 +122,9 @@ export function sidePoint(g, s, d, u) {
 }
 
 // The book `t` into turning a leaf `sheet` mm thick (leafCurve) between stacks `left` and `right` mm thick
-// without it: bound as if t of the leaf lay on the left, so it starts and ends bound as the book at rest.
+// without it, pages `width` mm wide: bound as if t of the leaf lay on the left, so it starts and ends bound as the book at rest.
 // The stacks keep their own leaves, the bottom of each side; the leaf is its top page (leafBase).
-export const turnBinding = (left, right, sheet, t) => binding(left + t * sheet, right + (1 - t) * sheet);
+export const turnBinding = (left, right, sheet, t, width) => binding(left + t * sheet, right + (1 - t) * sheet, width);
 
 // Height of the turning leaf `s` mm from its hinge, `t` into its turn (leafCurve), on the book as
 // turnBinding gives it: the top page on the right, blended into the top page on the left. Its hinge stays

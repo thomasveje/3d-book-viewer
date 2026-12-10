@@ -200,7 +200,8 @@ export function createScene(canvas) {
     // The camera stays where it is.
     setBook(b, f = b, open = false) {
       shown = { b, open };
-      bend(binding(thick(b?.left), thick(b?.right)));
+      const one = b?.left ?? b?.right; // none while the only leaf turns
+      bend(binding(thick(b?.left), thick(b?.right), one ? size(one)[0] : 0)); // the page width
       framed = f ?? { left: null, right: null };
       render();
     },
@@ -220,7 +221,7 @@ export function createScene(canvas) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
         const { t, trim, sheet, back, shade } = leaf;
-        const bound = turnBinding(thick(shown.b?.left), thick(shown.b?.right), sheet, t);
+        const bound = turnBinding(thick(shown.b?.left), thick(shown.b?.right), sheet, t, trim.width);
         bend(bound);
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {

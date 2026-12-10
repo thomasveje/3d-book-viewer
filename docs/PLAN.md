@@ -222,7 +222,8 @@ block (paper colour, fine stripe pattern like the other edges).
     when it is closed or just opened, on the table in the middle, sliding
     between as the leaves turn.
   - Both **top pages** run from the gutter to their own height, each in a
-    quarter sine over 2 × the height it climbs or falls, then lie flat. Just
+    quarter sine over 2 × the height it climbs or falls (at most the page
+    width, so it lies flat by the fore-edge), then lie flat. Just
     past the front, the first leaf climbs from the table to the top of the
     block; in the middle both pages rise out of a valley.
   - From the gutter the **spine** runs down to each block's bottom leaf, as
