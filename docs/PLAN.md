@@ -205,7 +205,8 @@ the trim takes the regions past the cover's artwork: there the card is bare
 (paper white), as in print. The inside spread (cover page 2) is mirrored:
 inside front cover on the **left**, inside back cover on the **right**, its
 regions measured on its own trim size and bleed, which a file may give
-different from page 1's (reported as mixed page sizes). Without an inside spread the
+different from page 1's (reported as mixed page sizes). A cover bleed typed in
+the panel applies to page 2 only when it is the same size as page 1. Without an inside spread the
 inside of the cover is plain (paper white for paperback, endpaper for hardcover).
 Hardcover board edges are textured from the wrap strip just outside each board
 (that's the material that physically folds around the edge).
@@ -336,6 +337,21 @@ is not offered.
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
+- **Loading a cover (decision 2026-12-10, Thomas):** the panel has a second,
+  explicit drop zone for the cover PDF under the interior's, so nothing is
+  guessed; recognising files by page size is the wizard's (M5). A file dropped
+  on the cover box is a cover, anywhere else an interior. A cover can come
+  before the interior, is kept when the interior is replaced, and has a
+  **Remove cover** button; a file refused as a cover is said under the cover
+  box and leaves the cover shown before. The cover's section, right under the
+  interior's measurements so the check shows without scrolling, gives its trim
+  size and bleed (with the inside spread's trim size when it differs from the
+  outside's, flagged as mixed page sizes) and, once there is an interior, the spine check: OK / warning /
+  error first, in words and colour, with how much the cover's spine is too wide
+  or too narrow, then the designed and expected spine and the cover's height
+  against the trim (same tolerance). Interior and cover settings follow, the
+  cover's with its own bleed and card thickness (in mm, 0.3 mm default, Thomas
+  2026-12-10).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
@@ -355,7 +371,7 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, leaves turned, the spread paging is heading for and
+measurements, bleed, paper, the cover's open document and measurements, card, leaves turned, the spread paging is heading for and
 the leaf turning) and one update function that draws the panel and the page bar
 from it; the 3D scene's two stacks and the turning leaf are fed from the same
 function. While a leaf turns, each animation frame moves the leaf and bends
@@ -378,9 +394,9 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported), a three-page file (refused as a cover) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported), a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), and a 1000-page one (rendered on demand, must stay smooth). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine check and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
@@ -390,7 +406,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   click that only works some of the time fails there).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
-  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block).
+  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block), and
+  the panel's spine check in its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book.
