@@ -240,8 +240,8 @@ block (paper colour, fine stripe pattern like the other edges).
   moves with the camera, so the face looked at square on shows paper and page
   at their own colour and faces seen at an angle shade off. On an open book
   the pages darken toward the gutter, with up to 20% less light at the spine
-  (about 10% darker on screen, in sRGB) and none taken beyond 12 mm, as the paper there curves away from the light (decision
-  2026-11-30, Thomas). A turning leaf carries the shading of the page it
+  (about 10% darker on screen, in sRGB) and none taken beyond 12 mm, as the
+  paper there curves away from the light (decision 2026-11-30, Thomas). A turning leaf carries the shading of the page it
   lifts off and fades to that of the page it lands on, measured from its
   hinge, so the gutter doesn't flash as a turn starts or ends; while a leaf
   turns the stacks count as open, so opening or closing the book fades the
