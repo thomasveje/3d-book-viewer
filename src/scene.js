@@ -124,10 +124,18 @@ export function createScene(canvas) {
   let framed = { left: null, right: null }; // the stacks the views frame
   let shown = { b: null, open: false }; // the stacks setBook shows
   const thick = (s) => (s ? size(s)[2] : 0);
-  // Bend the stacks shown at the spine as binding `bound` gives it (geometry.js restBinding or turnBinding).
-  function bend(bound) {
+  let bound = null; // the binding the stacks are still to be bent to (bend)
+  // Bend the stacks shown at the spine as binding `b` gives it (geometry.js restBinding or turnBinding), once,
+  // before they are next drawn or picked: as a turn starts or ends, setBook and setLeaf both ask for it.
+  function bend(b) {
+    bound = b;
+    render();
+  }
+  function bent() {
+    if (!bound) return;
     left.set(shown.b?.left ?? null, bound.g, bound.left, shown.open);
     right.set(shown.b?.right ?? null, bound.g, bound.right, shown.open);
+    bound = null;
   }
 
   // The leaf being turned: a strip of LEAF_SEGMENTS bent along geometry.js leafCurve, front page on its
@@ -176,6 +184,7 @@ export function createScene(canvas) {
     queued = true;
     queueMicrotask(() => {
       queued = false;
+      bent();
       renderer.render(scene, camera);
       // For tests: the work per frame and the memory don't grow with the number of pages.
       canvas.dataset.calls = renderer.info.render.calls;
@@ -255,6 +264,7 @@ export function createScene(canvas) {
     // that stack, null for anything else (edges, undersides, the background).
     pick(x, y) {
       const r = canvas.getBoundingClientRect();
+      bent();
       raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
       const meshes = [left.mesh, right.mesh].filter((m) => m.visible);
       const hit = raycaster.intersectObjects(meshes)[0];
