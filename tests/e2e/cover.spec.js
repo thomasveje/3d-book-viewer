@@ -43,6 +43,7 @@ test('adds, swaps and removes a cover without reloading the interior', async ({ 
   await page.getByRole('button', { name: 'Remove cover' }).click();
   await expect(page.locator('#cover')).toBeHidden();
   await expect(page.locator('#cover-settings')).toBeHidden();
+  await expect(page.locator('#cover-file')).toBeFocused();
   await expect(page.locator('#name')).toHaveText('interior.pdf');
   await expect(page.locator('#bleed')).toHaveText('3 mm (entered)'); // not reloaded: still the bleed typed
 });

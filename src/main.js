@@ -338,6 +338,7 @@ function removeCover() {
   state.coverStatus = '';
   state.coverRefused = false;
   update();
+  $('cover-file').focus(); // the button just hid itself: keep the keyboard where a cover is added
 }
 
 // A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
