@@ -43,17 +43,27 @@ it('looks square at the front, spine and back of the closed book, head up', () =
   expect(box.min[0] - p.spine.position[0]).toBeCloseTo(fitDistance(7, 210, 30, 1.5));
 });
 
+// Open in the middle the spine lies flat on the table, so the book is wider than its two pages by the block
+// thickness: the open view fits all of it, also on a narrow canvas where the width decides.
+it('frames a thick book open in the middle with its fore-edges', () => {
+  const p = presets(stacks({ width: 148, height: 210 }, 500, 0.117, 250), 30, 0.5);
+  const thick = 250 * 0.117;
+  expect(p.open.target[0]).toBeCloseTo(0);
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296 + 2 * thick, 210, 30, 0.5) + thick / 2, 5);
+});
+
 it('finds page 1 and the last page wherever the leaves lie', () => {
   const trim = { width: 148, height: 210 };
   const open = stacks(trim, 60, 0.117, 21);
   const p = presets(open, 30, 1.5);
-  expect(p.front.target).toEqual(center(open.left)); // page 1 faces the table under the left stack
+  const { left, right } = binding(21 * 0.117, 39 * 0.117); // each side's bottom leaf starts xB out from the spine
+  expect(p.front.target).toEqual(center({ min: [-148 - left.xB, -105, 0], max: open.left.max })); // page 1 faces the table under the left stack
   expect(p.front.position[2]).toBeLessThan(0);
-  expect(p.back.target).toEqual(center(open.right));
+  expect(p.back.target).toEqual(center({ min: open.right.min, max: [148 + right.xB, 105, 39 * 0.117] }));
   expect(p.back.position[2]).toBeLessThan(0);
   expect(p.spine).toBeNull(); // no spine to look at while open
-  expect(p.open.target[0]).toBe(0); // the spread, centred on the gutter
-  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296, 210, 30, 1.5) + (39 * 0.117) / 2, 5); // the right stack is the higher
+  expect(p.open.target[0]).toBeCloseTo((right.xB - left.xB) / 2); // the spread, about centred on the gutter
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296 + left.xB + right.xB, 210, 30, 1.5) + (39 * 0.117) / 2, 5); // the right stack is the higher
   // Closed back up on the left: the last page faces up, the spine is the left block's +x face.
   const back = presets(stacks(trim, 60, 0.117, 60), 30, 1.5);
   expect(back.back.position[2]).toBeGreaterThan(0);

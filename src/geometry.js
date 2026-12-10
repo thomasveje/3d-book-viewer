@@ -20,7 +20,11 @@ export function fitDistance(w, h, fov, aspect, margin = 1.15) {
 // - spine: the spine with the front on the right, only while the book is closed (null when open).
 // - open: straight down on the whole book, the spread when it is open.
 export function presets(st, fov, aspect) {
-  const { left, right } = st;
+  // The stacks as scene.js bends them at the spine: each side's bottom leaf starts its bound edge (binding xB)
+  // out from the spine, so the book is that much wider than the flat boxes.
+  const b = binding(st.left ? size(st.left)[2] : 0, st.right ? size(st.right)[2] : 0);
+  const left = st.left && { min: [st.left.min[0] - b.left.xB, ...st.left.min.slice(1)], max: st.left.max };
+  const right = st.right && { min: st.right.min, max: [st.right.max[0] + b.right.xB, ...st.right.max.slice(1)] };
   const up = [0, 1, 0];
   // Look along `axis` from the `sign` side of `box`, fitting its face `faceW` wide.
   const at = (box, axis, sign, faceW) => {
@@ -47,8 +51,8 @@ export function presets(st, fov, aspect) {
 }
 
 // The open book with `k` of `leaves` turned to the left, each leaf `sheet` mm thick. Each side is one box,
-// null when it has no leaves; both lie on the table and meet at the spine.
-// These are the stacks' bounds for the views; scene.js bends them at the spine as binding gives it.
+// null when it has no leaves; both lie on the table and meet at the spine. These are the flat stacks:
+// scene.js bends them at the spine as binding gives it, and presets frames them bent.
 export function stacks(trim, leaves, sheet, k) {
   const side = (x0, x1, n) =>
     n > 0 ? { min: [x0, -trim.height / 2, 0], max: [x1, trim.height / 2, n * sheet] } : null;
