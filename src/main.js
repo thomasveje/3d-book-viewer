@@ -339,21 +339,25 @@ function removeCover() {
   update();
 }
 
+// A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
+function typeBleed(doc, value) {
+  const v = Number(value);
+  if (!doc || value === '' || v < 0) return false;
+  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
+  const trim = trimSize(doc.view, bleed);
+  if (trim.width <= 0 || trim.height <= 0) return false; // more bleed than page
+  doc.bleed = bleed;
+  update();
+  return true;
+}
+
 $('in-card').value = state.card;
 $('in-card').addEventListener('input', (e) => {
   if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
   state.card = Number(e.target.value);
   update();
 });
-$('in-cover-bleed').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  if (!state.cover || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(state.cover.view, bleed);
-  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  state.cover.bleed = bleed;
-  update();
-});
+$('in-cover-bleed').addEventListener('input', (e) => typeBleed(state.cover, e.target.value));
 $('cover-remove').addEventListener('click', removeCover);
 $('cover-file').addEventListener('change', (e) => {
   const file = e.target.files[0];
@@ -366,14 +370,7 @@ $('in-volume').value = DEFAULTS.volume;
 $('in-caliper').value = state.caliper;
 
 $('in-bleed').addEventListener('input', (e) => {
-  const v = Number(e.target.value);
-  if (!state.book || e.target.value === '' || v < 0) return;
-  const bleed = { left: v, right: v, top: v, bottom: v, edited: true };
-  const trim = trimSize(state.book.view, bleed);
-  if (trim.width <= 0 || trim.height <= 0) return; // more bleed than page
-  state.book.bleed = bleed;
-  update();
-  renderPages(); // the crop to the trim changed
+  if (typeBleed(state.book, e.target.value)) renderPages(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
