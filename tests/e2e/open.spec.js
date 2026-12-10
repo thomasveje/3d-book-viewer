@@ -16,8 +16,9 @@ test('opens to a spread across the gutter', async ({ page }) => {
 
 // The paper darkens toward the gutter (geometry.js gutterShade). Only the strip either side of the spine is
 // compared, at the low threshold the edge shots use: the shading is a few grey levels, which the default
-// would let through, and the inner margin there carries no text.
-test('darkens the open pages toward the gutter', async ({ page }) => {
+// would let through, and the inner margin there carries no text. Opens the pp. 42–43 spread and returns the
+// check, which compares that strip with gutter.png.
+async function gutter(page) {
   await show(page, 'interior');
   await page.locator('#turn').fill('21');
   await view(page, 'Open');
@@ -25,23 +26,21 @@ test('darkens the open pages toward the gutter', async ({ page }) => {
   const { x, y, width, height } = await page.locator('#scene').boundingBox();
   const clip = { x: x + width / 2 - 40, y: y + height * 0.3, width: 80, height: height * 0.4 }; // page coordinates
   await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
-  await expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
+  return () => expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
+}
+
+test('darkens the open pages toward the gutter', async ({ page }) => {
+  await (await gutter(page))();
 });
 
 // As a turn starts, the leaf lifting off the right page is shaded like that page was: the gutter doesn't flash.
 test('keeps the gutter shading as a turn starts', async ({ page }) => {
   await page.clock.install();
-  await show(page, 'interior');
-  await page.locator('#turn').fill('21');
-  await view(page, 'Open');
-  await settled(page);
-  const { x, y, width, height } = await page.locator('#scene').boundingBox();
-  const clip = { x: x + width / 2 - 40, y: y + height * 0.3, width: 80, height: height * 0.4 };
-  await page.addStyleTag({ content: '#views, #pager, #hint { visibility: hidden; }' });
+  const check = await gutter(page);
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(16); // the first frame starts the turn: the leaf still lies on the right
-  await expect(page).toHaveScreenshot('gutter.png', { clip, maxDiffPixels: 50, threshold: 0.02, timeout: 15_000 });
+  await check();
 });
 
 // Pages 40 and 41 carry one picture across the gutter: cropped by each page's TrimBox, it lines up.
