@@ -217,7 +217,8 @@ the trim takes the regions past the cover's artwork: there the card is bare
 (paper white), as in print. The inside spread (cover page 2) is mirrored:
 inside front cover on the **left**, inside back cover on the **right**, its
 regions measured on its own trim size and bleed, which a file may give
-different from page 1's (reported as mixed page sizes). Without an inside spread the
+different from page 1's (reported as mixed page sizes). A cover bleed typed in
+the panel applies to page 2 only when it is the same size as page 1. Without an inside spread the
 inside of the cover is plain (paper white for paperback, endpaper for hardcover).
 Hardcover board edges are textured from the wrap strip just outside each board
 (that's the material that physically folds around the edge).
@@ -426,7 +427,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine check and the cover regions.
@@ -442,7 +443,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   spine and back, inside front and back covers, the front cover mid-turn, and
   the wrong-spine cover from the front (its spine artwork creeping on) and the
   spine, an inside spread without bleed (the same as with), and a cover shorter
-  than the trim (bare card at head and tail).
+  than the trim (bare card at head and tail); and the panel's spine check in
+  its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book,
