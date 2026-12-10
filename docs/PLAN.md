@@ -200,8 +200,9 @@ vertical      [(cover trim height − Hb) / 2, (cover trim height + Hb) / 2]
 The regions are centred on the spread at true size, never stretched: a spine
 narrower than designed takes the front and back into the spine artwork (and
 cuts as much off their fore-edges), and a cover taller than the trim is cut at
-head and tail, as in print; a shorter one leaves bare card at head and tail
-(paper white), the regions reaching past its artwork. The inside spread (cover page 2) is mirrored:
+head and tail, as in print. A spine wider than designed or a cover shorter than
+the trim takes the regions past the cover's artwork: there the card is bare
+(paper white), as in print. The inside spread (cover page 2) is mirrored:
 inside front cover on the **left**, inside back cover on the **right**, its
 regions measured on its own trim size and bleed, which a file may give
 different from page 1's (flagged as mixed page sizes). Without an inside spread the

@@ -96,6 +96,11 @@ describe('cover regions', () => {
   it('cuts a taller cover at head and tail, not stretched', () => {
     close(coverRegions(cover, A5, 12).front.y, [2, 212]);
   });
+  it('reaches past the artwork when the spine is wider than designed', () => {
+    const r = coverRegions({ width: 303.6, height: 210 }, A5, 59.1); // a 7.6 mm cover on the 1000-page book
+    close(r.back.x, [-25.75, 122.25]);
+    close(r.front.x, [181.35, 329.35]);
+  });
   it('reaches past a shorter cover at head and tail, where it has no artwork', () => {
     close(coverRegions({ width: 308, height: 206 }, A5, 12).front.y, [-2, 208]);
   });
