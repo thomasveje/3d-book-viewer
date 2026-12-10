@@ -1,0 +1,38 @@
+// A paperback cover measured against its book (PLAN.md sections 3 and 4). Pure functions, millimetres.
+// `cover` and `trim` are trim sizes { width, height }: the cover's whole spread and one interior page.
+import { blockThickness, DEFAULTS } from './book.js';
+
+// The spine the cover was designed for: what is left of the spread between the back and the front.
+export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
+
+// The spine the paper gives: the block plus the card on either side of it.
+export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
+
+// 'ok', 'warn' or 'error' for a spine `difference` mm off, by the default printer tolerance.
+export function spineStatus(difference) {
+  const d = Math.abs(difference);
+  return d <= DEFAULTS.spineOk ? 'ok' : d <= DEFAULTS.spineWarn ? 'warn' : 'error';
+}
+
+// The check report: designed against expected spine, and the cover's height against the trim's.
+export function spineCheck(cover, trim, pages, caliperUm, card) {
+  const designed = designedSpine(cover, trim);
+  const expected = expectedSpine(pages, caliperUm, card);
+  const difference = designed - expected;
+  return { designed, expected, difference, status: spineStatus(difference), heightDifference: cover.height - trim.height };
+}
+
+// Where each panel's artwork is on the cover, for a book whose spine is `spine` mm wide in 3D: rectangles
+// { x: [x0, x1], y: [y0, y1] } in mm from the bottom left of the cover's trim. The panels are centred on the
+// spread, at true size: a spine narrower than designed takes the panels into the spine artwork, as in print,
+// and a cover taller than the trim is cut at head and tail, never stretched. The inside spread (page 2) is
+// the outside mirrored: the inside front cover on its left, the inside back on its right.
+export function coverRegions(cover, trim, spine) {
+  const xc = cover.width / 2;
+  const y = [(cover.height - trim.height) / 2, (cover.height + trim.height) / 2];
+  const box = (x0, x1) => ({ x: [x0, x1], y });
+  const mirror = (b) => box(cover.width - b.x[1], cover.width - b.x[0]);
+  const back = box(xc - spine / 2 - trim.width, xc - spine / 2);
+  const front = box(xc + spine / 2, xc + spine / 2 + trim.width);
+  return { back, spine: box(xc - spine / 2, xc + spine / 2), front, insideFront: mirror(front), insideBack: mirror(back) };
+}

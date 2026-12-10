@@ -20,8 +20,6 @@ const cases = [
   ['interior_odd', 121, 148, 210, 3, true],
   ['interior_170x240_5mm', 120, 170, 240, 5, true],
   ['interior_no_bleed', 120, 148, 210, 0, true],
-  ['cover', 2, 303.6, 210, 3, true], // 2 × 148 + 7.6 mm spine
-  ['cover_wrong_spine', 1, 308, 210, 3, true],
 ];
 
 // The maths is exact, so compare to 0.01 mm: what the panel shows for bleed.

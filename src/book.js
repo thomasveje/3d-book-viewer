@@ -7,6 +7,9 @@ export const DEFAULTS = Object.freeze({
   bleed: 3, // mm on every edge, common European prepress practice
   grammage: 90, // g/m², typical uncoated book paper
   volume: 1.3, // bulk; caliper µm = g/m² × volume
+  card: 0.3, // mm, paperback cover card, about 300 g/m²
+  spineOk: 0.5, // mm a cover's spine may differ from the paper's and be OK; up to spineWarn a warning, beyond an error
+  spineWarn: 1,
 });
 
 // Bleed per edge in mm from the page box (pdf.js `view`) and the TrimBox, both in points.
