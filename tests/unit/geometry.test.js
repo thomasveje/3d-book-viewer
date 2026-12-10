@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, leafRest, leafShade, presets, size, stacks } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, size, stacks, turnBinding } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -43,17 +43,27 @@ it('looks square at the front, spine and back of the closed book, head up', () =
   expect(box.min[0] - p.spine.position[0]).toBeCloseTo(fitDistance(7, 210, 30, 1.5));
 });
 
+// Open in the middle the spine lies flat on the table, so the book is wider than its two pages by the block
+// thickness: the open view fits all of it, also on a narrow canvas where the width decides.
+it('frames a thick book open in the middle with its fore-edges', () => {
+  const p = presets(stacks({ width: 148, height: 210 }, 500, 0.117, 250), 30, 0.5);
+  const thick = 250 * 0.117;
+  expect(p.open.target[0]).toBeCloseTo(0);
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296 + 2 * thick, 210, 30, 0.5) + thick / 2, 5);
+});
+
 it('finds page 1 and the last page wherever the leaves lie', () => {
   const trim = { width: 148, height: 210 };
   const open = stacks(trim, 60, 0.117, 21);
   const p = presets(open, 30, 1.5);
-  expect(p.front.target).toEqual(center(open.left)); // page 1 faces the table under the left stack
+  const { left, right } = binding(21 * 0.117, 39 * 0.117, 148); // each side's bottom leaf starts xB out from the spine
+  expect(p.front.target).toEqual(center({ min: [-148 - left.xB, -105, 0], max: open.left.max })); // page 1 faces the table under the left stack
   expect(p.front.position[2]).toBeLessThan(0);
-  expect(p.back.target).toEqual(center(open.right));
+  expect(p.back.target).toEqual(center({ min: open.right.min, max: [148 + right.xB, 105, 39 * 0.117] }));
   expect(p.back.position[2]).toBeLessThan(0);
   expect(p.spine).toBeNull(); // no spine to look at while open
-  expect(p.open.target[0]).toBe(0); // the spread, centred on the gutter
-  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296, 210, 30, 1.5) + (39 * 0.117) / 2, 5); // the right stack is the higher
+  expect(p.open.target[0]).toBeCloseTo((right.xB - left.xB) / 2); // the spread, about centred on the gutter
+  expect(p.open.position[2] - p.open.target[2]).toBeCloseTo(fitDistance(296 + left.xB + right.xB, 210, 30, 1.5) + (39 * 0.117) / 2, 5); // the right stack is the higher
   // Closed back up on the left: the last page faces up, the spine is the left block's +x face.
   const back = presets(stacks(trim, 60, 0.117, 60), 30, 1.5);
   expect(back.back.position[2]).toBeGreaterThan(0);
@@ -101,28 +111,6 @@ it('turns a leaf back to the right with -curl, the fore-edge leading', () => {
   expect(leafCurve(0.5, 148, -CURL).at(-1)[0]).toBeGreaterThan(0); // mid-turn the fore-edge is already past upright
 });
 
-it('lays the turning leaf on top of each stack drawn without it', () => {
-  const leaves = 5;
-  const sheet = 0.1;
-  for (let leaf = 0; leaf < leaves; leaf++) {
-    const { left, right } = stacks({ width: 148, height: 210 }, leaves - 1, sheet, leaf);
-    const { from, to } = leafRest(leaves, sheet, leaf);
-    expect(from).toBeCloseTo((right?.max[2] ?? 0) + sheet);
-    expect(to).toBeCloseTo((left?.max[2] ?? 0) + sheet);
-  }
-});
-
-it('moves the hinge from one stack top to the other without cutting into either', () => {
-  for (const [from, to] of [[7, 0], [0, 7], [3, 3]]) {
-    expect(hingeHeight(0, from, to)).toBe(from);
-    expect(hingeHeight(1, from, to)).toBeCloseTo(to);
-    for (let t = 0; t <= 1; t += 0.05) {
-      // Over the right stack in the first half of the turn, over the left in the second.
-      expect(hingeHeight(t, from, to)).toBeGreaterThanOrEqual((t <= 0.5 ? from : to) - 1e-9);
-    }
-  }
-});
-
 it('darkens an open page toward the gutter, and only near it', () => {
   expect(gutterShade(0)).toBeCloseTo(1 - GUTTER_DARK);
   expect(gutterShade(GUTTER_MM / 2)).toBeGreaterThan(gutterShade(0));
@@ -136,4 +124,98 @@ it('shades a turning leaf like the page it lifts off and the page it lands on', 
   expect([leafShade(0, 10, 0), leafShade(0, 10, 0.5), leafShade(0, 10, 1)]).toEqual([0, 0.5, 1]); // opening the book
   expect([leafShade(9, 10, 0), leafShade(9, 10, 0.5), leafShade(9, 10, 1)]).toEqual([1, 0.5, 0]); // closing it at the back
   expect([leafShade(0, 1, 0), leafShade(0, 1, 1)]).toEqual([0, 0]); // the only leaf: never open
+});
+
+const top = (b, side, d) => sidePoint(b.g, b[side], d, 1)[1];
+
+it('keeps the closed block square', () => {
+  const b = binding(0, 7, 148);
+  for (const u of [0, 0.5, 1]) {
+    for (const d of [0, 1, 10, 148]) expect(sidePoint(b.g, b.right, d, u)).toEqual([d, 7 * u]);
+  }
+});
+
+// From the tail: the gutter sits on top of the thick stack just past the front, low in the middle, and the
+// two top pages run to it from either side; past it each lies flat at its own height.
+it('bends both top pages toward the gutter', () => {
+  const front = binding(0.1, 6.9, 148); // pp. 2–3
+  expect(front.g).toBeGreaterThan(6.5);
+  expect(top(front, 'right', 0)).toBeCloseTo(front.g);
+  expect(top(front, 'left', 0)).toBeCloseTo(front.g); // the first leaf climbs to the top of the block
+  expect(top(front, 'left', 148)).toBeCloseTo(0.1);
+  const middle = binding(3.5, 3.5, 148);
+  expect(middle.g).toBe(0);
+  expect(top(middle, 'left', 2)).toBeLessThan(3.5); // a valley on both sides
+  expect(top(middle, 'right', 2)).toBeLessThan(3.5);
+  const quarter = binding(1.75, 5.25, 148);
+  expect(quarter.g).toBeLessThan(5.25);
+  expect(quarter.g).toBeGreaterThan(0);
+  expect(top(quarter, 'right', 100)).toBeCloseTo(5.25);
+  expect(top(quarter, 'left', 100)).toBeCloseTo(1.75);
+});
+
+// However thick the block next to it, a side lies flat by its fore-edge: a thin first leaf beside a
+// 1000-page block of A6 pages ends on the table, not standing up.
+it('lays each side flat by the fore-edge', () => {
+  for (const [l, r, width] of [[0.1, 58.4, 105], [58.4, 0.1, 105], [0.1, 100, 148]]) {
+    const b = binding(l, r, width);
+    expect(top(b, 'left', width)).toBeCloseTo(l, 9);
+    expect(top(b, 'right', width)).toBeCloseTo(r, 9);
+  }
+});
+
+// Each leaf lies above the one under it, the bottom leaf stays on or above the table, and the spine is as
+// long as the block is thick, so the stacks never turn inside out.
+it('keeps every stack the right way up', () => {
+  for (const [l, r] of [[0.1, 6.9], [1.75, 5.25], [3.5, 3.5], [5.25, 1.75], [6.9, 0.1], [2, 50], [0.1, 100]]) {
+    const b = binding(l, r, 148);
+    for (const side of ['left', 'right']) {
+      const s = b[side];
+      expect(Math.hypot(s.xB, b.g - s.zB)).toBeCloseTo(s.h);
+      for (let d = 0; d <= 148; d += 0.25) {
+        const [, z0] = sidePoint(b.g, s, d, 0);
+        const [, z1] = sidePoint(b.g, s, d, 1);
+        expect(z0).toBeGreaterThanOrEqual(0);
+        expect(z1).toBeGreaterThanOrEqual(z0 - 1e-9);
+      }
+    }
+  }
+});
+
+// The leaf hangs from the gutter and lies on the top page under it at the ends of its turn; on the way it
+// never cuts into either stack (drawn from the bottom up to its own leaves, as scene.js does).
+it('turns the leaf from one top page to the other without cutting into either', () => {
+  const width = 148;
+  const sheet = 0.1;
+  for (const [l, r] of [[0, 6.9], [0.1, 6.8], [3.4, 3.5], [6.8, 0.1], [6.9, 0], [2, 50], [0.1, 100]]) {
+    for (const curl of [CURL, -CURL]) {
+      for (let t = 0; t <= 1.0001; t += 0.02) {
+        const b = turnBinding(l, r, sheet, t, width);
+        const stackTop = (side, d) => (b[side].h ? sidePoint(b.g, b[side], d, (side === 'left' ? l : r) / b[side].h)[1] : 0);
+        leafCurve(t, width, curl).forEach(([x, z], i) => {
+          const s = (i * width) / LEAF_SEGMENTS;
+          const under = x >= 0 ? stackTop('right', x) : stackTop('left', -x);
+          expect(leafBase(b, s, t) + z).toBeGreaterThanOrEqual(under - 1e-6);
+        });
+      }
+    }
+    const b = turnBinding(l, r, sheet, 0.5, width);
+    expect(leafBase(b, 0, 0.5)).toBeCloseTo(b.g);
+  }
+});
+
+// At either end of its turn the leaf and both stacks lie where they lie at rest, so nothing jumps as a turn
+// starts or ends, also at the gutter of a thick book.
+it('starts and ends a turn as the book lies at rest', () => {
+  const sheet = 0.1;
+  for (const [l, r] of [[0, 49.9], [10, 39.9], [24.9, 25], [49.9, 0]]) {
+    const before = binding(l, r + sheet, 148); // the leaf on the right
+    const after = binding(l + sheet, r, 148);
+    expect(turnBinding(l, r, sheet, 0, 148)).toEqual(before);
+    expect(turnBinding(l, r, sheet, 1, 148)).toEqual(after);
+    for (const d of [0, 1, 5, 20, 148]) {
+      expect(leafBase(turnBinding(l, r, sheet, 0, 148), d, 0)).toBeCloseTo(top(before, 'right', d), 9);
+      expect(leafBase(turnBinding(l, r, sheet, 1, 148), d, 1)).toBeCloseTo(top(after, 'left', d), 9);
+    }
+  }
 });

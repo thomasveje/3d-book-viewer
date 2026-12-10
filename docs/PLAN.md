@@ -213,10 +213,32 @@ block (paper colour, fine stripe pattern like the other edges).
   page, side faces = the stacked paper edges, drawn with a fine stripe
   pattern). Only the leaf being turned is drawn separately. This keeps the number of
   draw calls and textures small no matter how many pages there are.
+- **Bound at the spine (decision 2026-12-10, Thomas):** every leaf is glued
+  to the spine, a strip as wide as the block is thick, so the two blocks are
+  joined there, not two stacks of paper side by side (that left the side of
+  the unturned leaves standing as a wall in the gutter). Seen from the tail:
+  - The **gutter** is the point on the spine between the two top pages, at
+    height (R − L)² / (L + R) for blocks L and R thick: on top of the block
+    when it is closed or just opened, on the table in the middle, sliding
+    between as the leaves turn.
+  - Both **top pages** run from the gutter to their own height, each in a
+    quarter sine over 2 × the height it climbs or falls (at most the page
+    width, so it lies flat by the fore-edge), then lie flat. Just
+    past the front, the first leaf climbs from the table to the top of the
+    block; in the middle both pages rise out of a valley.
+  - From the gutter the **spine** runs in a straight line down to each
+    block's bottom leaf, as long as that block is thick: straight down when
+    the block is thinner than the gutter is high, else slanting out to the
+    table. The leaves between top and bottom follow in proportion.
+  - Closed, the same rules give the square block.
+  - This is a fixed shape, not paper physics (see the simplification below).
 - **Page turn:** the leaf is a strip of ~40 segments bent along a curve. Base
   angle goes 0→π, plus a curl that's largest mid-turn, so paper bends and the
-  leading edge goes first. The hinge height moves from the right stack to the left
-  stack, with a small lift mid-turn so the leaf never cuts into the stack.
+  leading edge goes first. The hinge stays at the gutter, and the leaf
+  takes the shape of the top page it lifts off, blended into the one it lands
+  on, so it never cuts into either stack. The book is bound as if that part
+  of the leaf already lay on the left, so the gutter slides with the turn and
+  the leaf and both stacks start and end where they lie at rest.
   The leaf is a surface with the front page on one side and the back page on
   the other; while it turns the stacks are drawn without it. A turn takes
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
@@ -225,7 +247,7 @@ block (paper colour, fine stripe pattern like the other edges).
   Covers use the same code with no curl (hardcover) or a little curl
   (paperback card). A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
-- **Modules:** the stacks, the turning leaf's curve, where it rests and its hinge height are pure
+- **Modules:** the stacks, the binding at the spine and the turning leaf's curve are pure
   functions in `geometry.js`; which pages each leaf carries, which show on each
   face (settled or mid-turn) and the spread label are in `book.js`. Both count
   paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves
@@ -245,15 +267,19 @@ block (paper colour, fine stripe pattern like the other edges).
   turning leaf carries the shading of the page it lifts off and fades to that
   of the page it lands on, measured from its hinge, so the gutter doesn't
   flash as a turn starts or ends; while a leaf turns the stacks count as
-  open, so opening or closing the book fades the shading in or out too. The gutter itself stays flat (below): shading only.
+  open, so opening or closing the book fades the shading in or out too.
   No shadow under the book: it doesn't change what the printer delivers.
 
 ### Simplification to revisit
-The gutter has zero width: both page blocks hinge on the same line, and the spine
-folds away when the book is open. A real open book has the spine lying flat under
-a curved gutter, and thick books visibly bulge, which hides part of the inner
-margin. Since the goal is to show what the printed book looks like, how much of
-the gutter disappears matters; this is the first candidate after v1.
+The binding above is a fixed shape: straight spine arms, one curve for every
+paper, and the gutter's height from the two block thicknesses alone. A page
+keeps its full width across the table where it climbs or falls, so it is
+drawn longer than the paper is: about 2 mm on a 120-page A5 book just past the
+front, up to about 17 mm on a 1000-page one. A real
+open book's spine curves, how far the paper bends depends on its stiffness and
+grain, and thick books visibly bulge, which hides part of the inner margin.
+Since the goal is to show what the printed book looks like, how much of the
+gutter disappears matters; this is the first candidate after v1.
 
 ## 6. Rendering technology
 
@@ -289,7 +315,9 @@ is not offered.
   page to turn it · drag to rotate · ← → keys".
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
-  **Open** (straight down on the whole book). While leaves turn, a preset frames
+  **Open** (straight down on the whole book). Each frames the book as it is
+  bent at the spine: open in the middle it is as wide as both pages plus the
+  block thickness. While leaves turn, a preset frames
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
@@ -315,7 +343,8 @@ Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static
 measurements, bleed, paper, leaves turned, the spread paging is heading for and
 the leaf turning) and one update function that draws the panel and the page bar
 from it; the 3D scene's two stacks and the turning leaf are fed from the same
-function. While a leaf turns, each animation frame moves only the leaf. The
+function. While a leaf turns, each animation frame moves the leaf and bends
+the two stacks to the moving gutter, nothing else. The
 scene draws once per task, after all the changes in it. Page textures are
 not: rendering is slow, so pages come from the page cache (section 4), which
 is cleared only when the file or the bleed changes (not on paper edits); clearing

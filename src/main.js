@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { leafRest, leafShade, stacks } from './geometry.js';
+import { leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -100,7 +100,7 @@ function drawBook() {
   drawLeaf();
 }
 
-// The loose leaf alone: each frame of a turn moves only the leaf, the stacks stay.
+// The loose leaf alone: each frame of a turn moves the leaf, and the stacks only bend to the gutter.
 function drawLeaf() {
   const leaf = loose();
   if (!leaf) return scene.setLeaf(null);
@@ -108,8 +108,7 @@ function drawLeaf() {
   const trim = trimSize(book.view, book.bleed);
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
-  const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back, shade: leafShade(leaf.leaf, leaves, leaf.t) });
+  scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, leaves, leaf.t) });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
