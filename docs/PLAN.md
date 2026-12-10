@@ -218,8 +218,13 @@ block are page 1 and the last page, and the spine is the glued edge of the
 block (paper colour, fine stripe pattern like the other edges).
 
 - k = 0: closed, front cover up. k = N+2: closed, back cover up.
-- Unturned items stack on the right (back cover at the bottom), turned ones on the left
-  (front cover at the bottom). Stack heights follow from the thickness of each item.
+- Unturned items stack on the right (back cover at the bottom, front cover on
+  top while the book is closed), turned ones on the left (front cover at the
+  bottom, back cover on top once the book is closed back up). Stack heights
+  follow from the thickness of each item: a sheet's caliper, the card's for a
+  paperback cover. Each side is one box over all its items; it is drawn as its
+  layers (cover, paper, cover), each bent at the spine in proportion like the
+  leaves.
 - The paper on each side is drawn as **one block** (top face = the visible
   page, side faces = the stacked paper edges, drawn with a fine stripe
   pattern). Only the leaf being turned is drawn separately. This keeps the number of
@@ -258,13 +263,22 @@ block (paper colour, fine stripe pattern like the other edges).
   Covers use the same code with no curl (hardcover) or a little curl
   (paperback card). A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
-- **Modules:** the stacks, the binding at the spine and the turning leaf's curve are pure
-  functions in `geometry.js`; which pages each leaf carries, which show on each
-  face (settled or mid-turn) and the spread label are in `book.js`. Both count
-  paper leaves, not covers: with a cover, state k ≥ 1 has min(k − 1, N) leaves
-  turned. Both are unit-tested without WebGL.
-- **Spine:** a strip between the outer spine edges of the two covers. Upright
-  when the book is closed, shrinking as the front cover opens.
+- **Modules:** the stacks and their layers, the binding at the spine, the
+  cover's spine panel and the turning leaf's curve are pure functions in
+  `geometry.js`; which faces each item carries (pages, or the four cover
+  faces), which show on each face of the book (settled or mid-turn), the
+  spread label and where the reader is once a cover is added or removed are in
+  `book.js`. Both count items, covers included when there is one. Both are
+  unit-tested without WebGL.
+- **Spine:** the cover's spine panel follows the glued edge of the block, from
+  the left side's bottom leaf up to the gutter and down to the right side's,
+  front cover's edge first: upright at the spine when the book is closed,
+  folded flat under the gutter when it lies open in the middle. It is always as
+  long as the book is thick (block + 2 × card), the width of the spine region
+  it shows.
+- **Reader's place:** adding a cover keeps the same leaves turned, and a closed
+  book stays closed on the same side; removing it does the reverse, so a book
+  open on the inside front cover closes on page 1.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
   0.5 mm apart (one line per 0.1 mm sheet would blur to flat colour at
   normal viewing distance).

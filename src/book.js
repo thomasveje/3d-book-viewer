@@ -50,46 +50,72 @@ export function leafPages(i, pages) {
   return { front: page(2 * i + 1), back: page(2 * i + 2) };
 }
 
-// The pages facing up with `k` leaves turned (0 = closed front up, sheets(pages) = closed back up).
-// The left page is the back of the last leaf turned, the right the front of the next; null where none.
-export const spread = (k, pages) => ({
-  left: k > 0 ? leafPages(k - 1, pages).back : null,
-  right: k < sheets(pages) ? leafPages(k, pages).front : null,
-});
+// The items of a book of `pages` from the front: with a cover the front cover, the leaves and the back cover;
+// without one the leaves alone (PLAN.md section 5).
+export const items = (pages, cover = false) => sheets(pages) + (cover ? 2 : 0);
 
-// "p. 1", "pp. 42–43", "p. 120"; an odd book closed back up shows its last leaf's blank back.
-export function spreadLabel(k, pages) {
-  const { left, right } = spread(k, pages);
-  if (left && right) return `pp. ${left}–${right}`;
-  return left || right ? `p. ${left ?? right}` : 'Blank back';
+// The two faces of item `i`: its front faces up while it lies on the right. A leaf's are page numbers, null
+// for a blank one; a cover's are 'front' and 'insideFront', 'insideBack' and 'back'.
+export function itemFaces(i, pages, cover = false) {
+  if (!cover) return leafPages(i, pages);
+  if (i === 0) return { front: 'front', back: 'insideFront' };
+  if (i === items(pages, cover) - 1) return { front: 'insideBack', back: 'back' };
+  return leafPages(i - 1, pages);
 }
 
-// Pages to have rendered with `k` leaves turned, most important first: the spread in view, then the pages on
-// the leaves that turn next either way, two leaves deep. Blank pages are left out.
-export function pagesNear(k, pages) {
-  const { left, right } = spread(k, pages);
+// The faces up with `k` items turned (0 = closed front up, items(pages, cover) = closed back up).
+// The left face is the back of the last item turned, the right the front of the next; null where none.
+export const spread = (k, pages, cover = false) => ({
+  left: k > 0 ? itemFaces(k - 1, pages, cover).back : null,
+  right: k < items(pages, cover) ? itemFaces(k, pages, cover).front : null,
+});
+
+const COVER = { front: 'Front cover', insideFront: 'Inside front cover', insideBack: 'Inside back cover', back: 'Back cover' };
+// "p. 1", "pp. 42–43", "p. 120", "Inside front cover · p. 1", "Back cover"; an odd book without a cover closed
+// back up shows its last leaf's blank back.
+export function spreadLabel(k, pages, cover = false) {
+  const { left, right } = spread(k, pages, cover);
+  if (typeof left === 'number' && typeof right === 'number') return `pp. ${left}–${right}`;
+  const names = [left, right].filter((f) => f !== null).map((f) => COVER[f] ?? `p. ${f}`);
+  return names.join(' · ') || 'Blank back';
+}
+
+// Pages to have rendered with `k` items turned, most important first: the spread in view, then the pages on
+// the items that turn next either way, two deep. Covers and blank pages are left out.
+export function pagesNear(k, pages, cover = false) {
+  const { left, right } = spread(k, pages, cover);
   const list = [left, right];
   for (let d = 0; d < 2; d++) {
     for (const i of [k + d, k - 1 - d]) {
-      if (i >= 0 && i < sheets(pages)) list.push(...Object.values(leafPages(i, pages)));
+      if (i >= 0 && i < items(pages, cover)) list.push(...Object.values(itemFaces(i, pages, cover)));
     }
   }
-  return [...new Set(list.filter(Boolean))];
+  return [...new Set(list.filter((f) => typeof f === 'number'))];
 }
 
-// The pages on each face of the book with leaves 0 … a − 1 on the left and b … last on the right: b = a (`a`
-// leaves turned) when no leaf is turning, b = a + 1 while leaf a turns. The spread on top, page 1 under the
-// left stack, the last page under the right one, and the turning leaf's two pages; null for a face that isn't
-// there or is blank.
-export function faces(a, pages, b = a) {
-  const n = sheets(pages);
-  const turning = b > a ? leafPages(a, pages) : { front: null, back: null };
+// The faces of the book with items 0 … a − 1 on the left and b … last on the right: b = a (`a` items turned)
+// when none is turning, b = a + 1 while item a turns. The spread on top, the faces under the two stacks
+// (page 1 or the front cover under the left one, the last page or the back cover under the right one), and
+// the turning item's two faces; null for a face that isn't there or is blank.
+export function faces(a, pages, b = a, cover = false) {
+  const n = items(pages, cover);
+  const at = (i) => itemFaces(i, pages, cover);
+  const turning = b > a ? at(a) : { front: null, back: null };
   return {
-    leftTop: a > 0 ? leafPages(a - 1, pages).back : null,
-    rightTop: b < n ? leafPages(b, pages).front : null,
-    leftBottom: a > 0 ? 1 : null,
-    rightBottom: b < n ? leafPages(n - 1, pages).back : null,
+    leftTop: a > 0 ? at(a - 1).back : null,
+    rightTop: b < n ? at(b).front : null,
+    leftBottom: a > 0 ? at(0).front : null,
+    rightBottom: b < n ? at(n - 1).back : null,
     leafFront: turning.front,
     leafBack: turning.back,
   };
+}
+
+// The same place in the book once a cover is added (`on`) or removed: the same leaves turned, and a closed
+// book stays closed on the same side. Open on the inside front cover, removing it closes the book front up,
+// still on page 1; open on the inside back cover, back up.
+export function coverPlace(k, pages, on) {
+  const n = sheets(pages);
+  if (on) return k === 0 ? 0 : k === n ? n + 2 : k + 1;
+  return k === n + 2 ? n : Math.max(0, Math.min(n, k - 1));
 }

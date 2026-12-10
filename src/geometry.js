@@ -50,13 +50,38 @@ export function presets(st, fov, aspect) {
   };
 }
 
-// The open book with `k` of `leaves` turned to the left, each leaf `sheet` mm thick. Each side is one box,
-// null when it has no leaves; both lie on the table and meet at the spine. These are the flat stacks:
-// scene.js bends them at the spine as binding gives it, and presets frames them bent.
-export function stacks(trim, leaves, sheet, k) {
-  const side = (x0, x1, n) =>
-    n > 0 ? { min: [x0, -trim.height / 2, 0], max: [x1, trim.height / 2, n * sheet] } : null;
-  return { left: side(-trim.width, 0, k), right: side(0, trim.width, leaves - k) };
+// The items of the book from the front (PLAN.md section 5): the front cover, `leaves` paper leaves `sheet` mm
+// thick and the back cover, the covers `card` mm thick; without a cover (card 0) only the leaves. Items
+// 0 … a − 1 lie turned on the left and b … last on the right: b = a when none is turning, b = a + 1 while item
+// a turns. Each side lists its layers bottom up, each [z0, z1] in mm or null where the side has none, and its
+// thickness h. The left side has the front cover at its bottom and the back cover on top once that is turned
+// too; the right side the back cover at its bottom and the front cover on top while the book is closed.
+export function sides(leaves, sheet, card, a, b = a) {
+  const n = card ? leaves + 2 : leaves;
+  const side = (front, back, count, frontFirst) => {
+    let z = 0;
+    const layer = (on, t) => (on ? [z, (z += t)] : null);
+    const bottom = layer(frontFirst ? front : back, card);
+    const paper = layer(count > 0, count * sheet);
+    const top = layer(frontFirst ? back : front, card);
+    return { h: z, leaves: paper, front: frontFirst ? bottom : top, back: frontFirst ? top : bottom };
+  };
+  const covered = (lo, hi) => ({ front: !!card && lo === 0 && hi > 0, back: !!card && hi === n && lo < n });
+  const l = covered(0, a);
+  const r = covered(b, n);
+  return {
+    left: side(l.front, l.back, a - l.front - l.back, true),
+    right: side(r.front, r.back, n - b - r.front - r.back, false),
+  };
+}
+
+// The book with items 0 … a − 1 on the left and b … last on the right (sides), each side one box over its
+// whole thickness, covers included, null when it has nothing; both lie on the table and meet at the spine.
+// These are the flat stacks: scene.js bends them at the spine as binding gives it, and presets frames them bent.
+export function stacks(trim, leaves, sheet, a, card = 0, b = a) {
+  const s = sides(leaves, sheet, card, a, b);
+  const side = (x0, x1, h) => (h > 0 ? { min: [x0, -trim.height / 2, 0], max: [x1, trim.height / 2, h] } : null);
+  return { left: side(-trim.width, 0, s.left.h), right: side(0, trim.width, s.right.h) };
 }
 
 export const LEAF_SEGMENTS = 40;
@@ -125,6 +150,12 @@ export function sidePoint(g, s, d, u) {
   const [x1, z1] = [d, s.h + (g - s.h) * c];
   return [x0 + (x1 - x0) * u, z0 + (z1 - z0) * u];
 }
+
+// The cover's spine panel seen from the tail, on the book bound as binding `b` gives it: the glued edge of the
+// block from the left side's bottom leaf up to the gutter and down to the right side's, [x, z] points. Its
+// first point is the front cover's edge and its last the back cover's; it is as long as the book is thick.
+// Closed, one side is empty and its arm has no length: the panel stands upright at the spine.
+export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB, b.right.zB]];
 
 // The book at rest as `stacks` gives it ({ left, right }, null where a side is empty), bound at the spine.
 export function restBinding({ left, right }) {

@@ -1,9 +1,9 @@
-import { expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, size, stacks, turnBinding } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, stacks, turnBinding } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -218,4 +218,68 @@ it('starts and ends a turn as the book lies at rest', () => {
       expect(leafBase(turnBinding(l, r, sheet, 1, 148), d, 1)).toBeCloseTo(top(after, 'left', d), 9);
     }
   }
+});
+
+describe('a book with covers', () => {
+  const c = 0.3;
+  const s = 0.117;
+  const close = (actual, expected) => actual.forEach((v, i) => expect(v).toBeCloseTo(expected[i]));
+
+  it('stacks the covers outside the leaves, closed front up', () => {
+    const { left, right } = sides(60, s, c, 0);
+    expect(left.h).toBe(0);
+    close(right.back, [0, 0.3]); // the back cover on the table
+    close(right.leaves, [0.3, 7.32]);
+    close(right.front, [7.32, 7.62]); // the front cover on top
+    expect(right.h).toBeCloseTo(7.62); // the expected spine of the fixture
+  });
+  it('puts the front cover under the left side once it is turned', () => {
+    const { left, right } = sides(60, s, c, 1);
+    close(left.front, [0, 0.3]);
+    expect(left.leaves).toBeNull();
+    expect(right.front).toBeNull();
+    const open = sides(60, s, c, 22); // 21 leaves turned
+    close(open.left.leaves, [0.3, 0.3 + 21 * s]);
+    close(open.right.leaves, [0.3, 0.3 + 39 * s]);
+  });
+  it('closes back up with the back cover on top of the left side', () => {
+    const { left, right } = sides(60, s, c, 62);
+    expect(right.h).toBe(0);
+    close(left.front, [0, 0.3]);
+    close(left.back, [7.32, 7.62]);
+  });
+  it('leaves out an item while it turns', () => {
+    const front = sides(60, s, c, 0, 1); // the front cover turning
+    expect(front.left.h).toBe(0);
+    expect(front.right.front).toBeNull();
+    expect(front.right.h).toBeCloseTo(7.32);
+    const back = sides(60, s, c, 61, 62); // the back cover turning
+    expect(back.left.h).toBeCloseTo(7.32);
+    expect(back.right.h).toBe(0);
+  });
+  it('is the bare block without a cover', () => {
+    expect(sides(60, s, 0, 21)).toEqual({
+      left: { h: 21 * s, leaves: [0, 21 * s], front: null, back: null },
+      right: { h: 39 * s, leaves: [0, 39 * s], front: null, back: null },
+    });
+    expect(stacks({ width: 148, height: 210 }, 60, s, 21)).toEqual(stacks({ width: 148, height: 210 }, 60, s, 21, 0));
+  });
+  it('makes each side one box over its covers and leaves', () => {
+    const trim = { width: 148, height: 210 };
+    expect(size(stacks(trim, 60, s, 0, c).right)[2]).toBeCloseTo(7.62);
+    expect(stacks(trim, 60, s, 0, c).left).toBeNull();
+    expect(size(stacks(trim, 60, s, 22, c).left)[2]).toBeCloseTo(0.3 + 21 * s);
+    expect(stacks(trim, 60, s, 0, c, 1).left).toBeNull(); // the front cover turning: nothing on the left yet
+  });
+
+  it('runs the spine panel along the glued edge, as long as the book is thick', () => {
+    const length = (p) => p.slice(1).reduce((sum, q, i) => sum + Math.hypot(q[0] - p[i][0], q[1] - p[i][1]), 0);
+    const closed = spinePath(binding(0, 7.62, 148));
+    close(closed.flat(), [0, 7.62, 0, 7.62, 0, 0]); // upright at x = 0, front cover's edge on top
+    const middle = spinePath(binding(3.81, 3.81, 148));
+    close(middle.flat(), [-3.81, 0, 0, 0, 3.81, 0]); // flat under the gutter
+    for (const [l, r] of [[0, 7.62], [0.3, 7.32], [2, 5.62], [3.81, 3.81], [7.62, 0]]) {
+      expect(length(spinePath(binding(l, r, 148)))).toBeCloseTo(7.62);
+    }
+  });
 });
