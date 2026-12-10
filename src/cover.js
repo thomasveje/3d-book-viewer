@@ -1,6 +1,6 @@
 // A paperback cover measured against its book (PLAN.md sections 3 and 4). Pure functions, millimetres.
 // `cover` and `trim` are trim sizes { width, height }: the cover's whole spread and one interior page.
-import { blockThickness, DEFAULTS } from './book.js';
+import { blockThickness, DEFAULTS, detectBleed } from './book.js';
 
 // The spine the cover was designed for: what is left of the spread between the back and the front.
 export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
@@ -38,4 +38,14 @@ export function coverRegions(cover, trim, spine) {
   const back = box(xc - spine / 2 - trim.width, xc - spine / 2);
   const front = box(xc + spine / 2, xc + spine / 2 + trim.width);
   return { back, spine: box(xc - spine / 2, xc + spine / 2), front, insideFront: mirror(front), insideBack: mirror(back) };
+}
+
+// The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`
+// page 2's, and `bleed` page 1's, or the one entered for both. Page 2 is measured on its own size and TrimBox
+// (a file may give the inside spread no bleed); without a TrimBox it takes page 1's only when it is the same
+// size, else the default.
+export function coverPageBleed(cover, n) {
+  if (cover.bleed.edited || n === 1) return cover.bleed;
+  const sameSize = cover.insideView.every((v, i) => Math.abs(v - cover.view[i]) < 0.01);
+  return detectBleed(cover.insideView, cover.trimBoxes[1] ?? (sameSize ? cover.trimBoxes[0] : null));
 }
