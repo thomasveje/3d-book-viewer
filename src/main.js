@@ -45,6 +45,7 @@ const state = {
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   coverStatus: '', // the cover being read, or why a file was refused as a cover
+  coverRefused: false, // coverStatus is a refusal, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
@@ -77,6 +78,7 @@ function verdict(difference, what, more, less) {
 function showCover() {
   const { cover, book } = state;
   say('cover-status', state.coverStatus);
+  $('cover-status').dataset.status = state.coverRefused ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -309,6 +311,7 @@ async function load(file) {
 async function loadCover(file) {
   const me = ++state.coverLoading;
   state.coverStatus = `Reading ${file.name}…`;
+  state.coverRefused = false;
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
@@ -322,6 +325,7 @@ async function loadCover(file) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
     state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
+    state.coverRefused = true;
   }
   update();
 }
@@ -331,6 +335,7 @@ function removeCover() {
   state.cover?.doc.loadingTask.destroy();
   state.cover = null;
   state.coverStatus = '';
+  state.coverRefused = false;
   update();
 }
 

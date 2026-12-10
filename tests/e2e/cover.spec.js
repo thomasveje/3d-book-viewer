@@ -117,6 +117,20 @@ test('refuses a file that is not a cover and keeps the cover shown', async ({ pa
   await cover(page, 'cover');
   await pick(page, '#cover-file', 'cover_three_pages');
   await expect(page.locator('#cover-status')).toHaveText('Could not read cover_three_pages.pdf as a cover. A cover file has one or two pages; this one has 3. cover.pdf is kept.');
+  await expect(page.locator('#cover-status')).toHaveAttribute('data-status', 'error');
+  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+});
+
+test('shows a cover being read as progress, not as an error', async ({ page }) => {
+  await page.addInitScript(() => { // hold every file read until the test releases it
+    const read = Blob.prototype.arrayBuffer;
+    Blob.prototype.arrayBuffer = function () { return new Promise((done) => { window.release = () => done(read.call(this)); }); };
+  });
+  await page.goto('/');
+  await pick(page, '#cover-file', 'cover');
+  await expect(page.locator('#cover-status')).toHaveText('Reading cover.pdf…');
+  await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
+  await page.evaluate(() => window.release());
   await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
 });
 
