@@ -359,11 +359,6 @@ $('in-card').addEventListener('input', (e) => {
 });
 $('in-cover-bleed').addEventListener('input', (e) => typeBleed(state.cover, e.target.value));
 $('cover-remove').addEventListener('click', removeCover);
-$('cover-file').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = ''; // so picking the same file again reloads it
-  if (file) loadCover(file);
-});
 
 $('in-grammage').value = DEFAULTS.grammage;
 $('in-volume').value = DEFAULTS.volume;
@@ -447,11 +442,13 @@ document.addEventListener('keydown', (e) => {
   act();
 });
 
-$('file').addEventListener('change', (e) => {
-  const file = e.target.files[0];
-  e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
-  if (file) load(file);
-});
+for (const [id, open] of [['file', load], ['cover-file', loadCover]]) {
+  $(id).addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
+    if (file) open(file);
+  });
+}
 for (const zone of [$('drop'), $('cover-drop')]) {
   zone.addEventListener('dragover', () => zone.classList.add('over'));
   zone.addEventListener('dragleave', () => zone.classList.remove('over'));

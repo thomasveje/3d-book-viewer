@@ -6,6 +6,11 @@ const interior = async (page, name) => {
   await pick(page, '#file', name);
   await expect(page.locator('#name')).toHaveText(`${name}.pdf`);
 };
+// Hold every file read until the test calls window.release(), for what shows while a file is read.
+const holdReads = (page) => page.addInitScript(() => {
+  const read = Blob.prototype.arrayBuffer;
+  Blob.prototype.arrayBuffer = function () { return new Promise((done) => { window.release = () => done(read.call(this)); }); };
+});
 const cover = async (page, name) => {
   await pick(page, '#cover-file', name);
   await expect(page.locator('#cover-name')).toHaveText(`${name}.pdf`);
@@ -122,16 +127,28 @@ test('refuses a file that is not a cover and keeps the cover shown', async ({ pa
 });
 
 test('shows a cover being read as progress, not as an error', async ({ page }) => {
-  await page.addInitScript(() => { // hold every file read until the test releases it
-    const read = Blob.prototype.arrayBuffer;
-    Blob.prototype.arrayBuffer = function () { return new Promise((done) => { window.release = () => done(read.call(this)); }); };
-  });
+  await holdReads(page);
   await page.goto('/');
   await pick(page, '#cover-file', 'cover');
   await expect(page.locator('#cover-status')).toHaveText('Reading cover.pdf…');
   await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
   await page.evaluate(() => window.release());
   await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+});
+
+test('drops a cover removed while it is still being read', async ({ page }) => {
+  await holdReads(page);
+  await page.goto('/');
+  await pick(page, '#cover-file', 'cover');
+  await page.evaluate(() => window.release());
+  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+  await pick(page, '#cover-file', 'cover_wrong_spine');
+  await expect(page.locator('#cover-status')).toHaveText('Reading cover_wrong_spine.pdf…');
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await page.evaluate(() => window.release());
+  await page.waitForTimeout(1000); // the read ends unseen: nothing to wait for but time
+  await expect(page.locator('#cover')).toBeHidden();
+  await expect(page.locator('#cover-status')).toBeEmpty();
 });
 
 test('takes a cover dropped on its own box', async ({ page }) => {
