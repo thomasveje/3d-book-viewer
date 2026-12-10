@@ -91,3 +91,7 @@ export const hingeHeight = (t, from, to) =>
 export const GUTTER_MM = 12;
 export const GUTTER_DARK = 0.2;
 export const gutterShade = (d) => 1 - GUTTER_DARK * Math.max(0, 1 - d / GUTTER_MM) ** 2;
+
+// How much of the gutter shading leaf `leaf` of `leaves` takes `t` into its turn (leafCurve): that of the page
+// it lies on, faded from the right to the left. A page lies open, so shaded, when the other side has leaves too.
+export const leafShade = (leaf, leaves, t) => (leaf > 0 ? 1 - t : 0) + (leaf < leaves - 1 ? t : 0);

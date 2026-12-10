@@ -192,19 +192,18 @@ export function createScene(canvas) {
     },
     // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), its hinge going
     // from height `from` to height `to` (mm), or hide it for null. `back` for a turn back to the right, which
-    // curls the other way so the fore-edge leads. Trim size in mm. `open`: [with the leaf lying on the right,
-    // on the left], whether the book lies open, so the leaf is shaded toward the gutter like the page it lies on.
+    // curls the other way so the fore-edge leads. Trim size in mm. `shade`: how much of the gutter shading the
+    // leaf takes (geometry.js leafShade).
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
-        const { t, trim, from, to, back, open } = leaf;
-        const w = (open[0] ? 1 - t : 0) + (open[1] ? t : 0); // how much of the shading the leaf takes now
+        const { t, trim, from, to, back, shade } = leaf;
         const z0 = hingeHeight(t, from, to);
         const points = leafCurve(t, trim.width, back ? -CURL : CURL);
         points.forEach(([x, z], i) => {
           leafPositions.setXYZ(2 * i, x, -trim.height / 2, z0 + z);
           leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, z0 + z);
-          const f = 1 - w * (1 - gutterShade((i * trim.width) / LEAF_SEGMENTS)); // the points are evenly spaced from the hinge
+          const f = 1 - shade * (1 - gutterShade((i * trim.width) / LEAF_SEGMENTS)); // the points are evenly spaced from the hinge
           leafColors.setXYZ(2 * i, f, f, f);
           leafColors.setXYZ(2 * i + 1, f, f, f);
         });

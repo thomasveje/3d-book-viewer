@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { leafRest, stacks } from './geometry.js';
+import { leafRest, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -109,8 +109,7 @@ function drawLeaf() {
   const leaves = sheets(book.pages);
   const sheet = state.caliper / 1000; // mm
   const { from, to } = leafRest(leaves, sheet, leaf.leaf);
-  // open: whether the book lies open with the leaf on the right, and with it on the left
-  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back, open: [leaf.leaf > 0, leaf.leaf < leaves - 1] });
+  scene.setLeaf({ t: leaf.t, trim, from, to, back: leaf.back, shade: leafShade(leaf.leaf, leaves, leaf.t) });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or

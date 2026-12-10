@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, leafRest, presets, size, stacks } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, gutterShade, hingeHeight, LEAF_SEGMENTS, leafCurve, leafRest, leafShade, presets, size, stacks } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -129,4 +129,11 @@ it('darkens an open page toward the gutter, and only near it', () => {
   expect(gutterShade(GUTTER_MM / 2)).toBeLessThan(1);
   expect(gutterShade(GUTTER_MM)).toBe(1);
   expect(gutterShade(100)).toBe(1);
+});
+
+it('shades a turning leaf like the page it lifts off and the page it lands on', () => {
+  expect([leafShade(5, 10, 0), leafShade(5, 10, 0.5), leafShade(5, 10, 1)]).toEqual([1, 1, 1]); // open throughout
+  expect([leafShade(0, 10, 0), leafShade(0, 10, 0.5), leafShade(0, 10, 1)]).toEqual([0, 0.5, 1]); // opening the book
+  expect([leafShade(9, 10, 0), leafShade(9, 10, 0.5), leafShade(9, 10, 1)]).toEqual([1, 0.5, 0]); // closing it at the back
+  expect([leafShade(0, 1, 0), leafShade(0, 1, 1)]).toEqual([0, 0]); // the only leaf: never open
 });
