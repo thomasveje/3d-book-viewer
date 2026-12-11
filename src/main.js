@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPages, flags, interiorSizes, mixedText, pageSizes } from './classify.js';
+import { coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
@@ -47,7 +47,7 @@ const remember = (changes) => saveSettings(storage, Object.assign(settings, chan
 const state = {
   name: '',
   book: null, // { doc, first, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, its
-  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, flags the odd page count and mixed
+  // pages first + 1 … first + pages the book's (classify.js part), bleed page 1's, flags the odd page count and mixed
   // page sizes (classify.js)
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
@@ -335,11 +335,6 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-// Pages `from` … `to` − 1 of a file read by read.js, as a file of their own: all of a file, or the cover or
-// the interior of a combined one (case C). `first` is how many of the document's pages come before them.
-const part = (info, from, to = info.pages) => ({
-  doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
-});
 // A cover { …part, name, bleed, insideView }: page 1's bleed, and page 2's size when there is one (its own).
 const coverOf = (p, name) => ({ ...p, name, bleed: detectBleed(p.view, p.trimBoxes[0]), insideView: p.views[1] ?? null });
 
@@ -351,6 +346,8 @@ function closeUnused(...docs) {
 
 // An interior, or a combined file (case C, classify.js): its cover pages then become the cover, replacing
 // the one loaded before, and the rest the book.
+// shortcut: an interior whose first page is wider than two pages (a foldout) is split too, with no way to
+// read it whole; the wizard (M5) shows the guess and lets the user change it.
 async function load(file) {
   const me = ++state.loading;
   state.status = `Reading ${file.name}…`;
@@ -364,15 +361,11 @@ async function load(file) {
     state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
     if (cover) {
       state.coverLoading++; // a cover file still being read is dropped: this one is newer
-      state.cover = coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`);
-      state.coverStatus = '';
-      state.coverError = false;
-      setCoverMaps(null);
-      renderCover();
-      $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
+      const c = part(info, 0, cover);
+      setCover(coverOf(c, `${file.name}, ${pagesText(c)}`));
     }
     closeUnused(...old);
-    state.name = cover ? `${file.name}, pages ${cover + 1}–${info.pages}` : file.name;
+    state.name = cover ? `${file.name}, ${pagesText(p)}` : file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
     state.turn = null;
@@ -403,12 +396,8 @@ async function loadCover(file) {
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     if (!state.cover) place(true);
     const old = state.cover?.doc;
-    state.cover = coverOf(part(info, 0), file.name);
+    setCover(coverOf(part(info, 0), file.name));
     closeUnused(old);
-    state.coverStatus = '';
-    setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
-    renderCover();
-    $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
@@ -417,6 +406,16 @@ async function loadCover(file) {
   }
   update();
   if (state.book && scene) wantPages(); // the place in the book may have moved
+}
+
+// Show `cover` in place of the one before: from its own file or a combined one.
+function setCover(cover) {
+  state.cover = cover;
+  state.coverStatus = '';
+  state.coverError = false;
+  setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
+  renderCover();
+  $('in-cover-bleed').value = evenBleed(cover.bleed) ?? '';
 }
 
 function removeCover() {
