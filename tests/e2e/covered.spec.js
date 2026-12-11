@@ -120,6 +120,19 @@ test('crops an inside spread without bleed by its own page', async ({ page }) =>
   await shot(page, 'inside-front.png');
 });
 
+// A combined file (case C) is the cover's two pages and the interior in one: the book looks exactly as from the
+// two files, its interior's page 1 being the file's page 3.
+test('splits a combined file into cover and interior', async ({ page }) => {
+  await show(page, 'combined');
+  await expect(page.locator('#cover-name')).toHaveText('combined.pdf, pages 1–2');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+  await page.locator('#turn').fill('1');
+  await expect(label(page)).toHaveText('Inside front cover · p. 1');
+  await view(page, 'Open');
+  await settled(page);
+  await shot(page, 'inside-front.png');
+});
+
 // A cover 4 mm shorter than the trim leaves 2 mm of bare card at head and tail, as in print.
 test('leaves bare card where a short cover has no artwork', async ({ page }) => {
   await covered(page, 'cover_short');
