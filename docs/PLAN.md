@@ -455,7 +455,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   another size, and one whose page 7 is the same size with a smaller TrimBox
   (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
   only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a hardcover cover.
-- Unit tests for detection, the spine check and the cover regions.
+- Unit tests for detection, classification and its flags, the spine check and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
   Its parallel workers share one X display, so a window opening elsewhere can send
