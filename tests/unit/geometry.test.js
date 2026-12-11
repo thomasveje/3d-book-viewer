@@ -257,12 +257,18 @@ describe('a book with covers', () => {
     expect(back.left.h).toBeCloseTo(7.32);
     expect(back.right.h).toBe(0);
   });
+  it('counts a cover of card typed as 0 mm thick as a cover all the same', () => {
+    const { left, right } = sides(60, s, 0, 61); // the leaves turned, the back cover still on the right
+    close(left.leaves, [0, 60 * s]);
+    close(left.front, [0, 0]);
+    close(right.back, [0, 0]);
+  });
   it('is the bare block without a cover', () => {
-    expect(sides(60, s, 0, 21)).toEqual({
+    expect(sides(60, s, null, 21)).toEqual({
       left: { h: 21 * s, leaves: [0, 21 * s], front: null, back: null },
       right: { h: 39 * s, leaves: [0, 39 * s], front: null, back: null },
     });
-    expect(stacks({ width: 148, height: 210 }, 60, s, 21)).toEqual(stacks({ width: 148, height: 210 }, 60, s, 21, 0));
+    expect(stacks({ width: 148, height: 210 }, 60, s, 21)).toEqual(stacks({ width: 148, height: 210 }, 60, s, 21, null));
   });
   it('makes each side one box over its covers and leaves', () => {
     const trim = { width: 148, height: 210 };

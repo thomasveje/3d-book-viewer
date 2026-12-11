@@ -110,7 +110,7 @@ function showCover() {
 // The book's items and their thickness (PLAN.md section 5): with a cover, a card on either side of the leaves.
 const covered = () => !!state.cover;
 const count = () => items(state.book.pages, covered());
-const card = () => (covered() ? state.card : 0);
+const card = () => (covered() ? state.card : null);
 const isCard = (i) => covered() && (i === 0 || i === count() - 1);
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
