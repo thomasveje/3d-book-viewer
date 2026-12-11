@@ -243,9 +243,9 @@ block (paper colour, fine stripe pattern like the other edges).
   bottom, back cover on top once the book is closed back up). Stack heights
   follow from the thickness of each item: a sheet's caliper, or what the
   cover's spine leaves each sheet when the spine is taken from the cover
-  (section 3), the card's for a paperback cover. Each side is one box over all its items; it is drawn as its
-  layers (cover, paper, cover), each bent at the spine in proportion like the
-  leaves.
+  (section 3), the card's for a paperback cover. Each side is one box over all
+  its items; it is drawn as its layers (cover, paper, cover), each bent at the
+  spine in proportion like the leaves.
 - The paper on each side is drawn as **one block** (top face = the visible
   page, side faces = the stacked paper edges, drawn with a fine stripe
   pattern). Only the leaf being turned is drawn separately. This keeps the number of
