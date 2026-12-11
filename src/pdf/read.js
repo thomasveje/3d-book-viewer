@@ -26,6 +26,7 @@ async function read(pdfjs, bytes, options, check = () => {}) {
       if (page.rotate) throw new Error(`Page ${i} is rotated (/Rotate); rotated pages are not supported.`);
       views.push(page.view);
     }
+    if (!views.length) throw new Error('The PDF has no pages.');
     return { doc, pages: doc.numPages, view: views[0], views, trimBoxes };
   } catch (e) {
     task.destroy();
@@ -38,7 +39,7 @@ export const readInterior = (pdfjs, bytes, options = {}) => read(pdfjs, bytes, o
 
 // A cover PDF: page 1 the outside spread (back, spine, front), an optional page 2 the inside spread.
 // A file with more pages is refused: a cover and interior in one file is the wizard's case C (PLAN.md section 10).
-// `view` is page 1's; page 2's size is its own (`doc.getPage(2)`, `trimBoxes[1]`), PLAN.md section 4.
+// `view` is page 1's; page 2's size is its own (`views[1]`, `trimBoxes[1]`), PLAN.md section 4.
 export const readCover = (pdfjs, bytes, options = {}) =>
   read(pdfjs, bytes, options, (doc) => {
     if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}.`);

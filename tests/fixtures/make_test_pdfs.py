@@ -201,6 +201,22 @@ def replace_page(src, other, dst, index):
         pdf.save(dst)
 
 
+def inset_trimbox(src, dst, index, by):
+    """Move one page's TrimBox `by` further in on every edge: the page keeps its size, its trim is smaller."""
+    with pikepdf.open(src) as pdf:
+        t = [float(v) for v in pdf.pages[index].obj.TrimBox]
+        pdf.pages[index].obj.TrimBox = pikepdf.Array([t[0] + by, t[1] + by, t[2] - by, t[3] - by])
+        pdf.save(dst)
+
+
+def keep_first_trimbox(src, dst):
+    """Drop the TrimBox from every page but page 1, as some tools write it."""
+    with pikepdf.open(src) as pdf:
+        for page in pdf.pages[1:]:
+            del page.obj.TrimBox
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -221,6 +237,8 @@ if __name__ == "__main__":
     swap_trimbox_corners(f"{out}/interior.pdf", f"{out}/interior_trimbox_swapped.pdf")
     overlong_lengths(f"{out}/interior_objstreams.pdf", f"{out}/interior_overlong_length.pdf")
     rotate_page(f"{out}/interior.pdf", f"{out}/interior_rotated.pdf", 59)  # mid-book, so checking page 1 is not enough
+    with pikepdf.new() as pdf:  # a page tree with /Count 0: pdf.js opens it, the viewer must refuse it
+        pdf.save(f"{out}/no_pages.pdf")
     # Owner password only: pdf.js opens it, our TrimBox reader refuses it, so it exercises the 3 mm fallback.
     with pikepdf.open(f"{out}/interior.pdf") as pdf:
         pdf.save(f"{out}/interior_encrypted.pdf", encryption=pikepdf.Encryption(owner="o", user=""))
@@ -240,4 +258,7 @@ if __name__ == "__main__":
     concatenate(f"{out}/combined.pdf", f"{out}/cover.pdf", f"{out}/interior.pdf")
     concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
     replace_page(f"{out}/interior.pdf", f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_mixed.pdf", 6)  # page 7 larger
+    inset_trimbox(f"{out}/interior.pdf", f"{out}/interior_mixed_trim.pdf", 6, 5 * mm)  # page 7 trimmed 10 mm smaller
+    # Page 1's 5 mm bleed applies to the pages without a TrimBox, not the 3 mm default: not mixed sizes
+    keep_first_trimbox(f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_5mm_trimbox_page1.pdf")
     print("ok")
