@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
+import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -118,10 +118,13 @@ function designed() {
   const { cover, book } = state;
   return cover && book ? designedSpine(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed)) : null;
 }
-// Whether the book is drawn as thick as the cover's spine: asked for, and the cover leaves room for the card.
-const fromCover = () => state.spineFrom === 'cover' && designed() > 2 * card();
+// The block's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
+const coverBlock = () => (state.spineFrom === 'cover' && covered() ? blockFromCover(designed(), card()) : null);
 // A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
-const sheetMm = () => (fromCover() ? (designed() - 2 * card()) / sheets(state.book.pages) : state.caliper / 1000);
+function sheetMm() {
+  const block = coverBlock();
+  return block === null ? state.caliper / 1000 : block / sheets(state.book.pages);
+}
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
 // slider excepted, which follows the leaves turned by the keys and buttons.
@@ -144,9 +147,11 @@ function update() {
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
-  $('block').textContent = fromCover()
-    ? `${fmt(designed() - 2 * card(), 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
-    : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
+  const block = coverBlock();
+  const noRoom = state.spineFrom === 'cover' && covered() ? "; the cover's spine leaves no room for the card" : '';
+  $('block').textContent = block !== null
+    ? `${fmt(block, 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
+    : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet${noRoom})`;
   $('turn').max = count();
   $('turn').value = state.target;
   $('spread').textContent = spreadLabel(state.target, pages, covered());
