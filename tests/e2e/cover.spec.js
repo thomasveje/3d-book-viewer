@@ -136,7 +136,7 @@ test('refuses a file that is not a cover and keeps the cover shown', async ({ pa
   await interior(page, 'interior');
   await cover(page, 'cover');
   await pick(page, '#cover-file', 'cover_three_pages');
-  await expect(page.locator('#cover-status')).toHaveText('Could not read cover_three_pages.pdf as a cover. A cover file has one or two pages; this one has 3. cover.pdf is kept.');
+  await expect(page.locator('#cover-status')).toHaveText('Could not read cover_three_pages.pdf as a cover. A cover file has one or two pages; this one has 3. A file with the cover and the interior together is opened as an interior. cover.pdf is kept.');
   await expect(page.locator('#cover-status')).toHaveAttribute('data-status', 'error');
   await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
 });

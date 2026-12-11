@@ -60,7 +60,7 @@ describe('cover fixtures', () => {
   });
 
   it('refuses a file with more than two pages', async () => {
-    await expect(readCover(pdfjs, fixture('cover_three_pages'))).rejects.toThrow('A cover file has one or two pages; this one has 3.');
+    await expect(readCover(pdfjs, fixture('cover_three_pages'))).rejects.toThrow('A cover file has one or two pages; this one has 3. A file with the cover and the interior together is opened as an interior.');
   });
 });
 
