@@ -26,6 +26,7 @@ async function read(pdfjs, bytes, options, check = () => {}) {
       if (page.rotate) throw new Error(`Page ${i} is rotated (/Rotate); rotated pages are not supported.`);
       views.push(page.view);
     }
+    if (!views.length) throw new Error('The PDF has no pages.');
     return { doc, pages: doc.numPages, view: views[0], views, trimBoxes };
   } catch (e) {
     task.destroy();
