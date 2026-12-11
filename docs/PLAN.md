@@ -171,7 +171,8 @@ not replace the printer.
   interior, the pages whose page size or trim differs from page 1's by more
   than 0.5 mm (mixed page sizes, listed in the panel). The book is drawn at
   page 1's size, each page cropped to its own TrimBox or, without one, page
-  1's; the flag measures pages the same way.
+  1's; the flag measures pages the same way. It describes the file: a bleed
+  typed in the panel does not clear it.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
   viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
