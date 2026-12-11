@@ -8,8 +8,9 @@ const drop = async (page, ...names) => {
   await page.locator('#file').setInputFiles(names.map((n) => `tests/fixtures/out/${n}.pdf`));
   await expect(page.locator('#drop')).toHaveAttribute('data-state', 'done');
 };
-// A long step scrolls; Firefox fades its scrollbar in and out, so screenshots leave it out.
-const SHOT = { maxDiffPixels: 50, style: '#wizard { scrollbar-width: none; }' };
+// Tall enough that no step scrolls: Firefox fades a scrollbar in and out, which no screenshot holds still.
+test.use({ viewport: { width: 1280, height: 1400 } });
+const SHOT = { maxDiffPixels: 50 };
 const step = (page, n) => expect(title(page)).toHaveText(new RegExp(`^Setup, ${n} of 5: `));
 
 // Every fixture case is classified and flagged (PLAN.md section 10, M5's done criterion).
