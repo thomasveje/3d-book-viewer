@@ -194,7 +194,8 @@ not replace the printer.
   page cache. Every panel shows its region of the page through its own texture
   offset and repeat, so each page is uploaded once. Each texture has a border of
   blank card, so a region reaching past the artwork shows bare card there.
-  Until they arrive, the cover is bare card.
+  Until they arrive, a new cover is bare card; one rendered afresh keeps its
+  pages until the new ones replace them.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 
