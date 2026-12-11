@@ -10,17 +10,21 @@ const COVER_HEIGHT_MM = 10; // a cover spread may be this much taller or shorter
 // trimmed by its own TrimBox, or the default bleed: a combined file's cover pages are not the interior's size.
 export function pageSizes({ views, trimBoxes }) {
   return views.map((view, i) => ({
-    size: trimSize(view, detectBleed(view, null, 0)),
+    size: trimSize(view, { left: 0, right: 0, top: 0, bottom: 0 }), // the whole page
     trim: trimSize(view, detectBleed(view, trimBoxes[i] ?? null, DEFAULTS.bleed)),
   }));
 }
 
+// An interior's pages as the viewer draws them: a page without a TrimBox takes page 1's (book.js pageBleed).
+export const interiorSizes = ({ views, trimBoxes }) =>
+  pageSizes({ views, trimBoxes: views.map((_, i) => trimBoxes[i] ?? trimBoxes[0]) });
+
 const same = (a, b) => Math.abs(a.width - b.width) <= SAME_MM && Math.abs(a.height - b.height) <= SAME_MM;
 
-// Whether a page of trim `spread` can be the cover spread of a book of trim `trim`: wider than two pages,
-// so it leaves a spine, and about as tall. How well it fits is the spine check's to say (cover.js).
+// Whether a page of trim `spread` can be the cover spread of a book of trim `trim`: wider than two pages by
+// more than rounding, so it leaves a spine, and about as tall. How well it fits is the spine check's to say (cover.js).
 export const isSpreadFor = (spread, trim) =>
-  spread.width - 2 * trim.width > 0 && Math.abs(spread.height - trim.height) <= COVER_HEIGHT_MM;
+  spread.width - 2 * trim.width > SAME_MM && Math.abs(spread.height - trim.height) <= COVER_HEIGHT_MM;
 
 // How many of a file's first pages are its cover: the outside and inside spread, or the outside alone, when
 // they are spreads for the page that follows them (case C). 0 for a file that is all interior.
@@ -31,6 +35,7 @@ export function coverPages(pages) {
 
 // A file on its own: 'combined' when it starts with a cover, 'cover' when it has one or two pages wider
 // than tall (a spread of two pages and a spine), otherwise 'interior'.
+// shortcut: a landscape interior of one or two pages reads as a cover; the user corrects it in the wizard.
 export function role(pages) {
   if (coverPages(pages)) return 'combined';
   return pages.length <= 2 && pages[0].trim.width > pages[0].trim.height ? 'cover' : 'interior';
@@ -46,9 +51,18 @@ export function classify(files) {
   return { roles, case: kase };
 }
 
-// The flags on an interior of `pages` (pageSizes, its first page first): an odd page count (the last leaf
-// has a blank back) and the pages, numbered from 1, whose size differs from page 1's.
+// The flags on an interior of `pages` (interiorSizes, its first page first): an odd page count (the last leaf
+// has a blank back) and the pages, numbered from 1, whose size or trim differs from page 1's: each page is
+// cropped to its own TrimBox and drawn at page 1's trim (book.js pageBleed), so either difference shows wrong.
 export const flags = (pages) => ({
   odd: pages.length % 2 === 1,
-  mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) ? [] : [i + 1])),
+  mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) && same(p.trim, pages[0].trim) ? [] : [i + 1])),
 });
+
+// "; page 7 is another size", or the first few of many pages, for the panel: the book is drawn at page 1's size.
+export function mixedText(mixed) {
+  if (!mixed.length) return '';
+  const MAX = 5;
+  const list = mixed.slice(0, MAX).join(', ') + (mixed.length > MAX ? ` and ${mixed.length - MAX} more` : '');
+  return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
+}
