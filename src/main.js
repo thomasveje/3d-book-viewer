@@ -46,7 +46,7 @@ const state = {
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
   coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
-  coverRefused: false, // coverStatus is a refusal, shown as an error
+  coverError: false, // coverStatus is an error (a refusal or a failed render), shown as one
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
@@ -79,7 +79,7 @@ function verdict(difference, what, more, less) {
 function showCover() {
   const { cover, book } = state;
   say('cover-status', state.coverStatus);
-  $('cover-status').dataset.status = state.coverRefused ? 'error' : '';
+  $('cover-status').dataset.status = state.coverError ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -334,7 +334,7 @@ async function load(file) {
 async function loadCover(file) {
   const me = ++state.coverLoading;
   state.coverStatus = `Reading ${file.name}…`;
-  state.coverRefused = false;
+  state.coverError = false;
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
@@ -351,7 +351,7 @@ async function loadCover(file) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
     state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
-    state.coverRefused = true;
+    state.coverError = true;
   }
   update();
   if (state.book && scene) wantPages(); // the place in the book may have moved
@@ -363,7 +363,7 @@ function removeCover() {
   state.cover?.doc.loadingTask.destroy();
   state.cover = null;
   state.coverStatus = '';
-  state.coverRefused = false;
+  state.coverError = false;
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
@@ -411,7 +411,10 @@ async function renderCover() {
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
   }
-  if (state.coverStatus === coverFailed) state.coverStatus = ''; // not a read in progress or a refusal
+  if (state.coverStatus === coverFailed) { // not a read in progress or a refusal
+    state.coverStatus = '';
+    state.coverError = false;
+  }
   $('scene').dataset.cover = 'rendering';
   const controller = (coverRender = new AbortController());
   const { signal } = controller;
@@ -429,6 +432,7 @@ async function renderCover() {
     if (signal.aborted) return;
     setCoverMaps(null);
     state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
+    state.coverError = true;
     $('scene').dataset.cover = 'failed';
   }
   update();

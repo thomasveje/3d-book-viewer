@@ -156,9 +156,11 @@ test('says a cover could not be rendered until it renders afresh', async ({ page
   });
   await page.locator('#in-cover-bleed').fill('2');
   await expect(page.locator('#cover-status')).toHaveText('Could not render cover.pdf: no 2D canvas');
+  await expect(page.locator('#cover-status')).toHaveAttribute('data-status', 'error');
   await page.locator('#in-cover-bleed').fill('3');
   await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
   await expect(page.locator('#cover-status')).toBeEmpty();
+  await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
 });
 
 test('shows a cover being read as progress, not as an error', async ({ page }) => {
