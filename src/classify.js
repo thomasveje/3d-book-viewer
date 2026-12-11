@@ -35,6 +35,7 @@ export function coverPages(pages) {
 
 // A file on its own: 'combined' when it starts with a cover, 'cover' when it has one or two pages wider
 // than tall (a spread of two pages and a spine), otherwise 'interior'.
+// shortcut: a landscape interior of one or two pages reads as a cover; the user corrects it in the wizard.
 export function role(pages) {
   if (coverPages(pages)) return 'combined';
   return pages.length <= 2 && pages[0].trim.width > pages[0].trim.height ? 'cover' : 'interior';
