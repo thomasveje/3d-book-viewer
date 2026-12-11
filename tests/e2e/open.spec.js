@@ -98,13 +98,16 @@ test('turns with the arrow keys, Home and End', async ({ page }) => {
   await expect(label(page)).toHaveText('p. 1');
 });
 
-// The file picker keeps the focus after its dialog closes: it is no field to type in.
+// The file picker keeps the focus after its dialog closes, and gets it back when the wizard, which the first
+// file opens, is closed: it is no field to type in.
 test('turns with the keys right after picking a file', async ({ page }) => {
   await page.goto('/');
   const chooser = page.waitForEvent('filechooser');
   await page.locator('#file').click();
   await (await chooser).setFiles('tests/fixtures/out/interior.pdf');
-  await expect(label(page)).toHaveText('p. 1');
+  await expect(page.locator('#wizard')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#wizard')).toBeHidden();
   await page.keyboard.press('ArrowRight');
   await expect(label(page)).toHaveText('pp. 2–3');
 });

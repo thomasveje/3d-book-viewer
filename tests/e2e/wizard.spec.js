@@ -8,6 +8,8 @@ const drop = async (page, ...names) => {
   await page.locator('#file').setInputFiles(names.map((n) => `tests/fixtures/out/${n}.pdf`));
   await expect(page.locator('#drop')).toHaveAttribute('data-state', 'done');
 };
+// A long step scrolls; Firefox fades its scrollbar in and out, so screenshots leave it out.
+const SHOT = { maxDiffPixels: 50, style: '#wizard { scrollbar-width: none; }' };
 const step = (page, n) => expect(title(page)).toHaveText(new RegExp(`^Setup, ${n} of 5: `));
 
 // Every fixture case is classified and flagged (PLAN.md section 10, M5's done criterion).
@@ -63,12 +65,12 @@ test('opens again only when the files change what the book is made of', async ({
 test('walks through the five steps, each showing the panel', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'interior', 'cover');
-  await expect(wizard(page)).toHaveScreenshot('step-1.png', { maxDiffPixels: 50 });
+  await expect(wizard(page)).toHaveScreenshot('step-1.png', SHOT);
   await next(page).click();
   await step(page, 2);
   await expect(page.locator('#wizard-body #trim')).toHaveText('148 × 210 mm, A5');
   await expect(page.locator('#wizard-body #in-trim')).toBeFocused(); // the step's first field
-  await expect(wizard(page)).toHaveScreenshot('step-2.png', { maxDiffPixels: 50 });
+  await expect(wizard(page)).toHaveScreenshot('step-2.png', SHOT);
   await next(page).click();
   await step(page, 3);
   await page.locator('#in-card').fill('0.4');
@@ -76,11 +78,11 @@ test('walks through the five steps, each showing the panel', async ({ page }) =>
   await step(page, 4);
   await page.locator('#in-paper').selectOption({ label: 'Book paper, 80 g/m² at volume 1.5' });
   await expect(page.locator('#wizard-body #block')).toHaveText('7.2 mm (120 µm per sheet)');
-  await expect(wizard(page)).toHaveScreenshot('step-4.png', { maxDiffPixels: 50 });
+  await expect(wizard(page)).toHaveScreenshot('step-4.png', SHOT);
   await next(page).click();
   await step(page, 5);
   await expect(page.locator('#wizard-body #spine-difference')).toHaveText('OK: cover spine 0.4 mm too narrow (within ±0.5 mm)');
-  await expect(wizard(page)).toHaveScreenshot('step-5.png', { maxDiffPixels: 50 });
+  await expect(wizard(page)).toHaveScreenshot('step-5.png', SHOT);
   await page.locator('#wizard-back').click();
   await step(page, 4);
   await next(page).click();
@@ -99,7 +101,7 @@ test('says binding needs a cover when there is none', async ({ page }) => {
   await step(page, 3);
   await expect(page.locator('#wizard-unbound')).toBeVisible();
   await expect(page.locator('#binding')).toBeHidden();
-  await expect(wizard(page)).toHaveScreenshot('step-3-no-cover.png', { maxDiffPixels: 50 });
+  await expect(wizard(page)).toHaveScreenshot('step-3-no-cover.png', SHOT);
 });
 
 test('changes a file\'s role in step 1', async ({ page }) => {
