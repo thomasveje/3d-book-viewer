@@ -8,6 +8,10 @@ export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
 // The spine the paper gives: the block plus the card on either side of it.
 export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
 
+// The block as thick as the cover's designed spine leaves it, mm: the spine less the card on either side,
+// or null when that leaves no room for a block.
+export const blockFromCover = (designed, card) => (designed > 2 * card ? designed - 2 * card : null);
+
 // 'ok', 'warn' or 'error' for a spine `difference` mm off: within ±`ok` mm, within ±`warn` mm, beyond.
 // Graded to 0.01 mm, so a cover exactly on a limit is not tipped over it by the point-to-mm float noise.
 export function spineStatus(difference, ok = DEFAULTS.spineOk, warn = DEFAULTS.spineWarn) {

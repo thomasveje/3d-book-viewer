@@ -118,7 +118,13 @@ not replace the printer.
      **physical** block, so a wrong spine shows up exactly as it would in print:
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
-   - *cover spine*, to see the design as intended.
+   - *cover spine*, to see the design as intended: the block is drawn
+     designed spine − 2 × card thick, and the panel says the block thickness
+     in 3D comes from the cover. The check itself stays the paper's. Without a
+     cover the paper is used; with one whose spine is too narrow for the card,
+     too, and the panel says why.
+
+   A switch under the cover settings, "Spine in 3D from", picks between them.
 5. Case B (no cover): there is nothing to check. The block thickness is the
    expected block from the paper calculation (no cover material).
 
@@ -235,10 +241,11 @@ block (paper colour, fine stripe pattern like the other edges).
 - Unturned items stack on the right (back cover at the bottom, front cover on
   top while the book is closed), turned ones on the left (front cover at the
   bottom, back cover on top once the book is closed back up). Stack heights
-  follow from the thickness of each item: a sheet's caliper, the card's for a
-  paperback cover. Each side is one box over all its items; it is drawn as its
-  layers (cover, paper, cover), each bent at the spine in proportion like the
-  leaves.
+  follow from the thickness of each item: a sheet's caliper, or what the
+  cover's spine leaves each sheet when the spine is taken from the cover
+  (section 3), the card's for a paperback cover. Each side is one box over all
+  its items; it is drawn as its layers (cover, paper, cover), each bent at the
+  spine in proportion like the leaves.
 - The paper on each side is drawn as **one block** (top face = the visible
   page, side faces = the stacked paper edges, drawn with a fine stripe
   pattern). Only the leaf being turned is drawn separately. This keeps the number of
@@ -288,9 +295,10 @@ block (paper colour, fine stripe pattern like the other edges).
   its side bent like the leaves, with plain card edges. Its faces show the
   cover's regions (section 4): outer front and back from cover page 1, inside
   front and back from page 2, plain card without one. The regions are those of
-  a spine as thick as block and card by the paper calculation, so a cover
-  designed for other paper shows its spine artwork on the front and back, or
-  front and back artwork on the spine. A click on a cover turns it like a page.
+  a spine as thick as block and card as drawn (section 3): by the paper
+  calculation, a cover designed for other paper shows its spine artwork on the
+  front and back, or front and back artwork on the spine; from the cover's
+  spine, it lands as designed. A click on a cover turns it like a page.
 - **Spine:** the cover's spine panel follows the glued edge of the block, from
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
@@ -439,7 +447,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   spread, mid-turn, interior-only (coverless block); with a cover its front,
   spine and back, inside front and back covers, the front cover mid-turn, and
   the wrong-spine cover from the front (its spine artwork creeping on) and the
-  spine, an inside spread without bleed (the same as with), and a cover shorter
+  spine, and drawn from the cover's spine, front and spine again (no creep);
+  an inside spread without bleed (the same as with), and a cover shorter
   than the trim (bare card at head and tail); and the panel's spine check in
   its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:

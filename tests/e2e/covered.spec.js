@@ -177,3 +177,44 @@ test('turns the page under a click on the cover', async ({ page }) => {
   };
   await (test.info().project.name === 'firefox' ? expect(step).toPass() : step());
 });
+
+// From the cover, the block is drawn as thick as the cover's spine leaves it: 12 − 2 × 0.3 = 11.4 mm, so the
+// wrong-spine cover lands as designed, its spine band exactly on the spine (PLAN.md section 3).
+const fromCover = async (page) => {
+  await covered(page, 'cover_wrong_spine');
+  await page.getByRole('radio', { name: 'cover' }).check();
+  await expect(page.locator('#block')).toHaveText("11.4 mm in 3D, from the cover's spine (the paper gives 7.02 mm)");
+};
+
+test('draws the book as thick as the cover says, when asked', async ({ page }) => {
+  await fromCover(page);
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error'); // the check stays the paper's
+  await shot(page, 'from-cover-front.png');
+});
+
+test('fits a spine designed for other paper when drawn from the cover', async ({ page }) => {
+  await fromCover(page);
+  await view(page, 'Spine');
+  await shot(page, 'from-cover-spine.png');
+});
+
+test('goes back to the paper', async ({ page }) => {
+  await fromCover(page);
+  await page.getByRole('radio', { name: 'paper calculation' }).check();
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await page.getByRole('radio', { name: 'cover' }).check();
+  await page.getByRole('button', { name: 'Remove cover' }).click(); // nothing to take the spine from
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+});
+
+test("says when the cover's spine is too narrow for the card", async ({ page }) => {
+  await fromCover(page);
+  await page.getByLabel('Cover card thickness (mm)').fill('7'); // 2 × 7 mm card, more than the 12 mm spine
+  await expect(page.locator('#block')).toHaveText("7.02 mm (117 µm per sheet; the cover's spine is too narrow for the card)");
+});
+
+test('starts on the paper after a reload, whatever the browser restores', async ({ page }) => {
+  await fromCover(page);
+  await page.reload(); // Firefox keeps a checked radio over a reload
+  await expect(page.locator('[name=spine-from][value=paper]')).toBeChecked(); // hidden until a cover is loaded
+});
