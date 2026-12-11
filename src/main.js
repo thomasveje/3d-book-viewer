@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readCover, readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { CARD_CURL, CURL, leafShade, sides, stacks } from './geometry.js';
+import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { coverPageBleed, coverRegions, expectedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
@@ -170,7 +170,7 @@ function drawBook() {
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
-  scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), sides(leaves, sheet, card(), a, b), trim); // a turn opens the book, if only partly
+  scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), st.layers, trim); // a turn opens the book, if only partly
   drawLeaf();
 }
 

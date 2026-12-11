@@ -79,10 +79,11 @@ export function sides(leaves, sheet, card, a, b = a) {
 // The book with items 0 … a − 1 on the left and b … last on the right (sides), each side one box over its
 // whole thickness, covers included, null when it has nothing; both lie on the table and meet at the spine.
 // These are the flat stacks: scene.js bends them at the spine as binding gives it, and presets frames them bent.
+// `layers`: the sides they are made of, for scene.js to draw.
 export function stacks(trim, leaves, sheet, a, card = null, b = a) {
   const s = sides(leaves, sheet, card, a, b);
   const side = (x0, x1, h) => (h > 0 ? { min: [x0, -trim.height / 2, 0], max: [x1, trim.height / 2, h] } : null);
-  return { left: side(-trim.width, 0, s.left.h), right: side(0, trim.width, s.right.h) };
+  return { left: side(-trim.width, 0, s.left.h), right: side(0, trim.width, s.right.h), layers: s };
 }
 
 export const LEAF_SEGMENTS = 40;
