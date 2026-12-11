@@ -342,6 +342,8 @@ function closeUnused(...docs) {
 
 // An interior, or a combined file (case C, classify.js): its cover pages then become the cover, replacing
 // the one loaded before, and the rest the book.
+// shortcut: an interior whose first page is wider than two pages (a foldout) is split too, with no way to
+// read it whole; the wizard (M5) shows the guess and lets the user change it.
 async function load(file) {
   const me = ++state.loading;
   state.status = `Reading ${file.name}…`;
