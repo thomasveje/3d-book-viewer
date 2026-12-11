@@ -118,8 +118,10 @@ function designed() {
   const { cover, book } = state;
   return cover && book ? designedSpine(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed)) : null;
 }
+// Whether the book's thickness in 3D is asked to come from a cover there is.
+const askedCover = () => state.spineFrom === 'cover' && covered();
 // The block's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
-const coverBlock = () => (state.spineFrom === 'cover' && covered() ? blockFromCover(designed(), card()) : null);
+const coverBlock = () => (askedCover() ? blockFromCover(designed(), card()) : null);
 // A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
 function sheetMm() {
   const block = coverBlock();
@@ -148,7 +150,7 @@ function update() {
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
   const block = coverBlock();
-  const noRoom = state.spineFrom === 'cover' && covered() ? "; the cover's spine leaves no room for the card" : '';
+  const noRoom = askedCover() ? "; the cover's spine leaves no room for the card" : '';
   $('block').textContent = block !== null
     ? `${fmt(block, 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
     : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet${noRoom})`;
