@@ -12,7 +12,7 @@ const open = async (page, name) => {
 test('shows the measurements of an A5 interior with a TrimBox', async ({ page }) => {
   await open(page, 'interior_objstreams');
   await expect(page.locator('#pages')).toHaveText('120');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5');
   await expect(page.locator('#bleed')).toHaveText('3 mm (from the TrimBox)');
   await expect(page.locator('#in-bleed')).toHaveValue('3'); // the exact value is rounded for the field
   await expect(page.locator('#sheets')).toHaveText('60');
@@ -22,7 +22,7 @@ test('shows the measurements of an A5 interior with a TrimBox', async ({ page })
 test('falls back to the default bleed without a readable TrimBox', async ({ page }) => {
   await open(page, 'interior_no_trimbox');
   await expect(page.locator('#bleed')).toHaveText('3 mm (default, no TrimBox read)');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5');
   await open(page, 'interior_encrypted'); // has a TrimBox, but our reader refuses encrypted PDFs
   await expect(page.locator('#bleed')).toHaveText('3 mm (default, no TrimBox read)');
 });
@@ -38,10 +38,10 @@ test('detects a non-ISO size with 5 mm bleed and an odd page count', async ({ pa
 
 test('flags pages of another size', async ({ page }) => {
   await open(page, 'interior_mixed');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm; page 7 is another size (mixed page sizes)');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5; page 7 is another size (mixed page sizes)');
   await expect(page.locator('#trim')).toHaveAttribute('data-status', 'warn');
   await open(page, 'interior');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5');
   await expect(page.locator('#trim')).toHaveAttribute('data-status', '');
 });
 
@@ -63,7 +63,7 @@ test('ignores empty paper and impossible bleed while typing', async ({ page }) =
   await page.locator('#in-grammage').fill('');
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
   await page.locator('#in-bleed').fill('200');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5');
   await page.locator('#in-bleed').fill('0');
   await expect(page.locator('#trim')).toHaveText('154 × 216 mm');
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
@@ -143,4 +143,28 @@ test('works where the browser blocks storage', async ({ page }) => {
   await expect(page.locator('#block')).toHaveText('6 mm (100 µm per sheet)');
   await page.getByRole('button', { name: 'Reset to defaults' }).click();
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+});
+
+test('names the trim size and trims to a named one', async ({ page }) => {
+  await open(page, 'interior_no_bleed'); // the whole page is the trim: 148 × 210
+  await expect(page.locator('#in-trim')).toHaveValue('1'); // A5
+  await page.locator('#in-bleed').fill('3');
+  await expect(page.locator('#trim')).toHaveText('142 × 204 mm');
+  await expect(page.locator('#in-trim')).toHaveValue(''); // Other
+  await page.locator('#in-trim').selectOption({ label: '125 × 200 mm' });
+  await expect(page.locator('#trim')).toHaveText('125 × 200 mm');
+  await expect(page.locator('#bleed')).toHaveText('left 11.5, right 11.5, top 5, bottom 5 mm (entered)');
+  await expect(page.locator('#in-bleed')).toHaveValue(''); // not one bleed for every edge
+  await expect(page.locator('#in-trim option', { hasText: 'A4' })).toBeDisabled(); // larger than the page
+});
+
+test('fills the paper from a preset', async ({ page }) => {
+  await open(page, 'interior');
+  await expect(page.locator('#in-paper')).toHaveValue('1'); // the default, 90 g/m² at 1.3
+  await page.locator('#in-paper').selectOption({ label: 'Bulky book paper, 80 g/m² at volume 1.8' });
+  await expect(page.locator('#in-grammage')).toHaveValue('80');
+  await expect(page.locator('#in-volume')).toHaveValue('1.8');
+  await expect(page.locator('#block')).toHaveText('8.64 mm (144 µm per sheet)');
+  await page.locator('#in-caliper').fill('140'); // the user's own figure
+  await expect(page.locator('#in-paper')).toHaveValue('');
 });

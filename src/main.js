@@ -9,7 +9,7 @@ import { createScene } from './scene.js';
 import { coverPages, flags, pageSizes } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
-import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
+import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -161,7 +161,10 @@ function update() {
   const trim = trimSize(view, bleed);
   $('name').textContent = state.name;
   $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
-  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${mixedText(book.mixed)}`;
+  const name = trimName(trim);
+  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${name && !name.includes('×') ? `, ${name}` : ''}${mixedText(book.mixed)}`;
+  $('in-trim').value = name ?? '';
+  for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, TRIM_SIZES[o.value]); // larger than the page
   $('trim').dataset.status = book.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
@@ -536,10 +539,32 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
   });
 }
 
-// The fields show the settings remembered, or the defaults.
+// The fields show the settings remembered, or the defaults; the paper select the preset they are, if any.
 function showSettings() {
   for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = settings[k];
+  showPaper();
 }
+function showPaper() {
+  $('in-paper').value = paperName(Number($('in-grammage').value), Number($('in-volume').value), Number($('in-caliper').value)) ?? '';
+}
+// Presets (book.js): the option values are indexes into the lists, the empty value is "Other".
+$('in-trim').append(...TRIM_SIZES.map((s, i) => new Option(`${s.name.includes('×') ? '' : `${s.name}, `}${s.width} × ${s.height} mm`, i)));
+$('in-paper').append(...PAPERS.map((p, i) => new Option(p.name, i)));
+$('in-trim').addEventListener('change', (e) => {
+  const bleed = e.target.value && bleedFor(state.book.view, TRIM_SIZES[e.target.value]);
+  if (!bleed) return update(); // "Other": nothing to set; update() shows the size there is
+  state.book.bleed = bleed;
+  $('in-bleed').value = evenBleed(bleed) ?? '';
+  update();
+  renderPages(); // the crop to the trim changed
+});
+$('in-paper').addEventListener('change', (e) => {
+  const p = PAPERS[e.target.value];
+  if (!p) return;
+  $('in-grammage').value = p.grammage;
+  $('in-volume').value = p.volume;
+  $('in-grammage').dispatchEvent(new Event('input')); // computes the caliper, remembers and shows it
+});
 showSettings();
 $('reset-settings').addEventListener('click', () => {
   forgetSettings(storage);
@@ -560,6 +585,7 @@ for (const id of ['in-grammage', 'in-volume']) {
     if (!(c > 0)) return; // empty or zero while retyping
     state.caliper = $('in-caliper').value = round(c, 1);
     remember({ grammage, volume, caliper: state.caliper });
+    showPaper();
     update();
   });
 }
@@ -567,6 +593,7 @@ $('in-caliper').addEventListener('input', (e) => {
   if (!(Number(e.target.value) > 0)) return;
   state.caliper = Number(e.target.value);
   remember({ caliper: state.caliper });
+  showPaper();
   update();
 });
 

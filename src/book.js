@@ -12,6 +12,45 @@ export const DEFAULTS = Object.freeze({
   spineWarn: 1,
 });
 
+// Named trim sizes, mm: ISO 216 and common trade formats. Starting points, not a list of what is allowed.
+export const TRIM_SIZES = Object.freeze([
+  { name: 'A4', width: 210, height: 297 },
+  { name: 'A5', width: 148, height: 210 },
+  { name: 'A6', width: 105, height: 148 },
+  { name: 'B5', width: 176, height: 250 },
+  { name: 'B6', width: 125, height: 176 },
+  { name: '125 × 200', width: 125, height: 200 },
+  { name: '135 × 215', width: 135, height: 215 },
+  { name: '170 × 240', width: 170, height: 240 },
+]);
+
+// Typical book papers: caliper = g/m² × volume. The paper's own data sheet wins.
+export const PAPERS = Object.freeze([
+  { name: 'Uncoated offset, 80 g/m²', grammage: 80, volume: 1.3 },
+  { name: 'Uncoated offset, 90 g/m²', grammage: DEFAULTS.grammage, volume: DEFAULTS.volume },
+  { name: 'Book paper, 80 g/m² at volume 1.5', grammage: 80, volume: 1.5 },
+  { name: 'Bulky book paper, 80 g/m² at volume 1.8', grammage: 80, volume: 1.8 },
+]);
+
+const NAMED_MM = 0.5; // a trim this close to a named size is that size
+
+// The named size of a trim { width, height }, or null.
+export const trimName = (trim) =>
+  TRIM_SIZES.find((s) => Math.abs(s.width - trim.width) <= NAMED_MM && Math.abs(s.height - trim.height) <= NAMED_MM)?.name ?? null;
+
+// The bleed, as entered, that makes a page of `view` trim to `size`: the page less the size, shared out
+// evenly left and right, and head and tail. null when the page is smaller than the size.
+export function bleedFor(view, size) {
+  const [x0, y0, x1, y1] = view;
+  const x = ((x1 - x0) * PT - size.width) / 2;
+  const y = ((y1 - y0) * PT - size.height) / 2;
+  return x >= 0 && y >= 0 ? { left: x, right: x, top: y, bottom: y, edited: true } : null;
+}
+
+// The paper preset with these values, or null: one that is typed differently is the user's own.
+export const paperName = (grammage, volume, caliperUm) =>
+  PAPERS.find((p) => p.grammage === grammage && p.volume === volume && Math.abs(caliper(p.grammage, p.volume) - caliperUm) < 0.05)?.name ?? null;
+
 // Bleed per edge in mm from the page box (pdf.js `view`) and the TrimBox, both in points.
 // Without a TrimBox, every edge gets the default.
 export function detectBleed(view, trimBox, fallback = DEFAULTS.bleed) {
