@@ -1,0 +1,54 @@
+// What the PDFs are, from their page sizes alone (PLAN.md section 4): an interior, a cover, or both in one
+// file (case C). Pure functions, millimetres. A classification is a guess the user can change; nothing here
+// is applied silently.
+import { DEFAULTS, detectBleed, trimSize } from './book.js';
+
+const SAME_MM = 0.5; // pages this close in size count as the same size
+const COVER_HEIGHT_MM = 10; // a cover spread may be this much taller or shorter than the trim and still be one
+
+// A file as read by read.js → its pages' sizes and trims: { size, trim } per page, mm. Each page is
+// trimmed by its own TrimBox, or the default bleed: a combined file's cover pages are not the interior's size.
+export function pageSizes({ views, trimBoxes }) {
+  return views.map((view, i) => ({
+    size: trimSize(view, detectBleed(view, null, 0)),
+    trim: trimSize(view, detectBleed(view, trimBoxes[i] ?? null, DEFAULTS.bleed)),
+  }));
+}
+
+const same = (a, b) => Math.abs(a.width - b.width) <= SAME_MM && Math.abs(a.height - b.height) <= SAME_MM;
+
+// Whether a page of trim `spread` can be the cover spread of a book of trim `trim`: wider than two pages,
+// so it leaves a spine, and about as tall. How well it fits is the spine check's to say (cover.js).
+export const isSpreadFor = (spread, trim) =>
+  spread.width - 2 * trim.width > 0 && Math.abs(spread.height - trim.height) <= COVER_HEIGHT_MM;
+
+// How many of a file's first pages are its cover: the outside and inside spread, or the outside alone, when
+// they are spreads for the page that follows them (case C). 0 for a file that is all interior.
+export function coverPages(pages) {
+  const coverOf = (n) => pages.length > n && pages.slice(0, n).every((p) => isSpreadFor(p.trim, pages[n].trim));
+  return coverOf(2) ? 2 : coverOf(1) ? 1 : 0;
+}
+
+// A file on its own: 'combined' when it starts with a cover, 'cover' when it has one or two pages wider
+// than tall (a spread of two pages and a spine), otherwise 'interior'.
+export function role(pages) {
+  if (coverPages(pages)) return 'combined';
+  return pages.length <= 2 && pages[0].trim.width > pages[0].trim.height ? 'cover' : 'interior';
+}
+
+// The roles of the files dropped together (each a pageSizes list) and the case (PLAN.md section 1):
+// 'A' interior + cover, 'B' interior only, 'C' combined, or null when the files make no book together
+// (two interiors, two covers, a combined file and another): the user picks.
+export function classify(files) {
+  const roles = files.map(role);
+  const key = [...roles].sort().join('+');
+  const kase = { interior: 'B', combined: 'C', cover: null, 'cover+interior': 'A' }[key] ?? null;
+  return { roles, case: kase };
+}
+
+// The flags on an interior of `pages` (pageSizes, its first page first): an odd page count (the last leaf
+// has a blank back) and the pages, numbered from 1, whose size differs from page 1's.
+export const flags = (pages) => ({
+  odd: pages.length % 2 === 1,
+  mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) ? [] : [i + 1])),
+});

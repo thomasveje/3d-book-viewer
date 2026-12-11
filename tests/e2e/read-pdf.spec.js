@@ -36,6 +36,15 @@ test('detects a non-ISO size with 5 mm bleed and an odd page count', async ({ pa
   await expect(page.locator('#sheets')).toHaveText('61');
 });
 
+test('flags pages of another size', async ({ page }) => {
+  await open(page, 'interior_mixed');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm; page 7 is another size (mixed page sizes)');
+  await expect(page.locator('#trim')).toHaveAttribute('data-status', 'warn');
+  await open(page, 'interior');
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm');
+  await expect(page.locator('#trim')).toHaveAttribute('data-status', '');
+});
+
 test('recalculates when bleed and paper are edited', async ({ page }) => {
   await open(page, 'interior');
   await page.locator('#in-bleed').fill('0');

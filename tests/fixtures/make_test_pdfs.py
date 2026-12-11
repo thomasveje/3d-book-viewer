@@ -183,6 +183,24 @@ def rotate_page(src, dst, index):
         pdf.save(dst)
 
 
+def concatenate(dst, *srcs):
+    """One file of the pages of `srcs` in order, as a print PDF with the cover in front of the interior."""
+    parts = [pikepdf.open(src) for src in srcs]  # open until saved: the pages are copied then
+    with pikepdf.new() as pdf:
+        for part in parts:
+            pdf.pages.extend(part.pages)
+        pdf.save(dst)
+    for part in parts:
+        part.close()
+
+
+def replace_page(src, other, dst, index):
+    """Swap one page for the same page of another file, so the file has a page of another size."""
+    with pikepdf.open(src) as pdf, pikepdf.open(other) as o:
+        pdf.pages[index] = o.pages[index]
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -218,4 +236,8 @@ if __name__ == "__main__":
     cover(f"{out}/cover_inside_no_bleed_no_trimbox.pdf", 7.6, inside=True, inside_bleed=False, trimbox=False)
     # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
     cover(f"{out}/cover_1000.pdf", 59.1)
+    # Case C: cover and interior in one file, the cover first (outside only, or outside and inside)
+    concatenate(f"{out}/combined.pdf", f"{out}/cover.pdf", f"{out}/interior.pdf")
+    concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
+    replace_page(f"{out}/interior.pdf", f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_mixed.pdf", 6)  # page 7 larger
     print("ok")
