@@ -390,11 +390,8 @@ function withBorder(page, trimHeight) {
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.drawImage(page, BORDER_PX, BORDER_PX);
   const pxPerMm = page.height / trimHeight; // the page is rendered cropped to its trim
-  return {
-    texture: scene.texture(canvas),
-    u: (mm) => (mm * pxPerMm + BORDER_PX) / canvas.width,
-    v: (mm) => (mm * pxPerMm + BORDER_PX) / canvas.height,
-  };
+  const along = (px) => (mm) => (mm * pxPerMm + BORDER_PX) / px;
+  return { texture: scene.texture(canvas), u: along(canvas.width), v: along(canvas.height) };
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
