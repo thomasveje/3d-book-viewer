@@ -145,6 +145,15 @@ test('takes no paper with a negative weight or volume, even when the caliper com
   await expect(page.locator('#in-caliper')).toHaveValue('117');
 });
 
+test('takes no paper whose caliper overflows', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('1e308');
+  await page.locator('#in-volume').fill('1.8'); // 1.8e308 µm: Infinity
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await page.reload();
+  await expect(page.locator('#in-grammage')).toHaveValue('90');
+});
+
 test('works where the browser blocks storage', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
   await open(page, 'interior');

@@ -549,8 +549,10 @@ $('in-bleed').addEventListener('input', (e) => {
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const [grammage, volume] = [Number($('in-grammage').value), Number($('in-volume').value)];
-    if (!(grammage > 0 && volume > 0)) return; // empty or zero while retyping; two negatives make a positive caliper
-    state.caliper = $('in-caliper').value = round(caliper(grammage, volume), 1);
+    const c = caliper(grammage, volume);
+    // empty or zero while retyping; two negatives make a positive caliper; a huge g/m² an infinite one
+    if (!(grammage > 0 && volume > 0 && Number.isFinite(c))) return;
+    state.caliper = $('in-caliper').value = round(c, 1);
     remember({ grammage, volume, caliper: state.caliper });
     update();
   });
