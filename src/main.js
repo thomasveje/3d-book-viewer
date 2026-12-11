@@ -360,7 +360,7 @@ async function loadCover(file) {
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
-    const insideView = info.pages === 2 ? (await info.doc.getPage(2)).view : null; // its size is its own
+    const insideView = info.views[1] ?? null; // its size is its own
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     if (!state.cover) place(true);
     state.cover?.doc.loadingTask.destroy();
