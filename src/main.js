@@ -4,7 +4,7 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readCover, readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { CARD_CURL, CURL, leafShade, sides, stacks } from './geometry.js';
+import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
@@ -46,7 +46,7 @@ const state = {
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
-  coverStatus: '', // the cover being read, or why a file was refused as a cover
+  coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
   coverRefused: false, // coverStatus is a refusal, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
@@ -182,7 +182,7 @@ function drawBook() {
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
-  scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), sides(leaves, sheet, card(), a, b), trim); // a turn opens the book, if only partly
+  scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), st.layers, trim); // a turn opens the book, if only partly
   drawLeaf();
 }
 
@@ -356,6 +356,7 @@ async function loadCover(file) {
     state.cover?.doc.loadingTask.destroy();
     state.cover = { ...info, insideView, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.coverStatus = '';
+    setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
     renderCover();
     $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
@@ -407,8 +408,9 @@ function withBorder(page, trimHeight) {
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
-// until the new ones are ready, then are freed.
+// until the new ones are ready, then are freed (a new cover drops them first: loadCover).
 let coverRender = null; // AbortController of the render in progress
+let coverFailed = ''; // the status a failed render set, which the next render takes back
 function setCoverMaps(maps) {
   for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
   state.coverMaps = maps;
@@ -421,6 +423,7 @@ async function renderCover() {
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
   }
+  if (state.coverStatus === coverFailed) state.coverStatus = ''; // not a read in progress or a refusal
   $('scene').dataset.cover = 'rendering';
   const controller = (coverRender = new AbortController());
   const { signal } = controller;
@@ -437,7 +440,7 @@ async function renderCover() {
   } catch (e) {
     if (signal.aborted) return;
     setCoverMaps(null);
-    state.coverStatus = `Could not render ${cover.name}: ${e.message}`;
+    state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
     $('scene').dataset.cover = 'failed';
   }
   update();

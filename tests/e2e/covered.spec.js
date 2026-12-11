@@ -24,10 +24,26 @@ test('wraps the cover round the closed book', async ({ page }) => {
   await shot(page, 'covered-front.png');
 });
 
+// In the page: window.frontPixel() is the colour below the middle of the front, as just drawn. Read in the task
+// that drew it, before the browser shows it, once scene.js has drawn (in a microtask).
+const readFront = (page) => page.evaluate(() => {
+  window.frontPixel = async () => {
+    await new Promise(queueMicrotask);
+    const scene = document.getElementById('scene');
+    const copy = document.createElement('canvas');
+    copy.width = scene.width;
+    copy.height = scene.height;
+    const ctx = copy.getContext('2d');
+    ctx.drawImage(scene, 0, 0);
+    return { rendering: scene.dataset.cover, rgb: [...ctx.getImageData(scene.width / 2, scene.height * 0.8, 1, 1).data.slice(0, 3)] };
+  };
+});
+
 // A cover bleed typed renders the cover's pages afresh; the book drawn meanwhile keeps the artwork it has.
 test('keeps the cover artwork while the cover renders afresh', async ({ page }) => {
   await covered(page);
-  const front = await page.evaluate(async () => {
+  await readFront(page);
+  const front = await page.evaluate(() => {
     const type = (id, value) => {
       const input = document.getElementById(id);
       input.value = value;
@@ -35,17 +51,29 @@ test('keeps the cover artwork while the cover renders afresh', async ({ page }) 
     };
     type('in-cover-bleed', '3'); // the same bleed: the pages render afresh all the same
     type('in-card', '0.3'); // the book drawn again, its pages still rendering
-    await new Promise(queueMicrotask); // scene.js draws in a microtask
-    const scene = document.getElementById('scene');
-    const copy = document.createElement('canvas'); // read in the task that drew it, before the browser shows it
-    copy.width = scene.width;
-    copy.height = scene.height;
-    const ctx = copy.getContext('2d');
-    ctx.drawImage(scene, 0, 0);
-    return { rendering: scene.dataset.cover, rgb: [...ctx.getImageData(scene.width / 2, scene.height * 0.8, 1, 1).data.slice(0, 3)] };
+    return window.frontPixel();
   });
   expect(front.rendering).toBe('rendering');
   expect(Math.max(...front.rgb)).toBeLessThan(120); // the dark green front, not bare white card
+});
+
+// Another cover is bare card until its own pages arrive: never the old cover's artwork.
+test('shows a new cover as bare card while it renders', async ({ page }) => {
+  await covered(page);
+  await readFront(page);
+  const read = page.evaluate(() => new Promise((resolve) => {
+    const scene = document.getElementById('scene');
+    new MutationObserver((_, observer) => {
+      if (scene.dataset.cover !== 'rendering') return;
+      observer.disconnect();
+      // After the draw loadCover asks for once the render has started (an observer runs before that draw).
+      queueMicrotask(() => window.frontPixel().then(resolve));
+    }).observe(scene, { attributeFilter: ['data-cover'] });
+  }));
+  await page.locator('#cover-file').setInputFiles('tests/fixtures/out/cover_wrong_spine.pdf');
+  const front = await read;
+  expect(front.rendering).toBe('rendering');
+  expect(Math.min(...front.rgb)).toBeGreaterThan(200); // bare card, not the old cover's dark green
 });
 
 test('shows the cover on the spine', async ({ page }) => {
