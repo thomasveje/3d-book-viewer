@@ -1,9 +1,19 @@
 // Shared by the e2e specs. Fixtures come from tests/fixtures/make_test_pdfs.py.
 import { expect } from '@playwright/test';
 
+// Pick files, fixture names or { name, mimeType, buffer }, in the drop zone's input and wait until they are
+// read. The wizard opens for the first files of a visit and when files change what the book is made of:
+// Skip closes it, for the tests that are not about it.
+export async function pick(page, ...files) {
+  await page.locator('#file').setInputFiles(files.map((f) => (typeof f === 'string' ? `tests/fixtures/out/${f}.pdf` : f)));
+  await expect(page.locator('#drop')).toHaveAttribute('data-state', 'done');
+  const skip = page.getByRole('button', { name: 'Skip: use detected + defaults' });
+  if (await skip.isVisible()) await skip.click();
+}
+
 export const show = async (page, name) => {
   await page.goto('/');
-  await page.locator('#file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
+  await pick(page, name);
   await expect(page.locator('#scene')).toHaveAttribute('data-view', 'front'); // a new book opens on its front
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
 };

@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { show, view } from './helpers.js';
+import { show, view, pick } from './helpers.js';
 
 // M3's done criterion: a 1000-page PDF stays smooth (PLAN.md section 10). Pages are rendered on demand and
 // at most 40 are kept (section 4), so a long book costs no more than a short one.
@@ -29,7 +29,7 @@ test('draws a 1000-page book with no more work per frame than a 120-page one', a
   const calls = async (name, k, cover) => {
     await show(page, name);
     if (cover) {
-      await page.locator('#cover-file').setInputFiles(`tests/fixtures/out/${cover}.pdf`);
+      await pick(page, cover);
       await expect(page.locator('#cover-name')).toHaveText(`${cover}.pdf`);
       await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
     }

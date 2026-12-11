@@ -14,7 +14,6 @@ aside { padding: 0 1rem; overflow-y: auto; }
 #spread { min-width: 7em; font-variant-numeric: tabular-nums; }
 [hidden] { display: none !important; }
 @media (max-width: 50rem) { body { grid-template-columns: 1fr; grid-template-rows: auto 70vh; height: auto; } }
-.drop + .drop { margin-top: 0.5rem; }
 /* Check results, always in words too. Colours meet WCAG AA contrast on either scheme. */
 [data-status=ok] { color: #1e7a34; }
 [data-status=warn] { color: #8a5300; font-weight: 600; }
@@ -40,3 +39,11 @@ fieldset .choice input { width: auto; }
 fieldset label { display: flex; justify-content: space-between; gap: 1rem; margin: 0.4rem 0; }
 fieldset input { width: 7rem; }
 .note { font-size: 0.85em; opacity: 0.8; }
+#wizard { width: min(30rem, 90vw); max-height: 90vh; padding: 1rem 1.5rem; }
+#wizard::backdrop { background: #0006; }
+#wizard h2 { margin-top: 0; }
+#wizard .buttons { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }
+#wizard-list { padding-left: 1.2rem; }
+#wizard-list li { margin: 0.4rem 0; }
+#wizard-list label { display: flex; justify-content: space-between; gap: 1rem; }
+#files-taken { margin: 0.5rem 0; }

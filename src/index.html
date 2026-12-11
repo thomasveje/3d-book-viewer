@@ -12,15 +12,12 @@
   <p>See a book from its print-ready PDFs. They are read in your browser and never uploaded.</p>
 
   <label id="drop" class="drop">
-    <input id="file" type="file" accept="application/pdf,.pdf">
-    <span>Drop an interior PDF here, or click to choose one.</span>
-  </label>
-  <label id="cover-drop" class="drop">
-    <input id="cover-file" type="file" accept="application/pdf,.pdf">
-    <span>Optional: drop a cover PDF here, or click to choose one.</span>
+    <input id="file" type="file" accept="application/pdf,.pdf" multiple>
+    <span>Drop one or two PDFs here: the interior, the cover, or both in one file. Or click to choose them.</span>
   </label>
   <p id="cover-status" role="status"></p>
   <p id="status" role="status"></p>
+  <p id="files-taken" hidden><span id="files-text"></span> <button type="button" id="setup">Setup…</button></p>
 
   <section id="result" hidden>
     <h2 id="name"></h2>
@@ -53,35 +50,64 @@
     <legend>Interior settings</legend>
     <label>Trim size <select id="in-trim" autocomplete="off"><option value="">Other</option></select></label>
     <label>Bleed, every edge (mm) <input id="in-bleed" type="number" min="0" step="any"></label>
-    <label>Paper <select id="in-paper" autocomplete="off"><option value="">Other</option></select></label>
-    <label>Paper (g/m²) <input id="in-grammage" type="number" min="1" step="1" autocomplete="off"></label>
-    <label>Volume <input id="in-volume" type="number" min="0.1" step="0.05" autocomplete="off"></label>
-    <label>Caliper per sheet (µm) <input id="in-caliper" type="number" min="1" step="any" autocomplete="off"></label>
-    <p class="note">Defaults: 3 mm bleed, 90 g/m² paper at volume 1.3. These, the trim sizes besides ISO 216's
-      and the papers are typical European values, not standards: use your printer's figures where you have them. Caliper is g/m² × volume, or enter it directly.</p>
-    <p class="note">Paper, card thickness and tolerance are remembered in this browser.
-      <button type="button" id="reset-settings">Reset to defaults</button></p>
   </fieldset>
 
   <fieldset id="cover-settings" hidden>
     <legend>Cover settings</legend>
     <label>Cover bleed, every edge (mm) <input id="in-cover-bleed" type="number" min="0" step="any"></label>
+    <p class="note">Default: 3 mm, every edge, for a page without a TrimBox.</p>
+  </fieldset>
+
+  <fieldset id="binding" hidden>
+    <legend>Binding: paperback</legend>
     <label>Cover card thickness (mm) <input id="in-card" type="number" min="0" step="any" autocomplete="off"></label>
     <div class="choice" role="radiogroup" aria-labelledby="spine-from-label">
       <span id="spine-from-label">Spine in 3D from</span>
       <label><input type="radio" name="spine-from" value="paper" checked autocomplete="off"> paper calculation</label>
       <label><input type="radio" name="spine-from" value="cover" autocomplete="off"> cover</label>
     </div>
-    <p class="note">Defaults: 3 mm bleed when the cover has no TrimBox, 0.3 mm card (about 300 g/m²). From the paper
-      calculation, the book is as thick as the paper makes it and a spine designed for other paper shows as it
-      will print; from the cover, it is as thick as the cover's spine, to see the design as intended.</p>
+    <p class="note">Default: 0.3 mm card (about 300 g/m²). From the paper calculation, the book is as thick as the
+      paper makes it and a spine designed for other paper shows as it will print; from the cover, it is as thick
+      as the cover's spine, to see the design as intended.</p>
     <label>Spine and height OK within ± (mm) <input id="in-spine-ok" type="number" min="0" step="any" autocomplete="off"></label>
     <label>A warning up to ± (mm) <input id="in-spine-warn" type="number" min="0" step="any" autocomplete="off"></label>
     <p class="note">Tolerance: ±0.5 and ±1 mm by default, typical, not a standard: use your printer's. An error beyond.</p>
   </fieldset>
 
+  <fieldset id="paper" hidden>
+    <legend>Paper</legend>
+    <label>Preset <select id="in-paper" autocomplete="off"><option value="">Other</option></select></label>
+    <label>Weight (g/m²) <input id="in-grammage" type="number" min="1" step="1" autocomplete="off"></label>
+    <label>Volume <input id="in-volume" type="number" min="0.1" step="0.05" autocomplete="off"></label>
+    <label>Caliper per sheet (µm) <input id="in-caliper" type="number" min="1" step="any" autocomplete="off"></label>
+    <p class="note">Default: 90 g/m² at volume 1.3. The papers, the default, a 3 mm bleed and the trim sizes besides
+      ISO 216's are typical European values, not standards: use your printer's figures where you have them.
+      Caliper is g/m² × volume, or enter it directly.</p>
+    <p class="note">Paper, card thickness and tolerance are remembered in this browser.
+      <button type="button" id="reset-settings">Reset to defaults</button></p>
+  </fieldset>
+
   <p><a href="https://github.com/thomasveje/3d-book-viewer">Source on GitHub</a></p>
 </aside>
+<!-- The setup wizard (PLAN.md section 2): each step shows the panel's own sections, moved in while it is open. -->
+<dialog id="wizard" aria-labelledby="wizard-title">
+  <form method="dialog" id="wizard-form">
+    <h2 id="wizard-title"></h2>
+    <div id="wizard-body"></div>
+    <div hidden>
+      <section id="wizard-files">
+        <ul id="wizard-list"></ul>
+        <p id="wizard-case"></p>
+      </section>
+      <p id="wizard-unbound">Without a cover the book is its bare block: binding settings apply once a cover is added.</p>
+    </div>
+    <div class="buttons">
+      <button type="button" id="wizard-back">Back</button>
+      <button type="submit" id="wizard-skip" value="skip" formnovalidate>Skip: use detected + defaults</button>
+      <button type="button" id="wizard-next">Next</button>
+    </div>
+  </form>
+</dialog>
 <main id="viewer">
   <canvas id="scene"></canvas>
   <nav id="views" hidden>

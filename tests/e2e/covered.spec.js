@@ -1,12 +1,12 @@
 import { test, expect } from '@playwright/test';
-import { shot, show, view } from './helpers.js';
+import { shot, show, view, pick } from './helpers.js';
 
 // The paperback cover wrapped round the book (M4, PLAN.md section 10), from tests/fixtures/make_test_pdfs.py.
 const label = (page) => page.locator('#spread');
 const settled = (page) => expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
 // Pick a cover and wait until its pages are on the book.
 async function cover(page, name) {
-  await page.locator('#cover-file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
+  await pick(page, name);
   await expect(page.locator('#cover-name')).toHaveText(`${name}.pdf`); // read, so its render has started
   await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
   await settled(page);
@@ -70,7 +70,7 @@ test('shows a new cover as bare card while it renders', async ({ page }) => {
       queueMicrotask(() => window.frontPixel().then(resolve));
     }).observe(scene, { attributeFilter: ['data-cover'] });
   }));
-  await page.locator('#cover-file').setInputFiles('tests/fixtures/out/cover_wrong_spine.pdf');
+  await pick(page, 'cover_wrong_spine');
   const front = await read;
   expect(front.rendering).toBe('rendering');
   expect(Math.min(...front.rgb)).toBeGreaterThan(200); // bare card, not the old cover's dark green

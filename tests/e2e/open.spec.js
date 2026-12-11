@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { shot, show, view } from './helpers.js';
+import { shot, show, view, pick } from './helpers.js';
 
 // The open book and paging through it (M3, PLAN.md section 10).
 const label = (page) => page.locator('#spread');
@@ -154,12 +154,12 @@ test('shows page 1 under the open book from the front', async ({ page }) => {
 test('starts a new book closed', async ({ page }) => {
   await show(page, 'interior');
   await page.keyboard.press('End');
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_odd.pdf');
+  await pick(page, 'interior_odd');
   await expect(page.locator('#pages')).toContainText('121');
   await expect(label(page)).toHaveText('p. 1');
 });
 
-// A file that can't be read while a leaf turns stops the turn; the next book turns again. The page clock
+// A file that can't be read while a leaf turns changes nothing; the next book turns again. The page clock
 // drives the animation frames, so the file fails mid-turn every run.
 test('turns again after a file failed mid-turn', async ({ page }) => {
   const errors = [];
@@ -169,10 +169,10 @@ test('turns again after a file failed mid-turn', async ({ page }) => {
   await page.clock.pauseAt(Date.now() + 60_000);
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(100); // the turn is under way
-  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await pick(page, { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
-  await page.clock.runFor(100); // frames with no book
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf'); // same page, no reload
+  await page.clock.runFor(100); // the turn goes on
+  await pick(page, 'interior'); // same page, no reload
   await expect(label(page)).toHaveText('p. 1');
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(1000);

@@ -83,18 +83,33 @@ select to "Other".
 
 ### Wizard
 
-Shown when PDFs are loaded; every step shows what was detected and lets the
-user change it. It can be skipped ("use detected + defaults") and reopened.
+A native `<dialog>` over the view, one step at a time, with Back, Next and
+**Skip: use detected + defaults** on every step; Escape closes it like Skip,
+Enter in a field is Next. Each step shows the panel's own sections, moved into
+the dialog while it is open and back after, so the wizard and the panel are one
+set of fields and whatever is set in one shows in the other. **Setup…** under
+the drop zone reopens it on step 1.
 
-1. **Files:** drop one or two PDFs, at once or one at a time. The viewer
-   classifies them (interior / cover / combined, case A–C) and shows its guess.
-2. **Detected geometry:** page count, trim size, bleed (from TrimBox when
-   present), cover spread size. Odd page counts and pages of different sizes are
-   flagged.
-3. **Binding:** paperback or hardcover, with the binding values above.
-4. **Paper:** g/m² and volume, or caliper in µm directly. Presets for common
-   papers.
-5. **Result:** the check report (section 3) and into the 3D view.
+**When it opens (decision 2026-12-11, Thomas):** for the first files of a
+visit, when the files change what the book is made of (a cover joins an
+interior, a combined file comes, …), and when two files make no book
+together. A file that replaces one of the same kind goes straight in, so the
+edit, export, drop loop stays one step; the panel says what the files were
+taken as ("Interior and cover (case A).").
+
+1. **Files:** each file of the last drop with its page count and page size and
+   the role guessed (section 4): interior, cover, or interior and cover in one
+   file, which a select changes (cover only for one or two pages, combined only
+   for a file that starts with a cover spread), and the case in words.
+2. **Detected geometry:** the interior's and the cover's measurements with
+   their flags (odd page count, mixed page sizes, the spine check), trim size
+   and bleed.
+3. **Binding:** paperback: card thickness, spine in 3D from paper or cover,
+   and the tolerance. Hardcover joins this step in M6. Without a cover, a line
+   says binding applies once a cover is added.
+4. **Paper:** preset, g/m² and volume, or caliper in µm directly, with the
+   interior's measurements, block thickness included.
+5. **Result:** the check report (section 3) and **Show the book**.
 
 **Remembered settings:** the paper (g/m², volume, caliper), the card
 thickness and the spine tolerance belong to the user and their printer, not to a file, so they are
@@ -172,10 +187,10 @@ not replace the printer.
   rejected with a message, not supported. Print PDFs almost never use it, and
   supporting it would mean mapping every size and bleed edge through the rotation.
 - **Cover files:** page 1 is the outside spread (back · spine · front), an
-  optional page 2 the inside spread. A file with more pages is refused as a
-  cover; a cover and interior in one file (case C) is loaded as an interior and
-  split there. A combined file replaces both book and cover; removing its cover
-  or replacing its interior keeps the other part. Rotated pages are refused
+  optional page 2 the inside spread; a file with more pages can't be taken as a
+  cover. A cover and interior in one file (case C) is split as it is read. A
+  combined file replaces both book and cover; removing its cover or replacing
+  its interior keeps the other part. Rotated pages are refused
   as for interiors. The spine check and the cover's regions are pure functions
   in `cover.js`.
 - **Classifying files** (wizard step 1): by page size alone, never by file
@@ -411,22 +426,22 @@ is not offered.
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
-- **Loading a cover (decision 2026-12-10, Thomas):** the panel has a second,
-  explicit drop zone for the cover PDF under the interior's, so nothing is
-  guessed; recognising files by page size is the wizard's (M5). A file dropped
-  on the cover box is a cover, anywhere else an interior, or a combined file
-  whose first pages are taken as its cover (case C). A cover can come
-  before the interior, is kept when the interior is replaced, and has a
-  **Remove cover** button; a file refused as a cover is said under the cover
-  box and leaves the cover shown before. The cover's section, right under the
+- **Loading files (decision 2026-12-11, Thomas):** one drop zone takes one or
+  two PDFs, dropped anywhere on the page or picked; each is classified by page
+  size (section 4) and the wizard shows the guess and corrects it. An interior
+  replaces the book and keeps the cover, a cover joins or replaces the cover
+  and keeps the book, a combined file replaces both. A cover can come before
+  the interior and has a **Remove cover** button. A file that can't be read is
+  said under the drop zone and changes nothing. The cover's section, right under the
   interior's measurements so the check shows without scrolling, gives its trim
   size and bleed (with the inside spread's trim size when it differs from the
   outside's, flagged as mixed page sizes) and, once there is an interior, the spine check: OK / warning /
   error first, in words and colour, with how much the cover's spine is too wide
   or too narrow, then the designed and expected spine and the cover's height
-  against the trim (same tolerance). Interior and cover settings follow, the
-  cover's with its own bleed, card thickness (in mm, 0.3 mm default, Thomas
-  2026-12-10) and the tolerance (OK within and warning up to, in mm).
+  against the trim (same tolerance). The settings follow, in the wizard's
+  groups: interior (trim size, bleed), cover (its own bleed), binding (card
+  thickness in mm, 0.3 mm default, Thomas 2026-12-10, spine in 3D from, and
+  the tolerance: OK within and warning up to, in mm) and paper.
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
@@ -492,6 +507,11 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   than the trim (bare card at head and tail); and the panel's spine check in
   its colours; and a combined file, whose inside front cover and page 1 look
   exactly as from the two files.
+- The wizard: every fixture case (A in either order, B, C with one or two cover
+  pages, odd page count, mixed page sizes, a cover alone) is classified and
+  flagged; it opens again only when the case changes; roles change in step 1;
+  screenshots of the steps (panels, so made in the CI image like the spine
+  check's).
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book,
