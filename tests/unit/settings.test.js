@@ -28,6 +28,12 @@ it('keeps what another tab saved when saving a change', () => {
   expect(loadSettings(storage)).toEqual({ ...defaults(), caliper: 100, card: 0.5 });
 });
 
+it('stores only what was changed, so the rest follows the defaults', () => {
+  const storage = memory();
+  saveSettings(storage, { card: 0.25 });
+  expect(JSON.parse(storage().getItem('3d-book-viewer/settings'))).toEqual({ card: 0.25 });
+});
+
 it('drops values that make no sense', () => {
   const storage = memory();
   storage().setItem('3d-book-viewer/settings', JSON.stringify({ grammage: -1, volume: '1.5', caliper: null, card: 0, other: 3 }));
