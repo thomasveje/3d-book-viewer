@@ -183,6 +183,15 @@ not replace the printer.
   disposes what falls out, never a page still wanted, so memory stays the same for a
   1000-page book. A page that fails is reported once and not retried until the
   pages are rendered afresh.
+- **Cover pages** are rendered once each when the cover is loaded or its bleed
+  edited, each cropped to its own trim, and kept while it is loaded, outside the
+  page cache. Every panel shows its region of the page through its own texture
+  offset and repeat, so each page is uploaded once. Each texture has a border of
+  blank card, so a region reaching past the artwork shows bare card there.
+  Until they arrive, a new cover is bare card; one rendered afresh keeps its
+  pages until the new ones replace them.
+  A cover page that fails is reported, the cover left bare card, until the
+  cover is rendered afresh.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 
@@ -265,8 +274,8 @@ block (paper colour, fine stripe pattern like the other edges).
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
   to four times. The slider, Home and End jump without turning the leaves in
   between; so do the keys and buttons when the system asks for reduced motion.
-  Covers use the same code with no curl (hardcover) or a little curl
-  (paperback card). A turn back to the right uses the opposite curl, so the
+  Covers use the same code with no curl (hardcover) or a third of the curl
+  (paperback card), and the card's thickness. A turn back to the right uses the opposite curl, so the
   fore-edge leads that way too.
 - **Modules:** the stacks and their layers, the binding at the spine, the
   cover's spine panel and the turning leaf's curve are pure functions in
@@ -275,12 +284,19 @@ block (paper colour, fine stripe pattern like the other edges).
   spread label and where the reader is once a cover is added or removed are in
   `book.js`. Both count items, covers included when there is one. Both are
   unit-tested without WebGL.
+- **Cover (paperback):** each cover is a card as large as the trim, a layer of
+  its side bent like the leaves, with plain card edges. Its faces show the
+  cover's regions (section 4): outer front and back from cover page 1, inside
+  front and back from page 2, plain card without one. The regions are those of
+  a spine as thick as block and card by the paper calculation, so a cover
+  designed for other paper shows its spine artwork on the front and back, or
+  front and back artwork on the spine. A click on a cover turns it like a page.
 - **Spine:** the cover's spine panel follows the glued edge of the block, from
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
   folded flat under the gutter when it lies open in the middle. It is always as
   long as the book is thick (block + 2 × card), the width of the spine region
-  it shows.
+  it shows. It hides the faces of the layers at the spine.
 - **Reader's place:** adding a cover keeps the same leaves turned, and a closed
   book stays closed on the same side; removing it does the reverse, so a book
   open on the inside front cover closes on page 1.
@@ -385,7 +401,7 @@ later extra, not a v1 requirement.
 Source lives in `src/` (HTML, CSS, JS modules); a build step produces the static site in `dist/`.
 
 **App state:** `main.js` keeps one state object (the open document,
-measurements, bleed, paper, the cover's open document and measurements, card, leaves turned, the spread paging is heading for and
+measurements, bleed, paper, the cover's open document, measurements and rendered pages, card, leaves turned, the spread paging is heading for and
 the leaf turning) and one update function that draws the panel and the page bar
 from it; the 3D scene's two stacks and the turning leaf are fed from the same
 function. While a leaf turns, each animation frame moves the leaf and bends
@@ -408,7 +424,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported), a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
 - Unit tests for detection, the spine check and the cover regions.
@@ -420,11 +436,16 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   click that only works some of the time fails there).
 - Screenshot tests with Playwright in **Chromium, Firefox and WebKit** (WebKit
   stands in for Safari) of fixed states: closed front, spine, back, head, open
-  spread, mid-turn, wrong-spine mismatch, interior-only (coverless block), and
-  the panel's spine check in its colours.
+  spread, mid-turn, interior-only (coverless block); with a cover its front,
+  spine and back, inside front and back covers, the front cover mid-turn, and
+  the wrong-spine cover from the front (its spine artwork creeping on) and the
+  spine, an inside spread without bleed (the same as with), and a cover shorter
+  than the trim (bare card at head and tail); and the panel's spine check in
+  its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
-  settled and mid-turn, takes the same draw calls as one in the 120-page book.
+  settled and mid-turn, takes the same draw calls as one in the 120-page book,
+  with and without a cover.
   Frame rate itself is not tested: in CI, software WebGL shares the CPU with the
   other test workers, so it measures the machine more than the viewer.
 

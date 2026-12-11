@@ -141,6 +141,28 @@ test('refuses a file that is not a cover and keeps the cover shown', async ({ pa
   await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
 });
 
+test('says a cover could not be rendered until it renders afresh', async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+  await page.evaluate(() => { // the next 2D canvas is refused, once: the cover's outside fails
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (type !== '2d') return getContext.call(this, type, ...rest);
+      HTMLCanvasElement.prototype.getContext = getContext;
+      return null;
+    };
+  });
+  await page.locator('#in-cover-bleed').fill('2');
+  await expect(page.locator('#cover-status')).toHaveText('Could not render cover.pdf: no 2D canvas');
+  await expect(page.locator('#cover-status')).toHaveAttribute('data-status', 'error');
+  await page.locator('#in-cover-bleed').fill('3');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+  await expect(page.locator('#cover-status')).toBeEmpty();
+  await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
+});
+
 test('shows a cover being read as progress, not as an error', async ({ page }) => {
   await holdReads(page);
   await page.goto('/');

@@ -4,10 +4,10 @@ import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
 import { readCover, readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
-import { leafShade, stacks } from './geometry.js';
+import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPageBleed, spineCheck, spineStatus } from './cover.js';
-import { blockThickness, caliper, DEFAULTS, detectBleed, faces, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
+import { coverPageBleed, coverRegions, expectedSpine, spineCheck, spineStatus } from './cover.js';
+import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -41,13 +41,14 @@ const state = {
   name: '',
   book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
   cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
+  coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   card: DEFAULTS.card, // mm, last valid value
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
-  coverStatus: '', // the cover being read, or why a file was refused as a cover
-  coverRefused: false, // coverStatus is a refusal, shown as an error
+  coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
+  coverError: false, // coverStatus is an error (a refusal or a failed render), shown as one
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
-  k: 0, // leaves turned: 0 = closed front up, sheets = closed back up (PLAN.md section 5)
+  k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
@@ -78,7 +79,7 @@ function verdict(difference, what, more, less) {
 function showCover() {
   const { cover, book } = state;
   say('cover-status', state.coverStatus);
-  $('cover-status').dataset.status = state.coverRefused ? 'error' : '';
+  $('cover-status').dataset.status = state.coverError ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -106,6 +107,12 @@ function showCover() {
   $('cover-height').dataset.status = height.status;
 }
 
+// The book's items and their thickness (PLAN.md section 5): with a cover, a card on either side of the leaves.
+const covered = () => !!state.cover;
+const count = () => items(state.book.pages, covered());
+const card = () => (covered() ? state.card : null);
+const isCard = (i) => covered() && (i === 0 || i === count() - 1);
+
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
 // slider excepted, which follows the leaves turned by the keys and buttons.
 function update() {
@@ -128,13 +135,12 @@ function update() {
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
   $('block').textContent = `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet)`;
-  const leaves = sheets(pages);
-  $('turn').max = leaves;
+  $('turn').max = count();
   $('turn').value = state.target;
-  $('spread').textContent = spreadLabel(state.target, pages);
+  $('spread').textContent = spreadLabel(state.target, pages, covered());
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
-  $('next').disabled = state.target === leaves;
+  $('next').disabled = state.target === count();
   drawBook();
 }
 
@@ -147,11 +153,24 @@ function drawBook() {
   const sheet = state.caliper / 1000; // mm
   // The views frame the book as it lies at the target, so a view picked mid-turn fits once the leaves land;
   // Spine is disabled by those stacks, the rule presets uses: no spine preset while both stacks are there.
-  const end = stacks(trim, leaves, sheet, state.target);
+  const end = stacks(trim, leaves, sheet, state.target, card());
   $('views').querySelector('[data-view=spine]').disabled = Boolean(end.left && end.right);
   const leaf = loose();
-  const b = leaf ? stacks(trim, leaves - 1, sheet, leaf.leaf) : stacks(trim, leaves, sheet, state.k);
-  scene.setBook(b, end, Boolean(leaf || (b.left && b.right))); // a turn opens the book, if only partly
+  const [a, b] = leaf ? [leaf.leaf, leaf.leaf + 1] : [state.k, state.k];
+  const st = stacks(trim, leaves, sheet, a, card(), b);
+  // The cover wrapped round the block as the paper makes it (PLAN.md section 3): its spine region as wide as
+  // block and card, so a spine designed for other paper shows its artwork creeping onto front or back.
+  const { cover, coverMaps } = state;
+  const spine = expectedSpine(pages, state.caliper, state.card);
+  // Each panel's place on its page's texture (cover.js coverRegions, each page measured on its own size).
+  const uv = {};
+  for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
+    if (!map) continue;
+    const regions = coverRegions(map.trim, trim, spine); // the trim it was rendered for, as a new one renders
+    for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
+  }
+  scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
+  scene.setBook(st, end, Boolean(leaf || (st.left && st.right)), st.layers, trim); // a turn opens the book, if only partly
   drawLeaf();
 }
 
@@ -161,9 +180,9 @@ function drawLeaf() {
   if (!leaf) return scene.setLeaf(null);
   const { book } = state;
   const trim = trimSize(book.view, book.bleed);
-  const leaves = sheets(book.pages);
-  const sheet = state.caliper / 1000; // mm
-  scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, leaves, leaf.t) });
+  const cover = isCard(leaf.leaf);
+  const sheet = cover ? state.card : state.caliper / 1000; // mm
+  scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, count(), leaf.t), curl: cover ? CARD_CURL : CURL });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
@@ -193,20 +212,23 @@ const cache = scene && pageCache({
 // Which page each face shows now (book.js faces).
 function facesNow() {
   const leaf = loose();
-  return leaf ? faces(leaf.leaf, state.book.pages, leaf.leaf + 1) : faces(state.k, state.book.pages);
+  const { pages } = state.book;
+  return leaf ? faces(leaf.leaf, pages, leaf.leaf + 1, covered()) : faces(state.k, pages, state.k, covered());
 }
 
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
 function showPages() {
   const f = facesNow();
-  scene.setPages(Object.fromEntries(Object.entries(f).map(([face, n]) => [face, n && cache.get(n)])));
+  const map = (n) => (typeof n === 'string' ? scene.coverFace(n) : n && cache.get(n)); // a cover face or a page
+  scene.setPages(Object.fromEntries(Object.entries(f).map(([face, n]) => [face, map(n)])));
   $('scene').dataset.pages = state.pagesError ? 'failed' : cache.pending().length ? 'rendering' : 'done'; // for tests
 }
 
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = facesNow();
-  cache.want([...Object.values(f), ...pagesNear(state.target, state.book.pages)].filter(Boolean)); // repeats are harmless
+  const near = pagesNear(state.target, state.book.pages, covered());
+  cache.want([...Object.values(f), ...near].filter((n) => typeof n === 'number')); // repeats are harmless
   showPages();
 }
 
@@ -232,7 +254,7 @@ let raf = 0; // the animation frame asked for, 0 when none: one animation howeve
 // Turn leaves one at a time until k reaches k + `by` (clamped to the book).
 function turnBy(by) {
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return jumpTo(state.target + by); // no animation asked for
-  const target = Math.max(0, Math.min(sheets(state.book.pages), state.target + by));
+  const target = Math.max(0, Math.min(count(), state.target + by));
   if (target === state.target) return;
   state.target = target;
   state.turned = true;
@@ -243,7 +265,7 @@ function turnBy(by) {
 
 // Go straight to `k` leaves turned, without turning the leaves in between (the slider, Home and End).
 function jumpTo(k) {
-  state.k = state.target = Math.max(0, Math.min(sheets(state.book.pages), k));
+  state.k = state.target = Math.max(0, Math.min(count(), k));
   state.turn = null;
   state.turned = true;
   update();
@@ -312,33 +334,109 @@ async function load(file) {
 async function loadCover(file) {
   const me = ++state.coverLoading;
   state.coverStatus = `Reading ${file.name}…`;
-  state.coverRefused = false;
+  state.coverError = false;
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     const insideView = info.pages === 2 ? (await info.doc.getPage(2)).view : null; // its size is its own
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
+    if (!state.cover) place(true);
     state.cover?.doc.loadingTask.destroy();
     state.cover = { ...info, insideView, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.coverStatus = '';
+    setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
+    renderCover();
     $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
     state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
-    state.coverRefused = true;
+    state.coverError = true;
   }
   update();
+  if (state.book && scene) wantPages(); // the place in the book may have moved
 }
 
 function removeCover() {
   state.coverLoading++; // a cover still being read is dropped too
+  if (state.cover) place(false);
   state.cover?.doc.loadingTask.destroy();
   state.cover = null;
   state.coverStatus = '';
-  state.coverRefused = false;
+  state.coverError = false;
+  renderCover();
   update();
+  if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
   $('cover-file').focus(); // the button just hid itself: keep the keyboard where a cover is added
+}
+
+// Keep the reader's place as a cover comes (`on`) or goes: the same leaves turned (book.js coverPlace). A turn
+// under way lands at once.
+function place(on) {
+  if (!state.book) return;
+  state.k = state.target = coverPlace(state.target, state.book.pages, on);
+  state.turn = null;
+}
+
+// A cover page's texture, with a border of bare card round the artwork: where a panel reaches past the page
+// (a cover shorter than the trim, or a spine far wider than designed), the edge pixels the texture repeats are
+// blank, as in print. `trimHeight`: the page's, mm. With `u` and `v`, mm from the bottom left of the page's trim → texture coordinates.
+const BORDER_PX = 2;
+function withBorder(page, trimHeight) {
+  const canvas = document.createElement('canvas');
+  canvas.width = page.width + 2 * BORDER_PX;
+  canvas.height = page.height + 2 * BORDER_PX;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // times the card's colour, as the page is
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.drawImage(page, BORDER_PX, BORDER_PX);
+  const pxPerMm = page.height / trimHeight; // the page is rendered cropped to its trim
+  const along = (px) => (mm) => (mm * pxPerMm + BORDER_PX) / px;
+  return { texture: scene.texture(canvas), u: along(canvas.width), v: along(canvas.height) };
+}
+
+// The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
+// until the new ones are ready, then are freed (a new cover drops them first: loadCover).
+let coverRender = null; // AbortController of the render in progress
+let coverFailed = ''; // the status a failed render set, which the next render takes back
+function setCoverMaps(maps) {
+  for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
+  state.coverMaps = maps;
+}
+async function renderCover() {
+  coverRender?.abort();
+  const { cover } = state;
+  if (!scene || !cover) {
+    setCoverMaps(null);
+    if (scene) $('scene').dataset.cover = 'none'; // for tests
+    return;
+  }
+  if (state.coverStatus === coverFailed) { // not a read in progress or a refusal
+    state.coverStatus = '';
+    state.coverError = false;
+  }
+  $('scene').dataset.cover = 'rendering';
+  const controller = (coverRender = new AbortController());
+  const { signal } = controller;
+  try {
+    const maps = [];
+    for (let n = 1; n <= cover.pages; n++) {
+      const bleed = coverPageBleed(cover, n);
+      const trim = trimSize(n === 1 ? cover.view : cover.insideView, bleed);
+      maps.push({ ...withBorder(await renderPage(cover.doc, n, bleed, signal), trim.height), trim });
+    }
+    if (signal.aborted) return maps.forEach((m) => m.texture.dispose());
+    setCoverMaps({ outside: maps[0], inside: maps[1] ?? null });
+    $('scene').dataset.cover = 'done';
+  } catch (e) {
+    if (signal.aborted) return;
+    setCoverMaps(null);
+    state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
+    state.coverError = true;
+    $('scene').dataset.cover = 'failed';
+  }
+  update();
+  if (state.book) showPages(); // the cover's faces on the turning leaf, if it is a cover
 }
 
 // A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
@@ -361,7 +459,9 @@ $('in-card').addEventListener('input', (e) => {
   state.card = Number(e.target.value);
   update();
 });
-$('in-cover-bleed').addEventListener('input', (e) => typeBleed(state.cover, e.target.value));
+$('in-cover-bleed').addEventListener('input', (e) => {
+  if (typeBleed(state.cover, e.target.value)) renderCover(); // the crop to the cover's trim changed
+});
 $('cover-remove').addEventListener('click', removeCover);
 
 $('in-grammage').value = DEFAULTS.grammage;

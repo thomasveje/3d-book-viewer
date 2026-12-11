@@ -26,8 +26,13 @@ test('keeps memory bounded while jumping all through a 1000-page book', async ({
 // draw calls for a 1000-page book as for a 120-page one, settled and mid-turn.
 test('draws a 1000-page book with no more work per frame than a 120-page one', async ({ page }) => {
   await page.clock.install(); // to stop the turn halfway, as in open.spec.js
-  const calls = async (name, k) => {
+  const calls = async (name, k, cover) => {
     await show(page, name);
+    if (cover) {
+      await page.locator('#cover-file').setInputFiles(`tests/fixtures/out/${cover}.pdf`);
+      await expect(page.locator('#cover-name')).toHaveText(`${cover}.pdf`);
+      await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+    }
     await page.locator('#turn').fill(String(k));
     await view(page, 'Open');
     await settled(page);
@@ -41,4 +46,6 @@ test('draws a 1000-page book with no more work per frame than a 120-page one', a
     return [settledCalls, turning];
   };
   expect(await calls('interior_1000', 250)).toEqual(await calls('interior', 21));
+  // With a cover the book has a few more parts (two cards, the spine panel), however many pages it has.
+  expect(await calls('interior_1000', 251, 'cover_1000')).toEqual(await calls('interior', 22, 'cover'));
 });

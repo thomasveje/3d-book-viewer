@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { CURL, gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, thickness, turnBinding } from './geometry.js';
+import { gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -47,7 +47,8 @@ export function createScene(canvas) {
   const controls = new OrbitControls(camera, canvas);
   controls.addEventListener('change', render);
 
-  // The book as two stacks of leaves (PLAN.md section 5), each one box.
+  // The book as two sides (PLAN.md section 5), each drawn as its layers: the leaves as one box, and on a book
+  // with a cover the cover cards below and above them, each a box of its own.
   // Faces in BoxGeometry order: +x, −x, +y head, −y tail, +z the page facing up, −z the page facing the table.
   // The x faces map u to z and the y faces map v to z, so their stripes run in different texture directions.
   // Page textures need no flipping: on the +z face u runs left to right, so a left-hand page's outer edge is
@@ -57,13 +58,16 @@ export function createScene(canvas) {
   // A page texture is multiplied by the paper colour, as ink sits on the paper.
   const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
   const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter's shape and shading
-  // A stack whose spine is at local x = `spine` (+0.5 for the left stack, −0.5 for the right).
-  function stack(spine) {
-    const across = edgeTexture(); // lines vary along v
-    const along = edgeTexture();
-    along.rotation = Math.PI / 2; // lines vary along u
-    const xEdge = edge(along);
-    const yEdge = edge(across);
+  // A layer of a side whose spine is at local x = `spine` (+0.5 for the left side, −0.5 for the right): the
+  // leaves, with striped edges, or a cover `card`, whose edges are plain card. Its face at the spine is hidden
+  // under the cover's spine panel when the book has a cover.
+  function stack(spine, card = false) {
+    const across = card ? null : edgeTexture(); // lines vary along v
+    const along = card ? null : edgeTexture();
+    if (along) along.rotation = Math.PI / 2; // lines vary along u
+    const xEdge = card ? page() : edge(along);
+    const spineEdge = card ? page() : edge(along);
+    const yEdge = card ? page() : edge(across);
     const top = page();
     top.vertexColors = true; // the gutter shading; only the page facing up uses it
     const bottom = page();
@@ -71,23 +75,23 @@ export function createScene(canvas) {
     const position = geometry.attributes.position;
     const colors = new THREE.Float32BufferAttribute(new Float32Array(position.count * 3).fill(1), 3);
     geometry.setAttribute('color', colors);
-    const mesh = new THREE.Mesh(geometry, [xEdge, xEdge, yEdge, yEdge, top, bottom]);
+    const mesh = new THREE.Mesh(geometry, spine > 0 ? [spineEdge, xEdge, yEdge, yEdge, top, bottom] : [xEdge, spineEdge, yEdge, yEdge, top, bottom]);
     mesh.visible = false;
     scene.add(mesh);
     const flat = position.array.slice(); // the unit box
     const out = spine < 0 ? 1 : -1; // which way x runs away from the spine
     let shaped = null; // what the shape was worked out for
     let shaded = null; // and the shading: not every frame of a turn, as it doesn't change with the gutter
-    // Lay the unit box out as the stack box `b` bent at the spine as `side` of binding `g` gives it
-    // (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open book.
-    // The box fills the side from the bottom up; the rest, if any, is the turning leaf.
-    function shape(b, g, side, open) {
-      const [width, height, thick] = size(b);
-      const key = `${width} ${height} ${thick} ${g} ${side.h} ${open}`;
+    // Lay the unit box out as layer [z0, z1] of the side box `b` bent at the spine as `side` of binding `g`
+    // gives it (geometry.js sidePoint), in millimetres, and darken its top page toward the spine on an open
+    // book. What the side's layers leave of side.h, if anything, is the turning leaf.
+    function shape(b, [z0, z1], g, side, open) {
+      const [width, height] = size(b);
+      const key = `${width} ${height} ${z0} ${z1} ${g} ${side.h} ${open}`;
       if (key === shaped) return;
       shaped = key;
       for (let i = 0; i < position.count; i++) {
-        const u = (flat[3 * i + 2] + 0.5) * (thick / side.h);
+        const u = (z0 + (flat[3 * i + 2] + 0.5) * (z1 - z0)) / side.h;
         const [x, z] = sidePoint(g, side, Math.abs(flat[3 * i] - spine) * width, u);
         position.setXYZ(i, out * x, flat[3 * i + 1] * height, z);
       }
@@ -108,21 +112,96 @@ export function createScene(canvas) {
       mesh,
       top,
       bottom,
-      // Show the stack as this box (geometry.js stacks), bent at the spine as `side` of binding `g` gives
-      // it, or hide it for null. `open`: the book lies open, so the page on top darkens toward the gutter.
-      set(b, g, side, open) {
-        mesh.visible = !!b;
-        if (!b) return;
-        fitStripes(along, size(b)[2]);
-        fitStripes(across, size(b)[2]);
-        shape(b, g, side, open);
+      // Show layer [z0, z1] (geometry.js sides) of the side box `b` (geometry.js stacks), bent at the spine as
+      // `side` of binding `g` gives it, or hide it when either is null. `open`: the book lies open, so the
+      // page on top darkens toward the gutter. `covered`: the cover's spine panel hides the face at the spine.
+      set(b, layer, g, side, open, covered) {
+        mesh.visible = !!(b && layer);
+        if (!mesh.visible) return;
+        spineEdge.visible = !covered;
+        if (along) {
+          fitStripes(along, layer[1] - layer[0]);
+          fitStripes(across, layer[1] - layer[0]);
+        }
+        shape(b, layer, g, side, open);
       },
     };
   }
   const left = stack(0.5);
   const right = stack(-0.5);
+  // The cover cards: the front cover under the left side once turned and on top of the right one while the
+  // book is closed, the back cover under the right side and on top of the left one once closed back up.
+  const cards = { leftFront: stack(0.5, true), leftBack: stack(0.5, true), rightBack: stack(-0.5, true), rightFront: stack(-0.5, true) };
+  const sideOf = new Map([[left.mesh, 'left'], [right.mesh, 'right'], [cards.leftFront.mesh, 'left'], [cards.leftBack.mesh, 'left'],
+    [cards.rightBack.mesh, 'right'], [cards.rightFront.mesh, 'right']]);
+
+  // The cover's spine panel: a strip along geometry.js spinePath, the front cover's edge first.
+  const spineGeometry = new THREE.BufferGeometry();
+  const spinePositions = new THREE.Float32BufferAttribute(new Float32Array(3 * 2 * 3), 3);
+  const spineUv = new THREE.Float32BufferAttribute(new Float32Array(3 * 2 * 2), 2);
+  spineGeometry.setAttribute('position', spinePositions);
+  spineGeometry.setAttribute('uv', spineUv);
+  spineGeometry.setIndex([0, 2, 1, 1, 2, 3, 2, 4, 3, 3, 4, 5]);
+  const spineMaterial = page();
+  spineMaterial.side = THREE.DoubleSide; // the inside is glued to the block, never seen
+  const spinePanel = new THREE.Mesh(spineGeometry, spineMaterial);
+  spinePanel.visible = false;
+  scene.add(spinePanel);
+  let trimHeight = 0; // of the book shown, for the spine panel
+  function shapeSpine(b) {
+    const path = spinePath(b);
+    const along = [0];
+    for (let i = 1; i < path.length; i++) along.push(along[i - 1] + Math.hypot(path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]));
+    const total = along.at(-1) || 1;
+    path.forEach(([x, z], i) => {
+      spinePositions.setXYZ(2 * i, x, -trimHeight / 2, z);
+      spinePositions.setXYZ(2 * i + 1, x, trimHeight / 2, z);
+      const u = 1 - along[i] / total; // the spine region runs from the back cover's side (u 0) to the front's
+      spineUv.setXY(2 * i, u, 0);
+      spineUv.setXY(2 * i + 1, u, 1);
+    });
+    spinePositions.needsUpdate = spineUv.needsUpdate = true;
+    spineGeometry.computeVertexNormals();
+    spineGeometry.computeBoundingSphere();
+  }
+
+  // The cover's artwork: one texture per cover page, shown on each panel through its own offset and repeat
+  // (a texture of the same image, uploaded once). Region names as in cover.js coverRegions.
+  const panels = {}; // region name → texture
+  let coverMaps = null; // { outside, inside } of the cover shown
+  function setPanels(cover) {
+    if (coverMaps?.outside !== cover?.outside || coverMaps?.inside !== cover?.inside) {
+      for (const t of Object.values(panels)) t.dispose();
+      for (const k of Object.keys(panels)) delete panels[k];
+      coverMaps = cover && { outside: cover.outside, inside: cover.inside };
+      if (cover) {
+        for (const name of ['back', 'spine', 'front']) if (cover.outside) panels[name] = cover.outside.clone();
+        for (const name of ['insideFront', 'insideBack']) if (cover.inside) panels[name] = cover.inside.clone();
+      }
+    }
+    if (!cover) return;
+    for (const [name, t] of Object.entries(panels)) {
+      const { x, y } = cover.uv[name];
+      t.offset.set(x[0], y[0]);
+      t.repeat.set(x[1] - x[0], y[1] - y[0]);
+    }
+  }
+  // Each card's faces: up (+z) and down (−z), lying where it lies.
+  const CARD_FACES = { leftFront: ['insideFront', 'front'], leftBack: ['back', 'insideBack'], rightBack: ['insideBack', 'back'], rightFront: ['front', 'insideFront'] };
+  function showPanels() {
+    for (const [card, [up, down]] of Object.entries(CARD_FACES)) {
+      setMap(cards[card].top, panels[up]);
+      setMap(cards[card].bottom, panels[down]);
+    }
+    setMap(spineMaterial, panels.spine);
+  }
+  function setMap(material, map) {
+    if (material.map === (map ?? null)) return;
+    material.map = map ?? null;
+    material.needsUpdate = true;
+  }
   let framed = { left: null, right: null }; // the stacks the views frame
-  let shown = { b: null, open: false }; // the stacks setBook shows
+  let shown = { b: null, open: false, layers: null }; // the stacks setBook shows, and their layers
   let pending = null; // the binding the stacks are still to be bent to (bend)
   // Bend the stacks shown at the spine as binding `b` gives it (geometry.js restBinding or turnBinding), once,
   // before they are next drawn or picked: as a turn starts or ends, setBook and setLeaf both ask for it.
@@ -132,8 +211,17 @@ export function createScene(canvas) {
   }
   function bent() {
     if (!pending) return;
-    left.set(shown.b?.left ?? null, pending.g, pending.left, shown.open);
-    right.set(shown.b?.right ?? null, pending.g, pending.right, shown.open);
+    const { b, open, layers } = shown;
+    const covered = !!coverMaps;
+    const set = (stack, side, layer) => stack.set(b?.[side] ?? null, layer, pending.g, pending[side], open, covered);
+    set(left, 'left', layers?.left.leaves ?? null);
+    set(right, 'right', layers?.right.leaves ?? null);
+    set(cards.leftFront, 'left', covered && layers?.left.front);
+    set(cards.leftBack, 'left', covered && layers?.left.back);
+    set(cards.rightBack, 'right', covered && layers?.right.back);
+    set(cards.rightFront, 'right', covered && layers?.right.front);
+    spinePanel.visible = covered && !!b;
+    if (spinePanel.visible) shapeSpine(pending);
     pending = null;
   }
 
@@ -204,10 +292,11 @@ export function createScene(canvas) {
 
   return {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
-    // for null; the views frame `f`, the same unless given. `open`: the pages on top run down into a gutter.
-    // The camera stays where it is.
-    setBook(b, f = b, open = false) {
-      shown = { b, open };
+    // for null, drawn as its `layers` (geometry.js sides); the views frame `f`. `open`: the pages on top run
+    // down into a gutter. `trim`: the page size. The camera stays where it is.
+    setBook(b, f, open, layers, trim) {
+      shown = { b, open, layers };
+      trimHeight = trim?.height ?? 0;
       bend(restBinding(b ?? {}));
       framed = f ?? { left: null, right: null };
       render();
@@ -219,18 +308,31 @@ export function createScene(canvas) {
       t.anisotropy = renderer.capabilities.getMaxAnisotropy();
       return t;
     },
+    // Wrap the cover around the book, or take it off for null: { outside, inside } textures of its pages
+    // (inside null without a second page; made by texture()) and `uv`, each panel's rectangle on its page's
+    // texture ({ x: [u0, u1], y: [v0, v1] }, region names as in cover.js coverRegions). Called again whenever
+    // the rectangles change.
+    setCover(cover) {
+      setPanels(cover);
+      showPanels();
+      bend(restBinding(shown.b ?? {})); // the spine panel and the layers' spine faces
+      render();
+    },
+    // The texture of a cover face ('front', 'insideFront', 'insideBack', 'back') for setPages, or undefined
+    // while it isn't rendered.
+    coverFace: (name) => panels[name],
     // Show the leaf being turned, `t` from 0 (lying on the right) to 1 (lying on the left), `sheet` mm thick,
     // between the stacks setBook shows, both bent at the spine as geometry.js turnBinding gives it (the
     // stacks setBook bent are bent again, every frame), or hide it for null. `back` for a turn back to the right, which
     // curls the other way so the fore-edge leads. Trim size in mm. `shade`: how much of the gutter shading the
-    // leaf takes (geometry.js leafShade).
+    // leaf takes (geometry.js leafShade). `curl`: as geometry.js leafCurve takes it, the paper's or the card's.
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
       if (leaf) {
-        const { t, trim, sheet, back, shade } = leaf;
+        const { t, trim, sheet, back, shade, curl } = leaf;
         const bound = turnBinding(thickness(shown.b?.left), thickness(shown.b?.right), sheet, t, trim.width);
         bend(bound);
-        const points = leafCurve(t, trim.width, back ? -CURL : CURL);
+        const points = leafCurve(t, trim.width, back ? -curl : curl);
         points.forEach(([x, z], i) => {
           const s = (i * trim.width) / LEAF_SEGMENTS; // the points are evenly spaced from the hinge
           const zi = leafBase(bound, s, t) + z;
@@ -265,10 +367,10 @@ export function createScene(canvas) {
       const r = canvas.getBoundingClientRect();
       bent();
       raycaster.setFromCamera(new THREE.Vector2(((x - r.left) / r.width) * 2 - 1, 1 - ((y - r.top) / r.height) * 2), camera);
-      const meshes = [left.mesh, right.mesh].filter((m) => m.visible);
+      const meshes = [...sideOf.keys()].filter((m) => m.visible);
       const hit = raycaster.intersectObjects(meshes)[0];
       if (!hit || hit.face.materialIndex !== 4) return null; // 4: the +z face, the page facing up
-      return hit.object === left.mesh ? 'left' : 'right';
+      return sideOf.get(hit.object);
     },
     // Look at the book from a preset: 'front', 'spine', 'back' or 'open' (geometry.js presets).
     view(name) {
