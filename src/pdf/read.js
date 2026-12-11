@@ -42,5 +42,5 @@ export const readInterior = (pdfjs, bytes, options = {}) => read(pdfjs, bytes, o
 // `view` is page 1's; page 2's size is its own (`views[1]`, `trimBoxes[1]`), PLAN.md section 4.
 export const readCover = (pdfjs, bytes, options = {}) =>
   read(pdfjs, bytes, options, (doc) => {
-    if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}. A file with the cover and the interior together is opened as an interior.`);
+    if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}. Open an interior, or a cover and interior in one file, as the interior.`);
   });
