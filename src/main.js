@@ -492,6 +492,7 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
 $('in-grammage').value = DEFAULTS.grammage;
 $('in-volume').value = DEFAULTS.volume;
 $('in-caliper').value = state.caliper;
+document.querySelector(`[name=spine-from][value=${state.spineFrom}]`).checked = true; // over Firefox's restored choice
 
 $('in-bleed').addEventListener('input', (e) => {
   if (typeBleed(state.book, e.target.value)) renderPages(); // the crop to the trim changed

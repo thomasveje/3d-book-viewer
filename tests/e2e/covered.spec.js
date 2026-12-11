@@ -212,3 +212,9 @@ test("says when the cover's spine leaves no room for the card", async ({ page })
   await page.getByLabel('Cover card thickness (mm)').fill('7'); // 2 × 7 mm card, more than the 12 mm spine
   await expect(page.locator('#block')).toHaveText("7.02 mm (117 µm per sheet; the cover's spine leaves no room for the card)");
 });
+
+test('starts on the paper after a reload, whatever the browser restores', async ({ page }) => {
+  await fromCover(page);
+  await page.reload(); // Firefox keeps a checked radio over a reload
+  await expect(page.locator('[name=spine-from][value=paper]')).toBeChecked(); // hidden until a cover is loaded
+});
