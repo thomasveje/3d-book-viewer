@@ -160,7 +160,7 @@ not replace the printer.
   name, in pure functions in `classify.js`. `read.js` opens every page anyway
   (to refuse rotated ones) and keeps each page's size. A page is a **cover
   spread** for an interior of trim w × h when its trim (by its own TrimBox, or
-  the 3 mm default) is wider than 2 × w, leaving a spine, and within 10 mm of h
+  the 3 mm default) is more than 0.5 mm wider than 2 × w, leaving a spine, and within 10 mm of h
   in height; how well it fits is the spine check's to say. A file whose first
   page, or first two pages, are cover spreads for the page after them is
   combined (case C): those pages are its cover, the rest its interior. Otherwise

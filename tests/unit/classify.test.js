@@ -85,6 +85,7 @@ describe('isSpreadFor', () => {
   it('needs room for a spine and about the same height', () => {
     expect(isSpreadFor({ width: 303.6, height: 210 }, A5)).toBe(true);
     expect(isSpreadFor({ width: 296, height: 210 }, A5)).toBe(false); // no spine
+    expect(isSpreadFor({ width: 296.2, height: 210 }, A5)).toBe(false); // two pages, rounded: no spine either
     expect(isSpreadFor({ width: 303.6, height: 214 }, A5)).toBe(true); // 4 mm taller: the check reports it
     expect(isSpreadFor({ width: 303.6, height: 225 }, A5)).toBe(false);
   });
