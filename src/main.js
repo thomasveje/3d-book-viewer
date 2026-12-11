@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPages, flags, pageSizes } from './classify.js';
+import { coverPages, flags, interiorSizes, mixedText, pageSizes } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -40,8 +40,9 @@ try {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, first, pages, view, views, trimBoxes, bleed, mixed }; doc is the open pdf.js document, its
-  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, mixed the pages whose size differs from page 1's
+  book: null, // { doc, first, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, its
+  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, flags the odd page count and mixed
+  // page sizes (classify.js)
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
@@ -68,13 +69,6 @@ function bleedText(bleed) {
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   return `${amount} (${source})`;
-}
-// "; page 7 is another size", or the first few of many pages: the book is drawn at page 1's size.
-function mixedText(mixed) {
-  if (!mixed.length) return '';
-  const MAX = 5;
-  const list = mixed.slice(0, MAX).join(', ') + (mixed.length > MAX ? ` and ${mixed.length - MAX} more` : '');
-  return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
 }
 const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
 const LIMIT = { ok: `within ±${DEFAULTS.spineOk} mm`, warn: `over ±${DEFAULTS.spineOk} mm`, error: `over ±${DEFAULTS.spineWarn} mm` };
@@ -154,9 +148,9 @@ function update() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   $('name').textContent = state.name;
-  $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
-  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${mixedText(book.mixed)}`;
-  $('trim').dataset.status = book.mixed.length ? 'warn' : '';
+  $('pages').textContent = book.flags.odd ? `${pages} (odd: the last leaf has a blank back)` : pages;
+  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${mixedText(book.flags.mixed)}`;
+  $('trim').dataset.status = book.flags.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
@@ -356,9 +350,9 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     const old = [state.book?.doc, state.cover?.doc];
-    const sizes = pageSizes(info);
-    const cover = coverPages(sizes);
-    state.book = { ...part(info, cover), bleed: detectBleed(info.views[cover], info.trimBoxes[cover]), mixed: flags(sizes.slice(cover)).mixed };
+    const cover = coverPages(pageSizes(info));
+    const p = part(info, cover);
+    state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
     if (cover) {
       state.coverLoading++; // a cover file still being read is dropped: this one is newer
       state.cover = coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`);

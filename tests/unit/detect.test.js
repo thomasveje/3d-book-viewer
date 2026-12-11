@@ -58,6 +58,10 @@ it('keeps the document open for rendering', async () => {
   await doc.loadingTask.destroy();
 });
 
+it('rejects a PDF without pages', async () => {
+  await expect(readInterior(pdfjs, fixture('no_pages'))).rejects.toThrow('The PDF has no pages.');
+});
+
 it('rejects a PDF with a rotated page', async () => {
   await expect(readInterior(pdfjs, fixture('interior_rotated'))).rejects.toThrow('Page 60 is rotated');
 });
