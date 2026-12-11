@@ -41,7 +41,7 @@ const state = {
   name: '',
   book: null, // { doc, pages, view, trimBoxes, bleed }; doc is the open pdf.js document, bleed page 1's
   cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
-  coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page)
+  coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   card: DEFAULTS.card, // mm, last valid value
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
@@ -166,7 +166,7 @@ function drawBook() {
   const uv = {};
   for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
-    const regions = coverRegions(trimSize(n === 1 ? cover.view : cover.insideView, coverPageBleed(cover, n)), trim, spine);
+    const regions = coverRegions(map.trim, trim, spine); // the trim it was rendered for, as a new one renders
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
@@ -397,14 +397,18 @@ function withBorder(page, trimHeight) {
   };
 }
 
-// The cover's pages as textures, rendered afresh for a new cover or cover bleed; the old ones are freed.
+// The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
+// until the new ones are ready, then are freed.
 let coverRender = null; // AbortController of the render in progress
+function setCoverMaps(maps) {
+  for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
+  state.coverMaps = maps;
+}
 async function renderCover() {
   coverRender?.abort();
-  for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
-  state.coverMaps = null;
   const { cover } = state;
   if (!scene || !cover) {
+    setCoverMaps(null);
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
   }
@@ -415,14 +419,15 @@ async function renderCover() {
     const maps = [];
     for (let n = 1; n <= cover.pages; n++) {
       const bleed = coverPageBleed(cover, n);
-      const { height } = trimSize(n === 1 ? cover.view : cover.insideView, bleed);
-      maps.push(withBorder(await renderPage(cover.doc, n, bleed, signal), height));
+      const trim = trimSize(n === 1 ? cover.view : cover.insideView, bleed);
+      maps.push({ ...withBorder(await renderPage(cover.doc, n, bleed, signal), trim.height), trim });
     }
     if (signal.aborted) return maps.forEach((m) => m.texture.dispose());
-    state.coverMaps = { outside: maps[0], inside: maps[1] ?? null };
+    setCoverMaps({ outside: maps[0], inside: maps[1] ?? null });
     $('scene').dataset.cover = 'done';
   } catch (e) {
     if (signal.aborted) return;
+    setCoverMaps(null);
     state.coverStatus = `Could not render ${cover.name}: ${e.message}`;
     $('scene').dataset.cover = 'failed';
   }
