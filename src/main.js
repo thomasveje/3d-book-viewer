@@ -357,12 +357,7 @@ async function load(file) {
     state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
     if (cover) {
       state.coverLoading++; // a cover file still being read is dropped: this one is newer
-      state.cover = coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`);
-      state.coverStatus = '';
-      state.coverError = false;
-      setCoverMaps(null);
-      renderCover();
-      $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
+      setCover(coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`));
     }
     closeUnused(...old);
     state.name = cover ? `${file.name}, pages ${cover + 1}–${info.pages}` : file.name;
@@ -396,12 +391,8 @@ async function loadCover(file) {
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     if (!state.cover) place(true);
     const old = state.cover?.doc;
-    state.cover = coverOf(part(info, 0), file.name);
+    setCover(coverOf(part(info, 0), file.name));
     closeUnused(old);
-    state.coverStatus = '';
-    setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
-    renderCover();
-    $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
     if (me !== state.coverLoading) return;
     const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
@@ -410,6 +401,16 @@ async function loadCover(file) {
   }
   update();
   if (state.book && scene) wantPages(); // the place in the book may have moved
+}
+
+// Show `cover` in place of the one before: from its own file or a combined one.
+function setCover(cover) {
+  state.cover = cover;
+  state.coverStatus = '';
+  state.coverError = false;
+  setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
+  renderCover();
+  $('in-cover-bleed').value = evenBleed(cover.bleed) ?? '';
 }
 
 function removeCover() {
