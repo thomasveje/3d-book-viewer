@@ -25,9 +25,10 @@ export function loadSettings(storage) {
   return settings;
 }
 
-export function saveSettings(storage, settings) {
+// The changes over what is stored, so a change in one tab keeps what another tab saved.
+export function saveSettings(storage, changes) {
   try {
-    storage().setItem(KEY, JSON.stringify(settings));
+    storage().setItem(KEY, JSON.stringify({ ...loadSettings(storage), ...changes }));
   } catch {
     // no storage: forgotten at the next visit
   }

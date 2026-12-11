@@ -21,6 +21,13 @@ it('remembers what was saved', () => {
   expect(loadSettings(storage)).toEqual(defaults());
 });
 
+it('keeps what another tab saved when saving a change', () => {
+  const storage = memory();
+  saveSettings(storage, { card: 0.5 }); // tab B
+  saveSettings(storage, { caliper: 100 }); // tab A, which still shows card 0.3
+  expect(loadSettings(storage)).toEqual({ ...defaults(), caliper: 100, card: 0.5 });
+});
+
 it('drops values that make no sense', () => {
   const storage = memory();
   storage().setItem('3d-book-viewer/settings', JSON.stringify({ grammage: -1, volume: '1.5', caliper: null, card: 0, other: 3 }));
