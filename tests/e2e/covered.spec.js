@@ -207,10 +207,10 @@ test('goes back to the paper', async ({ page }) => {
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
 });
 
-test("says when the cover's spine leaves no room for the card", async ({ page }) => {
+test("says when the cover's spine is too narrow for the card", async ({ page }) => {
   await fromCover(page);
   await page.getByLabel('Cover card thickness (mm)').fill('7'); // 2 × 7 mm card, more than the 12 mm spine
-  await expect(page.locator('#block')).toHaveText("7.02 mm (117 µm per sheet; the cover's spine leaves no room for the card)");
+  await expect(page.locator('#block')).toHaveText("7.02 mm (117 µm per sheet; the cover's spine is too narrow for the card)");
 });
 
 test('starts on the paper after a reload, whatever the browser restores', async ({ page }) => {

@@ -150,7 +150,7 @@ function update() {
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
   const block = coverBlock();
-  const noRoom = askedCover() ? "; the cover's spine leaves no room for the card" : '';
+  const noRoom = askedCover() ? "; the cover's spine is too narrow for the card" : '';
   $('block').textContent = block !== null
     ? `${fmt(block, 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
     : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet${noRoom})`;
