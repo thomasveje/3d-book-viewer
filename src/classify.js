@@ -10,7 +10,7 @@ const COVER_HEIGHT_MM = 10; // a cover spread may be this much taller or shorter
 // trimmed by its own TrimBox, or the default bleed: a combined file's cover pages are not the interior's size.
 export function pageSizes({ views, trimBoxes }) {
   return views.map((view, i) => ({
-    size: trimSize(view, detectBleed(view, null, 0)),
+    size: trimSize(view, { left: 0, right: 0, top: 0, bottom: 0 }), // the whole page
     trim: trimSize(view, detectBleed(view, trimBoxes[i] ?? null, DEFAULTS.bleed)),
   }));
 }
