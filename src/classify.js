@@ -39,6 +39,9 @@ export const part = (info, from, to = info.pages) => ({
   doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
 });
 
+// "page 3" or "pages 3–122", numbered from 1: a part's pages in the panel.
+export const pagesText = ({ first, pages }) => (pages === 1 ? `page ${first + 1}` : `pages ${first + 1}–${first + pages}`);
+
 // A file on its own: 'combined' when it starts with a cover, 'cover' when it has one or two pages wider
 // than tall (a spread of two pages and a spine), otherwise 'interior'.
 // shortcut: a landscape interior of one or two pages reads as a cover; the user corrects it in the wizard.

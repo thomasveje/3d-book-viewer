@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPages, flags, interiorSizes, mixedText, pageSizes, part } from './classify.js';
+import { coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -352,10 +352,11 @@ async function load(file) {
     state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
     if (cover) {
       state.coverLoading++; // a cover file still being read is dropped: this one is newer
-      setCover(coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`));
+      const c = part(info, 0, cover);
+      setCover(coverOf(c, `${file.name}, ${pagesText(c)}`));
     }
     closeUnused(...old);
-    state.name = cover ? `${file.name}, pages ${cover + 1}–${info.pages}` : file.name;
+    state.name = cover ? `${file.name}, ${pagesText(p)}` : file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
     state.turn = null;
