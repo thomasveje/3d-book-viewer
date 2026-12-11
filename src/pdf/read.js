@@ -6,7 +6,7 @@ import { readTrimBoxes } from './boxes.js';
 // which may fail: then `trimBoxes` is empty. `check(doc)` may refuse the file by throwing.
 // `bytes` is handed to pdf.js without a copy (print PDFs can be hundreds of MB), so it is
 // unusable afterwards. The returned `doc` stays open for rendering pages; the caller closes it
-// with `doc.loadingTask.destroy()` when another file replaces it (PLAN.md section 4).
+// with `doc.loadingTask.destroy()` once nothing uses it (a combined file's serves book and cover, PLAN.md section 4).
 async function read(pdfjs, bytes, options, check = () => {}) {
   let trimBoxes = [];
   try {
@@ -38,9 +38,9 @@ async function read(pdfjs, bytes, options, check = () => {}) {
 export const readInterior = (pdfjs, bytes, options = {}) => read(pdfjs, bytes, options);
 
 // A cover PDF: page 1 the outside spread (back, spine, front), an optional page 2 the inside spread.
-// A file with more pages is refused: a cover and interior in one file is the wizard's case C (PLAN.md section 10).
+// A file with more pages is refused: a cover and interior in one file (case C) is read as an interior and split.
 // `view` is page 1's; page 2's size is its own (`views[1]`, `trimBoxes[1]`), PLAN.md section 4.
 export const readCover = (pdfjs, bytes, options = {}) =>
   read(pdfjs, bytes, options, (doc) => {
-    if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}.`);
+    if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}. Open an interior, or a cover and interior in one file, as the interior.`);
   });
