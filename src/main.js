@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { classify, coverPages, flags, interiorSizes, mixedText, pageSizes } from './classify.js';
+import { classify, coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
@@ -47,7 +47,7 @@ const remember = (changes) => saveSettings(storage, Object.assign(settings, chan
 const state = {
   name: '',
   book: null, // { doc, first, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, its
-  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, flags the odd page count and mixed
+  // pages first + 1 … first + pages the book's (classify.js part), bleed page 1's, flags the odd page count and mixed
   // page sizes (classify.js)
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
@@ -339,11 +339,6 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-// Pages `from` … `to` − 1 of a file read by read.js, as a file of their own: all of a file, or the cover or
-// the interior of a combined one (case C). `first` is how many of the document's pages come before them.
-const part = (info, from, to = info.pages) => ({
-  doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
-});
 // A cover { …part, name, bleed, insideView }: page 1's bleed, and page 2's size when there is one (its own).
 const coverOf = (p, name) => ({ ...p, name, bleed: detectBleed(p.view, p.trimBoxes[0]), insideView: p.views[1] ?? null });
 
@@ -400,8 +395,10 @@ function apply(files) {
     else if (role === 'interior') setBook(part(info, 0), name);
     else {
       const n = coverPages(sizes);
-      setCover(part(info, 0, n), `${name}, ${n === 2 ? 'pages 1–2' : 'page 1'}`);
-      setBook(part(info, n), `${name}, pages ${n + 1}–${info.pages}`);
+      const c = part(info, 0, n);
+      const p = part(info, n);
+      setCover(c, `${name}, ${pagesText(c)}`);
+      setBook(p, `${name}, ${pagesText(p)}`);
     }
   }
   closeUnused(...old);
