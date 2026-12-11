@@ -209,6 +209,14 @@ def inset_trimbox(src, dst, index, by):
         pdf.save(dst)
 
 
+def keep_first_trimbox(src, dst):
+    """Drop the TrimBox from every page but page 1, as some tools write it."""
+    with pikepdf.open(src) as pdf:
+        for page in pdf.pages[1:]:
+            del page.obj.TrimBox
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -249,4 +257,6 @@ if __name__ == "__main__":
     concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
     replace_page(f"{out}/interior.pdf", f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_mixed.pdf", 6)  # page 7 larger
     inset_trimbox(f"{out}/interior.pdf", f"{out}/interior_mixed_trim.pdf", 6, 5 * mm)  # page 7 trimmed 10 mm smaller
+    # Page 1's 5 mm bleed applies to the pages without a TrimBox, not the 3 mm default: not mixed sizes
+    keep_first_trimbox(f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_5mm_trimbox_page1.pdf")
     print("ok")

@@ -15,6 +15,10 @@ export function pageSizes({ views, trimBoxes }) {
   }));
 }
 
+// An interior's pages as the viewer draws them: a page without a TrimBox takes page 1's (book.js pageBleed).
+export const interiorSizes = ({ views, trimBoxes }) =>
+  pageSizes({ views, trimBoxes: views.map((_, i) => trimBoxes[i] ?? trimBoxes[0]) });
+
 const same = (a, b) => Math.abs(a.width - b.width) <= SAME_MM && Math.abs(a.height - b.height) <= SAME_MM;
 
 // Whether a page of trim `spread` can be the cover spread of a book of trim `trim`: wider than two pages,
@@ -46,7 +50,7 @@ export function classify(files) {
   return { roles, case: kase };
 }
 
-// The flags on an interior of `pages` (pageSizes, its first page first): an odd page count (the last leaf
+// The flags on an interior of `pages` (interiorSizes, its first page first): an odd page count (the last leaf
 // has a blank back) and the pages, numbered from 1, whose size or trim differs from page 1's: each page is
 // cropped to its own TrimBox and drawn at page 1's trim (book.js pageBleed), so either difference shows wrong.
 export const flags = (pages) => ({

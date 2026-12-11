@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { flags, mixedText, pageSizes } from './classify.js';
+import { flags, interiorSizes, mixedText } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -332,7 +332,7 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     state.book?.doc.loadingTask.destroy();
-    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]), mixed: flags(pageSizes(info)).mixed };
+    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]), mixed: flags(interiorSizes(info)).mixed };
     state.name = file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up

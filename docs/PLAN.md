@@ -170,7 +170,8 @@ not replace the printer.
 - **Flags:** an odd page count (the last leaf has a blank back) and, in an
   interior, the pages whose page size or trim differs from page 1's by more
   than 0.5 mm (mixed page sizes, listed in the panel). The book is drawn at
-  page 1's size, each page cropped to its own TrimBox.
+  page 1's size, each page cropped to its own TrimBox or, without one, page
+  1's; the flag measures pages the same way.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
   viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
@@ -451,7 +452,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   the cover with its inside spread followed by the interior in one file, the
   same with the outside spread only (case C), and an interior whose page 7 is
   another size, and one whose page 7 is the same size with a smaller TrimBox
-  (both mixed page sizes). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a hardcover cover.
+  (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
+  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a hardcover cover.
 - Unit tests for detection, the spine check and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
