@@ -1,0 +1,42 @@
+// Settings that belong to the user or their printer, not to a file, remembered in this browser (PLAN.md
+// section 2): paper and card. Storage may be missing, blocked or full; then the viewer just starts from the
+// defaults and forgets, never fails. `storage` is a function returning it, since merely reading
+// `localStorage` throws where it is blocked.
+import { caliper, DEFAULTS } from './book.js';
+
+const KEY = '3d-book-viewer/settings';
+
+export const defaults = () => ({
+  grammage: DEFAULTS.grammage, volume: DEFAULTS.volume, caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), card: DEFAULTS.card,
+});
+
+// The remembered settings over the defaults; a value that isn't a positive number (or zero card) is dropped.
+export function loadSettings(storage) {
+  const settings = defaults();
+  try {
+    const saved = JSON.parse(storage().getItem(KEY)) ?? {};
+    for (const k of Object.keys(settings)) {
+      const v = saved[k];
+      if (typeof v === 'number' && (v > 0 || (k === 'card' && v === 0))) settings[k] = v;
+    }
+  } catch {
+    // none remembered, or no storage
+  }
+  return settings;
+}
+
+export function saveSettings(storage, settings) {
+  try {
+    storage().setItem(KEY, JSON.stringify(settings));
+  } catch {
+    // no storage: forgotten at the next visit
+  }
+}
+
+export function forgetSettings(storage) {
+  try {
+    storage().removeItem(KEY);
+  } catch {
+    // nothing to forget
+  }
+}
