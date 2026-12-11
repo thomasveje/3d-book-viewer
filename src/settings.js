@@ -1,5 +1,5 @@
 // Settings that belong to the user or their printer, not to a file, remembered in this browser (PLAN.md
-// section 2): paper and card. Storage may be missing, blocked or full; then the viewer just starts from the
+// section 2): paper, card and the printer's spine tolerance. Storage may be missing, blocked or full; then the viewer just starts from the
 // defaults and forgets, never fails. `storage` is a function returning it, since merely reading
 // `localStorage` throws where it is blocked.
 import { caliper, DEFAULTS } from './book.js';
@@ -8,7 +8,9 @@ const KEY = '3d-book-viewer/settings';
 
 export const defaults = () => ({
   grammage: DEFAULTS.grammage, volume: DEFAULTS.volume, caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), card: DEFAULTS.card,
+  spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn,
 });
+const ZERO_OK = ['card', 'spineOk', 'spineWarn']; // may be 0; the rest must be more
 
 // The remembered settings over the defaults; a value that isn't a positive number (or zero card) is dropped.
 export function loadSettings(storage) {
@@ -17,8 +19,9 @@ export function loadSettings(storage) {
     const saved = JSON.parse(storage().getItem(KEY)) ?? {};
     for (const k of Object.keys(settings)) {
       const v = saved[k];
-      if (typeof v === 'number' && (v > 0 || (k === 'card' && v === 0))) settings[k] = v;
+      if (typeof v === 'number' && (v > 0 || (ZERO_OK.includes(k) && v === 0))) settings[k] = v;
     }
+    if (settings.spineWarn < settings.spineOk) Object.assign(settings, { spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn });
   } catch {
     // none remembered, or no storage
   }

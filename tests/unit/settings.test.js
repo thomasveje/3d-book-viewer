@@ -10,13 +10,14 @@ const memory = () => {
 const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
 
 it('starts from the defaults', () => {
-  expect(loadSettings(memory())).toEqual({ grammage: 90, volume: 1.3, caliper: 117, card: 0.3 });
+  expect(loadSettings(memory())).toEqual({ grammage: 90, volume: 1.3, caliper: 117, card: 0.3, spineOk: 0.5, spineWarn: 1 });
 });
 
 it('remembers what was saved', () => {
   const storage = memory();
-  saveSettings(storage, { grammage: 80, volume: 1.8, caliper: 144, card: 0.25 });
-  expect(loadSettings(storage)).toEqual({ grammage: 80, volume: 1.8, caliper: 144, card: 0.25 });
+  const mine = { grammage: 80, volume: 1.8, caliper: 144, card: 0.25, spineOk: 0, spineWarn: 0.75 };
+  saveSettings(storage, mine);
+  expect(loadSettings(storage)).toEqual(mine);
   forgetSettings(storage);
   expect(loadSettings(storage)).toEqual(defaults());
 });
@@ -25,6 +26,8 @@ it('drops values that make no sense', () => {
   const storage = memory();
   storage().setItem('3d-book-viewer/settings', JSON.stringify({ grammage: -1, volume: '1.5', caliper: null, card: 0, other: 3 }));
   expect(loadSettings(storage)).toEqual({ ...defaults(), card: 0 });
+  storage().setItem('3d-book-viewer/settings', JSON.stringify({ spineOk: 2, spineWarn: 1 })); // crossed
+  expect(loadSettings(storage)).toEqual(defaults());
   storage().setItem('3d-book-viewer/settings', '{not json');
   expect(loadSettings(storage)).toEqual(defaults());
 });

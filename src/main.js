@@ -9,7 +9,7 @@ import { createScene } from './scene.js';
 import { coverPages, flags, pageSizes } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
-import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
+import { blockThickness, bleedFor, caliper, coverPlace, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -52,6 +52,8 @@ const state = {
   // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   card: settings.card, // mm, last valid value
+  spineOk: settings.spineOk, // mm the spine and height may be off and be OK; up to spineWarn a warning, beyond an error
+  spineWarn: settings.spineWarn,
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
   caliper: settings.caliper, // last valid value, µm; inputs may be empty while retyping
   status: '',
@@ -83,13 +85,14 @@ function mixedText(mixed) {
   return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
 }
 const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
-const LIMIT = { ok: `within ±${DEFAULTS.spineOk} mm`, warn: `over ±${DEFAULTS.spineOk} mm`, error: `over ±${DEFAULTS.spineWarn} mm` };
+// The printer's tolerance, as the user set it (settings.js).
+const limit = (status) => ({ ok: `within ±${state.spineOk} mm`, warn: `over ±${state.spineOk} mm`, error: `over ±${state.spineWarn} mm` })[status];
 // "Error: cover spine 4.38 mm too wide (over ±1 mm)", or a height with "taller" and "shorter".
 function verdict(difference, what, more, less) {
-  const status = spineStatus(difference);
+  const status = spineStatus(difference, state.spineOk, state.spineWarn);
   const d = round(difference, 2);
   const off = d ? `${what} ${fmt(Math.abs(d), 2)} mm ${d > 0 ? more : less}` : `${what} matches`;
-  return { status, text: `${VERDICT[status]}: ${off} (${LIMIT[status]})` };
+  return { status, text: `${VERDICT[status]}: ${off} (${limit(status)})` };
 }
 
 // The cover and, with an interior, its spine check (PLAN.md section 3).
@@ -112,7 +115,7 @@ function showCover() {
   $('check').hidden = !book;
   if (!book) return;
   const trim = trimSize(book.view, book.bleed);
-  const c = spineCheck(ct, trim, book.pages, state.caliper, state.card);
+  const c = spineCheck(ct, trim, book.pages, state.caliper, state.card, state.spineOk, state.spineWarn);
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
   const spine = c.designed > 0 ? verdict(c.difference, 'cover spine', 'too wide', 'too narrow')
@@ -520,8 +523,16 @@ function typeBleed(doc, value) {
   return true;
 }
 
-$('spine-ok').textContent = DEFAULTS.spineOk;
-$('spine-warn').textContent = DEFAULTS.spineWarn;
+// The tolerance: OK within ± spineOk, a warning up to ± spineWarn, which can't be less.
+for (const id of ['in-spine-ok', 'in-spine-warn']) {
+  $(id).addEventListener('input', () => {
+    const [ok, warn] = [$('in-spine-ok').value, $('in-spine-warn').value].map((v) => (v === '' ? NaN : Number(v)));
+    if (!(ok >= 0 && warn >= ok)) return; // empty or crossed while retyping
+    Object.assign(state, { spineOk: ok, spineWarn: warn });
+    remember({ spineOk: ok, spineWarn: warn });
+    update();
+  });
+}
 $('in-card').addEventListener('input', (e) => {
   if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
   state.card = Number(e.target.value);
@@ -542,6 +553,8 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
 // The fields show the settings remembered, or the defaults; the paper select the preset they are, if any.
 function showSettings() {
   for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = settings[k];
+  $('in-spine-ok').value = settings.spineOk;
+  $('in-spine-warn').value = settings.spineWarn;
   showPaper();
 }
 function showPaper() {
@@ -572,6 +585,8 @@ $('reset-settings').addEventListener('click', () => {
   Object.assign(settings, defaults());
   state.caliper = settings.caliper;
   state.card = settings.card;
+  state.spineOk = settings.spineOk;
+  state.spineWarn = settings.spineWarn;
   showSettings();
   update();
 });

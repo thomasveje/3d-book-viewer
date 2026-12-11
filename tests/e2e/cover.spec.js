@@ -23,7 +23,8 @@ test('adds, swaps and removes a cover without reloading the interior', async ({ 
   await expect(page.locator('#cover')).toBeHidden();
 
   await cover(page, 'cover');
-  await expect(page.locator('#cover-settings .note').last()).toHaveText(/OK within ±0\.5 mm,\s+a warning up to ±1 mm/);
+  await expect(page.locator('#in-spine-ok')).toHaveValue('0.5');
+  await expect(page.locator('#in-spine-warn')).toHaveValue('1');
   await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
   await expect(page.locator('#cover-trim')).toHaveText('303.6 × 210 mm');
   await expect(page.locator('#cover-bleed')).toHaveText('3 mm (from the TrimBox)');
@@ -85,6 +86,22 @@ test('checks the spine again when paper, card or bleed change', async ({ page })
   await page.locator('#in-cover-bleed').fill('0'); // the whole page is cover: 309.6 − 296 = 13.6 mm
   await expect(page.locator('#spine-designed')).toHaveText('13.6 mm');
   await expect(page.locator('#cover-bleed')).toHaveText('0 mm (entered)');
+});
+
+test("checks against the printer's own tolerance, and remembers it", async ({ page }) => {
+  await page.goto('/');
+  await interior(page, 'interior');
+  await cover(page, 'cover_tall'); // 4 mm taller than the trim
+  await expect(page.locator('#cover-height')).toHaveText('Error: cover 4 mm taller than the trim (over ±1 mm)');
+  await page.locator('#in-spine-warn').fill('5');
+  await expect(page.locator('#cover-height')).toHaveText('Warning: cover 4 mm taller than the trim (over ±0.5 mm)');
+  await page.locator('#in-spine-ok').fill('4');
+  await expect(page.locator('#cover-height')).toHaveText('OK: cover 4 mm taller than the trim (within ±4 mm)');
+  await page.locator('#in-spine-ok').fill('6'); // more than the warning limit: not taken
+  await expect(page.locator('#cover-height')).toHaveAttribute('data-status', 'ok');
+  await page.reload();
+  await expect(page.locator('#in-spine-ok')).toHaveValue('4');
+  await expect(page.locator('#in-spine-warn')).toHaveValue('5');
 });
 
 // The verdicts are live regions: rewriting the same text would have a screen reader say it again on every turn.
