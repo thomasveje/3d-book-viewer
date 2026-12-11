@@ -201,6 +201,14 @@ def replace_page(src, other, dst, index):
         pdf.save(dst)
 
 
+def inset_trimbox(src, dst, index, by):
+    """Move one page's TrimBox `by` further in on every edge: the page keeps its size, its trim is smaller."""
+    with pikepdf.open(src) as pdf:
+        t = [float(v) for v in pdf.pages[index].obj.TrimBox]
+        pdf.pages[index].obj.TrimBox = pikepdf.Array([t[0] + by, t[1] + by, t[2] - by, t[3] - by])
+        pdf.save(dst)
+
+
 if __name__ == "__main__":
     import sys
     out = sys.argv[1] if len(sys.argv) > 1 else "tests/fixtures/out"
@@ -240,4 +248,5 @@ if __name__ == "__main__":
     concatenate(f"{out}/combined.pdf", f"{out}/cover.pdf", f"{out}/interior.pdf")
     concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
     replace_page(f"{out}/interior.pdf", f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_mixed.pdf", 6)  # page 7 larger
+    inset_trimbox(f"{out}/interior.pdf", f"{out}/interior_mixed_trim.pdf", 6, 5 * mm)  # page 7 trimmed 10 mm smaller
     print("ok")

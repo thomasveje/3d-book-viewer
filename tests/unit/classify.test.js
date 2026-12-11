@@ -23,6 +23,7 @@ describe('a file on its own', () => {
     ['interior_no_gutter_bleed', 'interior', 0], // right and left pages bleed on opposite sides: still one size
     ['interior_170x240_5mm', 'interior', 0],
     ['interior_mixed', 'interior', 0], // a larger page is not a cover
+    ['interior_mixed_trim', 'interior', 0],
     ['interior_2', 'interior', 0],
     ['cover', 'cover', 0], // outside and inside spread
     ['cover_wrong_spine', 'cover', 0],
@@ -58,6 +59,7 @@ describe('flags', () => {
 
   it('lists the pages of another size', async () => {
     expect(flags(await sizes('interior_mixed')).mixed).toEqual([7]);
+    expect(flags(await sizes('interior_mixed_trim')).mixed).toEqual([7]); // same page size, smaller TrimBox
   });
 
   it('says which pages are another size', () => {

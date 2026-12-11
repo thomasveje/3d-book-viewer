@@ -47,10 +47,11 @@ export function classify(files) {
 }
 
 // The flags on an interior of `pages` (pageSizes, its first page first): an odd page count (the last leaf
-// has a blank back) and the pages, numbered from 1, whose size differs from page 1's.
+// has a blank back) and the pages, numbered from 1, whose size or trim differs from page 1's: each page is
+// cropped to its own TrimBox and drawn at page 1's trim (book.js pageBleed), so either difference shows wrong.
 export const flags = (pages) => ({
   odd: pages.length % 2 === 1,
-  mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) ? [] : [i + 1])),
+  mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) && same(p.trim, pages[0].trim) ? [] : [i + 1])),
 });
 
 // "; page 7 is another size", or the first few of many pages, for the panel: the book is drawn at page 1's size.
