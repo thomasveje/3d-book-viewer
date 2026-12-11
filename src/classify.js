@@ -52,3 +52,11 @@ export const flags = (pages) => ({
   odd: pages.length % 2 === 1,
   mixed: pages.flatMap((p, i) => (same(p.size, pages[0].size) ? [] : [i + 1])),
 });
+
+// "; page 7 is another size", or the first few of many pages, for the panel: the book is drawn at page 1's size.
+export function mixedText(mixed) {
+  if (!mixed.length) return '';
+  const MAX = 5;
+  const list = mixed.slice(0, MAX).join(', ') + (mixed.length > MAX ? ` and ${mixed.length - MAX} more` : '');
+  return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
+}

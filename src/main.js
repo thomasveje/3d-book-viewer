@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { flags, pageSizes } from './classify.js';
+import { flags, mixedText, pageSizes } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -67,13 +67,6 @@ function bleedText(bleed) {
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   return `${amount} (${source})`;
-}
-// "; page 7 is another size", or the first few of many pages: the book is drawn at page 1's size.
-function mixedText(mixed) {
-  if (!mixed.length) return '';
-  const MAX = 5;
-  const list = mixed.slice(0, MAX).join(', ') + (mixed.length > MAX ? ` and ${mixed.length - MAX} more` : '');
-  return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
 }
 const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
 const LIMIT = { ok: `within ±${DEFAULTS.spineOk} mm`, warn: `over ±${DEFAULTS.spineOk} mm`, error: `over ±${DEFAULTS.spineWarn} mm` };
