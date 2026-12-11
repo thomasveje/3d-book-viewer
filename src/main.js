@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { classify, coverPages, flags, pageSizes } from './classify.js';
+import { classify, coverPages, flags, interiorSizes, mixedText, pageSizes } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
@@ -46,8 +46,9 @@ const remember = (changes) => saveSettings(storage, Object.assign(settings, chan
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, first, pages, view, views, trimBoxes, bleed, mixed }; doc is the open pdf.js document, its
-  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, mixed the pages whose size differs from page 1's
+  book: null, // { doc, first, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, its
+  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, flags the odd page count and mixed
+  // page sizes (classify.js)
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
@@ -76,13 +77,6 @@ function bleedText(bleed) {
     : `left ${fmt(bleed.left, 2)}, right ${fmt(bleed.right, 2)}, top ${fmt(bleed.top, 2)}, bottom ${fmt(bleed.bottom, 2)} mm`;
   const source = bleed.edited ? 'entered' : bleed.detected ? 'from the TrimBox' : 'default, no TrimBox read';
   return `${amount} (${source})`;
-}
-// "; page 7 is another size", or the first few of many pages: the book is drawn at page 1's size.
-function mixedText(mixed) {
-  if (!mixed.length) return '';
-  const MAX = 5;
-  const list = mixed.slice(0, MAX).join(', ') + (mixed.length > MAX ? ` and ${mixed.length - MAX} more` : '');
-  return `; ${mixed.length > 1 ? 'pages' : 'page'} ${list} ${mixed.length > 1 ? 'are' : 'is'} another size (mixed page sizes)`;
 }
 const VERDICT = { ok: 'OK', warn: 'Warning', error: 'Error' };
 // The printer's tolerance, as the user set it (settings.js).
@@ -164,12 +158,12 @@ function update() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   $('name').textContent = state.name;
-  $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
+  $('pages').textContent = book.flags.odd ? `${pages} (odd: the last leaf has a blank back)` : pages;
   const name = trimName(trim);
-  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${name && !name.includes('×') ? `, ${name}` : ''}${mixedText(book.mixed)}`;
+  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${name && !name.includes('×') ? `, ${name}` : ''}${mixedText(book.flags.mixed)}`;
   $('in-trim').value = name ?? '';
   for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, namedSize(o.value)); // larger than the page
-  $('trim').dataset.status = book.mixed.length ? 'warn' : '';
+  $('trim').dataset.status = book.flags.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
@@ -361,8 +355,8 @@ function closeUnused(...docs) {
 }
 
 // The book from `p` (part), a new book closed front up and seen square on to its front.
-function setBook(p, name, sizes) {
-  state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), mixed: flags(sizes).mixed };
+function setBook(p, name) {
+  state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
   state.name = name;
   state.k = state.target = 0;
   state.turn = null;
@@ -403,11 +397,11 @@ function apply(files) {
   state.files = files;
   for (const { name, info, sizes, role } of files) {
     if (role === 'cover') setCover(part(info, 0), name);
-    else if (role === 'interior') setBook(part(info, 0), name, sizes);
+    else if (role === 'interior') setBook(part(info, 0), name);
     else {
       const n = coverPages(sizes);
       setCover(part(info, 0, n), `${name}, ${n === 2 ? 'pages 1–2' : 'page 1'}`);
-      setBook(part(info, n), `${name}, pages ${n + 1}–${info.pages}`, sizes.slice(n));
+      setBook(part(info, n), `${name}, pages ${n + 1}–${info.pages}`);
     }
   }
   closeUnused(...old);
