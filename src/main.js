@@ -788,11 +788,24 @@ function openWizard() {
   if (!$('wizard').open) $('wizard').showModal();
   showStep(0);
 }
-$('wizard').addEventListener('close', sendHome); // Skip, Escape or Show the book
+// The sections go home as the wizard closes, not in its close event, which comes a task later: by then a
+// field may already be in use in the panel.
+function closeWizard() {
+  sendHome();
+  $('wizard').close();
+}
+$('wizard-skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  closeWizard();
+});
+$('wizard').addEventListener('cancel', (e) => { // Escape
+  e.preventDefault();
+  closeWizard();
+});
 $('setup').addEventListener('click', openWizard);
 $('wizard-back').addEventListener('click', () => showStep(Math.max(0, step - 1)));
-$('wizard-next').addEventListener('click', () => (step === STEPS.length - 1 ? $('wizard').close() : showStep(step + 1)));
-// Enter in a field is Next, not Skip (the form's first submit button).
+$('wizard-next').addEventListener('click', () => (step === STEPS.length - 1 ? closeWizard() : showStep(step + 1)));
+// Enter in a field is Next.
 $('wizard-form').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && e.target.matches('input')) {
     e.preventDefault();

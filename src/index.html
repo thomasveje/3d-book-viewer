@@ -91,7 +91,7 @@
 </aside>
 <!-- The setup wizard (PLAN.md section 2): each step shows the panel's own sections, moved in while it is open. -->
 <dialog id="wizard" aria-labelledby="wizard-title">
-  <form method="dialog" id="wizard-form">
+  <div id="wizard-form">
     <h2 id="wizard-title"></h2>
     <div id="wizard-body"></div>
     <div hidden>
@@ -103,10 +103,10 @@
     </div>
     <div class="buttons">
       <button type="button" id="wizard-back">Back</button>
-      <button type="submit" id="wizard-skip" value="skip" formnovalidate>Skip: use detected + defaults</button>
+      <button type="button" id="wizard-skip">Skip: use detected + defaults</button>
       <button type="button" id="wizard-next">Next</button>
     </div>
-  </form>
+  </div>
 </dialog>
 <main id="viewer">
   <canvas id="scene"></canvas>
