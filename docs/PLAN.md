@@ -294,9 +294,10 @@ block (paper colour, fine stripe pattern like the other edges).
   its side bent like the leaves, with plain card edges. Its faces show the
   cover's regions (section 4): outer front and back from cover page 1, inside
   front and back from page 2, plain card without one. The regions are those of
-  a spine as thick as block and card by the paper calculation, so a cover
-  designed for other paper shows its spine artwork on the front and back, or
-  front and back artwork on the spine. A click on a cover turns it like a page.
+  a spine as thick as block and card as drawn (section 3): by the paper
+  calculation, a cover designed for other paper shows its spine artwork on the
+  front and back, or front and back artwork on the spine; from the cover's
+  spine, it lands as designed. A click on a cover turns it like a page.
 - **Spine:** the cover's spine panel follows the glued edge of the block, from
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
