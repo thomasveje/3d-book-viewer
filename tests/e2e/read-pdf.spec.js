@@ -147,8 +147,7 @@ test('takes no paper with a negative weight or volume, even when the caliper com
 
 test('takes no paper whose caliper overflows', async ({ page }) => {
   await open(page, 'interior');
-  await page.locator('#in-grammage').fill('1e308');
-  await page.locator('#in-volume').fill('1.8'); // 1.8e308 µm: Infinity
+  await page.locator('#in-grammage').fill('1e308'); // × 1.3 is finite, but rounds to Infinity
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
   await page.reload();
   await expect(page.locator('#in-grammage')).toHaveValue('90');
