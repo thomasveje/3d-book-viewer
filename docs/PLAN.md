@@ -28,7 +28,7 @@ The viewer reads **the same PDFs the printer gets**, unchanged. Three cases:
 |---|---|---|
 | A. Interior + cover | Interior PDF (one page per book page, usually with bleed) and cover PDF (page 1: the outside spread back · spine · front with bleed or wrap; optional page 2: the inside spread) | Wraps the supplied cover around the block and checks the spine. |
 | B. Interior only | Interior PDF, no cover | Renders the book **as if its cover had been removed**: just the bound page block. Page 1 of the PDF (title page, first chapter, whatever the PDF starts with) is the front, the last page is the back (blank paper when the page count is odd: the last leaf has an unprinted back), and the spine is the bare block. Thickness = block only. |
-| C. One combined PDF | Cover spread page(s) and interior in one file | Detected by page size (a page much wider than the others is a cover spread). Confirmed in the wizard, never assumed silently. |
+| C. One combined PDF | Cover spread page(s) first, then the interior, in one file | Detected by page size (section 4): the first page, or first two, wider than the rest by a spine are the cover, the rest the interior. Shown as such in the panel ("book.pdf, pages 1–2") and confirmed in the wizard, never assumed silently. |
 
 Both ways of supplying the cover are supported: as **its own file** (case A)
 or as **the first page(s) of one full print PDF** (case C). A separate cover
@@ -152,8 +152,10 @@ not replace the printer.
   rejected with a message, not supported. Print PDFs almost never use it, and
   supporting it would mean mapping every size and bleed edge through the rotation.
 - **Cover files:** page 1 is the outside spread (back · spine · front), an
-  optional page 2 the inside spread. A file with more pages is refused: a cover
-  and interior in one file is case C, for the wizard. Rotated pages are refused
+  optional page 2 the inside spread. A file with more pages is refused as a
+  cover; a cover and interior in one file (case C) is loaded as an interior and
+  split there. A combined file replaces both book and cover; removing its cover
+  or replacing its interior keeps the other part. Rotated pages are refused
   as for interiors. The spine check and the cover's regions are pure functions
   in `cover.js`.
 - **Classifying files** (wizard step 1): by page size alone, never by file
@@ -189,8 +191,10 @@ not replace the printer.
   looks the same on every machine.
 - **The document stays open:** reading the measurements and rendering
   pages use one pdf.js document, opened once per file and destroyed only when
-  another file replaces it. pdf.js takes the file's bytes without a copy, so
-  they can't be read a second time.
+  neither the book nor the cover uses it any more: a combined file is one
+  document for both, its interior's pages counted from the first after the
+  cover. pdf.js takes the file's bytes without a copy, so they can't be read a
+  second time.
 - Only pages near the current spread are rendered: the spread in view first,
   then page 1 and the last page (under the two stacks), then the leaves that turn
   next either way from the spread paging is heading for. While a leaf turns, its
@@ -390,7 +394,8 @@ is not offered.
 - **Loading a cover (decision 2026-12-10, Thomas):** the panel has a second,
   explicit drop zone for the cover PDF under the interior's, so nothing is
   guessed; recognising files by page size is the wizard's (M5). A file dropped
-  on the cover box is a cover, anywhere else an interior. A cover can come
+  on the cover box is a cover, anywhere else an interior, or a combined file
+  whose first pages are taken as its cover (case C). A cover can come
   before the interior, is kept when the interior is replaced, and has a
   **Remove cover** button; a file refused as a cover is said under the cover
   box and leaves the cover shown before. The cover's section, right under the
@@ -465,7 +470,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   spine, and drawn from the cover's spine, front and spine again (no creep);
   an inside spread without bleed (the same as with), and a cover shorter
   than the trim (bare card at head and tail); and the panel's spine check in
-  its colours.
+  its colours; and a combined file, whose inside front cover and page 1 look
+  exactly as from the two files.
 - The 1000-page fixture checks that a long book costs no more than a short one:
   jumping through it keeps at most 40 page textures, and a spread in its middle,
   settled and mid-turn, takes the same draw calls as one in the 120-page book,

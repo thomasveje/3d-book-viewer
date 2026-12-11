@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { flags, pageSizes } from './classify.js';
+import { coverPages, flags, pageSizes } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -40,9 +40,10 @@ try {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, pages, view, views, trimBoxes, bleed, mixed }; doc is the open pdf.js document, bleed page 1's,
-  // mixed the pages whose size differs from page 1's (classify.js)
-  cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
+  book: null, // { doc, first, pages, view, views, trimBoxes, bleed, mixed }; doc is the open pdf.js document, its
+  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, mixed the pages whose size differs from page 1's
+  cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
+  // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   card: DEFAULTS.card, // mm, last valid value
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
@@ -227,7 +228,7 @@ function loose() {
 // The cache is cleared when the file or the bleed changes, which cancels the render in progress, so typing a
 // bleed doesn't queue a render per keystroke.
 const cache = scene && pageCache({
-  render: async (n, signal) => scene.texture(await renderPage(state.book.doc, n, pageBleed(state.book, n), signal)),
+  render: async (n, signal) => scene.texture(await renderPage(state.book.doc, state.book.first + n, pageBleed(state.book, n), signal)),
   dispose: (texture) => texture.dispose(),
   ready: showPages,
   failed: (n, e) => {
@@ -331,6 +332,22 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
+// Pages `from` … `to` − 1 of a file read by read.js, as a file of their own: all of a file, or the cover or
+// the interior of a combined one (case C). `first` is how many of the document's pages come before them.
+const part = (info, from, to = info.pages) => ({
+  doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
+});
+// A cover { …part, name, bleed, insideView }: page 1's bleed, and page 2's size when there is one (its own).
+const coverOf = (p, name) => ({ ...p, name, bleed: detectBleed(p.view, p.trimBoxes[0]), insideView: p.views[1] ?? null });
+
+// Close the documents given that neither the book nor the cover uses any more: a combined file is one
+// document for both (PLAN.md section 4).
+function closeUnused(...docs) {
+  for (const doc of new Set(docs)) if (doc && doc !== state.book?.doc && doc !== state.cover?.doc) doc.loadingTask.destroy();
+}
+
+// An interior, or a combined file (case C, classify.js): its cover pages then become the cover, replacing
+// the one loaded before, and the rest the book.
 async function load(file) {
   const me = ++state.loading;
   state.status = `Reading ${file.name}…`;
@@ -338,9 +355,21 @@ async function load(file) {
   try {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
-    state.book?.doc.loadingTask.destroy();
-    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]), mixed: flags(pageSizes(info)).mixed };
-    state.name = file.name;
+    const old = [state.book?.doc, state.cover?.doc];
+    const sizes = pageSizes(info);
+    const cover = coverPages(sizes);
+    state.book = { ...part(info, cover), bleed: detectBleed(info.views[cover], info.trimBoxes[cover]), mixed: flags(sizes.slice(cover)).mixed };
+    if (cover) {
+      state.coverLoading++; // a cover file still being read is dropped: this one is newer
+      state.cover = coverOf(part(info, 0, cover), `${file.name}, ${cover === 2 ? 'pages 1–2' : 'page 1'}`);
+      state.coverStatus = '';
+      state.coverError = false;
+      setCoverMaps(null);
+      renderCover();
+      $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
+    }
+    closeUnused(...old);
+    state.name = cover ? `${file.name}, pages ${cover + 1}–${info.pages}` : file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
     state.turn = null;
@@ -350,8 +379,9 @@ async function load(file) {
     renderPages(); // not the previous book's pages while this one renders
   } catch (e) {
     if (me !== state.loading) return;
-    state.book?.doc.loadingTask.destroy();
+    const old = state.book?.doc;
     state.book = null;
+    closeUnused(old);
     cache?.clear();
     scene?.setPages({}); // not the freed textures, which the next book's block would draw and upload again
     state.status = `Could not read ${file.name}: ${e.message}`;
@@ -367,11 +397,11 @@ async function loadCover(file) {
   update();
   try {
     const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
-    const insideView = info.pages === 2 ? (await info.doc.getPage(2)).view : null; // its size is its own
     if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
     if (!state.cover) place(true);
-    state.cover?.doc.loadingTask.destroy();
-    state.cover = { ...info, insideView, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
+    const old = state.cover?.doc;
+    state.cover = coverOf(part(info, 0), file.name);
+    closeUnused(old);
     state.coverStatus = '';
     setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
     renderCover();
@@ -389,8 +419,9 @@ async function loadCover(file) {
 function removeCover() {
   state.coverLoading++; // a cover still being read is dropped too
   if (state.cover) place(false);
-  state.cover?.doc.loadingTask.destroy();
+  const old = state.cover?.doc;
   state.cover = null;
+  closeUnused(old); // not a combined file's, which the book still uses
   state.coverStatus = '';
   state.coverError = false;
   renderCover();
@@ -452,7 +483,7 @@ async function renderCover() {
     for (let n = 1; n <= cover.pages; n++) {
       const bleed = coverPageBleed(cover, n);
       const trim = trimSize(n === 1 ? cover.view : cover.insideView, bleed);
-      maps.push({ ...withBorder(await renderPage(cover.doc, n, bleed, signal), trim.height), trim });
+      maps.push({ ...withBorder(await renderPage(cover.doc, cover.first + n, bleed, signal), trim.height), trim });
     }
     if (signal.aborted) return maps.forEach((m) => m.texture.dispose());
     setCoverMaps({ outside: maps[0], inside: maps[1] ?? null });
