@@ -344,6 +344,7 @@ async function loadCover(file) {
     state.cover?.doc.loadingTask.destroy();
     state.cover = { ...info, insideView, name: file.name, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     state.coverStatus = '';
+    setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
     renderCover();
     $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
   } catch (e) {
@@ -395,7 +396,7 @@ function withBorder(page, trimHeight) {
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
-// until the new ones are ready, then are freed.
+// until the new ones are ready, then are freed (a new cover drops them first: loadCover).
 let coverRender = null; // AbortController of the render in progress
 function setCoverMaps(maps) {
   for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
