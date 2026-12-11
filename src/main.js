@@ -40,8 +40,8 @@ try {
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
-  book: null, // { doc, pages, view, views, trimBoxes, bleed, mixed }; doc is the open pdf.js document, bleed page 1's,
-  // mixed the pages whose size differs from page 1's (classify.js)
+  book: null, // { doc, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, bleed page 1's,
+  // flags the odd page count and mixed page sizes (classify.js)
   cover: null, // { name, doc, pages, view, trimBoxes, bleed }, as book; loaded before, with or after the interior
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   card: DEFAULTS.card, // mm, last valid value
@@ -146,9 +146,9 @@ function update() {
   const { pages, view, bleed } = book;
   const trim = trimSize(view, bleed);
   $('name').textContent = state.name;
-  $('pages').textContent = pages % 2 ? `${pages} (odd: the last leaf has a blank back)` : pages;
-  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${mixedText(book.mixed)}`;
-  $('trim').dataset.status = book.mixed.length ? 'warn' : '';
+  $('pages').textContent = book.flags.odd ? `${pages} (odd: the last leaf has a blank back)` : pages;
+  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${mixedText(book.flags.mixed)}`;
+  $('trim').dataset.status = book.flags.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
@@ -332,7 +332,7 @@ async function load(file) {
     const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
     if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
     state.book?.doc.loadingTask.destroy();
-    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]), mixed: flags(interiorSizes(info)).mixed };
+    state.book = { ...info, bleed: detectBleed(info.view, info.trimBoxes[0]), flags: flags(interiorSizes(info)) };
     state.name = file.name;
     state.status = '';
     state.k = state.target = 0; // a new book starts closed, front up
