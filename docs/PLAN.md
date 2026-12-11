@@ -156,8 +156,23 @@ not replace the printer.
   and interior in one file is case C, for the wizard. Rotated pages are refused
   as for interiors. The spine check and the cover's regions are pure functions
   in `cover.js`.
-- **Classifying files** (wizard step 1): compare page sizes. A page roughly
-  2 × trim width + spine wide is a cover spread.
+- **Classifying files** (wizard step 1): by page size alone, never by file
+  name, in pure functions in `classify.js`. `read.js` opens every page anyway
+  (to refuse rotated ones) and keeps each page's size. A page is a **cover
+  spread** for an interior of trim w × h when its trim (by its own TrimBox, or
+  the 3 mm default) is more than 0.5 mm wider than 2 × w, leaving a spine, and within 10 mm of h
+  in height; how well it fits is the spine check's to say. A file whose first
+  page, or first two pages, are cover spreads for the page after them is
+  combined (case C): those pages are its cover, the rest its interior. Otherwise
+  a file of one or two pages wider than tall is a cover, and any other file an
+  interior. Files dropped together make case A (an interior and a cover), B
+  (an interior) or C (a combined file); any other mix is left to the user.
+- **Flags:** an odd page count (the last leaf has a blank back) and, in an
+  interior, the pages whose page size or trim differs from page 1's by more
+  than 0.5 mm (mixed page sizes, listed in the panel). The book is drawn at
+  page 1's size, each page cropped to its own TrimBox or, without one, page
+  1's; the flag measures pages the same way. It describes the file: a bleed
+  typed in the panel does not clear it.
 - **Rendering:** each page is rendered to a canvas at a chosen quality (e.g.
   1400 px trim height normal / 2200 px high), cropped to the trim box via
   viewport offsets, and uploaded as a mipmapped WebGL texture. Pages render
@@ -434,8 +449,13 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
   inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
-  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a combined PDF and a hardcover cover.
-- Unit tests for detection, the spine check and the cover regions.
+  `interior_no_trimbox.pdf`, which tests the 3 mm fallback. For classifying:
+  the cover with its inside spread followed by the interior in one file, the
+  same with the outside spread only (case C), and an interior whose page 7 is
+  another size, and one whose page 7 is the same size with a smaller TrimBox
+  (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
+  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a hardcover cover.
+- Unit tests for detection, classification and its flags, the spine check and the cover regions.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
   Its parallel workers share one X display, so a window opening elsewhere can send
