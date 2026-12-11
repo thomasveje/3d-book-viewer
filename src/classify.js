@@ -33,6 +33,12 @@ export function coverPages(pages) {
   return coverOf(2) ? 2 : coverOf(1) ? 1 : 0;
 }
 
+// Pages `from` … `to` − 1 of a file read by read.js, as a file of their own: all of a file, or the cover or
+// the interior of a combined one (case C). `first` is how many of the document's pages come before them.
+export const part = (info, from, to = info.pages) => ({
+  doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
+});
+
 // A file on its own: 'combined' when it starts with a cover, 'cover' when it has one or two pages wider
 // than tall (a spread of two pages and a spine), otherwise 'interior'.
 // shortcut: a landscape interior of one or two pages reads as a cover; the user corrects it in the wizard.

@@ -6,7 +6,7 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPages, flags, interiorSizes, mixedText, pageSizes } from './classify.js';
+import { coverPages, flags, interiorSizes, mixedText, pageSizes, part } from './classify.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -41,7 +41,7 @@ try {
 const state = {
   name: '',
   book: null, // { doc, first, pages, view, views, trimBoxes, bleed, flags }; doc is the open pdf.js document, its
-  // pages first + 1 … first + pages the book's (main.js part), bleed page 1's, flags the odd page count and mixed
+  // pages first + 1 … first + pages the book's (classify.js part), bleed page 1's, flags the odd page count and mixed
   // page sizes (classify.js)
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
@@ -326,11 +326,6 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-// Pages `from` … `to` − 1 of a file read by read.js, as a file of their own: all of a file, or the cover or
-// the interior of a combined one (case C). `first` is how many of the document's pages come before them.
-const part = (info, from, to = info.pages) => ({
-  doc: info.doc, first: from, pages: to - from, view: info.views[from], views: info.views.slice(from, to), trimBoxes: info.trimBoxes.slice(from, to),
-});
 // A cover { …part, name, bleed, insideView }: page 1's bleed, and page 2's size when there is one (its own).
 const coverOf = (p, name) => ({ ...p, name, bleed: detectBleed(p.view, p.trimBoxes[0]), insideView: p.views[1] ?? null });
 
