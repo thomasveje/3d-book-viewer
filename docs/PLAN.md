@@ -190,6 +190,8 @@ not replace the printer.
   blank card, so a region reaching past the artwork shows bare card there.
   Until they arrive, a new cover is bare card; one rendered afresh keeps its
   pages until the new ones replace them.
+  A cover page that fails is reported, the cover left bare card, until the
+  cover is rendered afresh.
 - Known limitation: pdf.js shows CMYK colours approximately. This is fine for
   layout, not a colour proof.
 

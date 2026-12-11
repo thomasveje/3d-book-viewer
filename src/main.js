@@ -45,7 +45,7 @@ const state = {
   card: DEFAULTS.card, // mm, last valid value
   caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
   status: '',
-  coverStatus: '', // the cover being read, or why a file was refused as a cover
+  coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
   coverRefused: false, // coverStatus is a refusal, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
@@ -398,6 +398,7 @@ function withBorder(page, trimHeight) {
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
 // until the new ones are ready, then are freed (a new cover drops them first: loadCover).
 let coverRender = null; // AbortController of the render in progress
+let coverFailed = ''; // the status a failed render set, which the next render takes back
 function setCoverMaps(maps) {
   for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
   state.coverMaps = maps;
@@ -410,6 +411,7 @@ async function renderCover() {
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
   }
+  if (state.coverStatus === coverFailed) state.coverStatus = ''; // not a read in progress or a refusal
   $('scene').dataset.cover = 'rendering';
   const controller = (coverRender = new AbortController());
   const { signal } = controller;
@@ -426,7 +428,7 @@ async function renderCover() {
   } catch (e) {
     if (signal.aborted) return;
     setCoverMaps(null);
-    state.coverStatus = `Could not render ${cover.name}: ${e.message}`;
+    state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
     $('scene').dataset.cover = 'failed';
   }
   update();
