@@ -241,8 +241,9 @@ block (paper colour, fine stripe pattern like the other edges).
 - Unturned items stack on the right (back cover at the bottom, front cover on
   top while the book is closed), turned ones on the left (front cover at the
   bottom, back cover on top once the book is closed back up). Stack heights
-  follow from the thickness of each item: a sheet's caliper, the card's for a
-  paperback cover. Each side is one box over all its items; it is drawn as its
+  follow from the thickness of each item: a sheet's caliper, or what the
+  cover's spine leaves each sheet when the spine is taken from the cover
+  (section 3), the card's for a paperback cover. Each side is one box over all its items; it is drawn as its
   layers (cover, paper, cover), each bent at the spine in proportion like the
   leaves.
 - The paper on each side is drawn as **one block** (top face = the visible
@@ -446,7 +447,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   spread, mid-turn, interior-only (coverless block); with a cover its front,
   spine and back, inside front and back covers, the front cover mid-turn, and
   the wrong-spine cover from the front (its spine artwork creeping on) and the
-  spine, an inside spread without bleed (the same as with), and a cover shorter
+  spine, and drawn from the cover's spine, front and spine again (no creep);
+  an inside spread without bleed (the same as with), and a cover shorter
   than the trim (bare card at head and tail); and the panel's spine check in
   its colours.
 - The 1000-page fixture checks that a long book costs no more than a short one:
