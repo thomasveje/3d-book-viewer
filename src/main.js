@@ -164,7 +164,7 @@ function update() {
   const name = trimName(trim);
   $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${name && !name.includes('×') ? `, ${name}` : ''}${mixedText(book.mixed)}`;
   $('in-trim').value = name ?? '';
-  for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, TRIM_SIZES[o.value]); // larger than the page
+  for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, namedSize(o.value)); // larger than the page
   $('trim').dataset.status = book.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
@@ -547,11 +547,12 @@ function showSettings() {
 function showPaper() {
   $('in-paper').value = paperName(Number($('in-grammage').value), Number($('in-volume').value), Number($('in-caliper').value)) ?? '';
 }
-// Presets (book.js): the option values are indexes into the lists, the empty value is "Other".
-$('in-trim').append(...TRIM_SIZES.map((s, i) => new Option(`${s.name.includes('×') ? '' : `${s.name}, `}${s.width} × ${s.height} mm`, i)));
-$('in-paper').append(...PAPERS.map((p, i) => new Option(p.name, i)));
+// Presets (book.js): the option values are their names, the empty value is "Other".
+const namedSize = (name) => TRIM_SIZES.find((s) => s.name === name);
+$('in-trim').append(...TRIM_SIZES.map((s) => new Option(`${s.name.includes('×') ? '' : `${s.name}, `}${s.width} × ${s.height} mm`, s.name)));
+$('in-paper').append(...PAPERS.map((p) => new Option(p.name, p.name)));
 $('in-trim').addEventListener('change', (e) => {
-  const bleed = e.target.value && bleedFor(state.book.view, TRIM_SIZES[e.target.value]);
+  const bleed = e.target.value && bleedFor(state.book.view, namedSize(e.target.value));
   if (!bleed) return update(); // "Other": nothing to set; update() shows the size there is
   state.book.bleed = bleed;
   $('in-bleed').value = evenBleed(bleed) ?? '';
@@ -559,7 +560,7 @@ $('in-trim').addEventListener('change', (e) => {
   renderPages(); // the crop to the trim changed
 });
 $('in-paper').addEventListener('change', (e) => {
-  const p = PAPERS[e.target.value];
+  const p = PAPERS.find((paper) => paper.name === e.target.value);
   if (!p) return;
   $('in-grammage').value = p.grammage;
   $('in-volume').value = p.volume;

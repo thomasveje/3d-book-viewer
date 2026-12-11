@@ -147,7 +147,7 @@ test('works where the browser blocks storage', async ({ page }) => {
 
 test('names the trim size and trims to a named one', async ({ page }) => {
   await open(page, 'interior_no_bleed'); // the whole page is the trim: 148 × 210
-  await expect(page.locator('#in-trim')).toHaveValue('1'); // A5
+  await expect(page.locator('#in-trim')).toHaveValue('A5');
   await page.locator('#in-bleed').fill('3');
   await expect(page.locator('#trim')).toHaveText('142 × 204 mm');
   await expect(page.locator('#in-trim')).toHaveValue(''); // Other
@@ -160,7 +160,7 @@ test('names the trim size and trims to a named one', async ({ page }) => {
 
 test('fills the paper from a preset', async ({ page }) => {
   await open(page, 'interior');
-  await expect(page.locator('#in-paper')).toHaveValue('1'); // the default, 90 g/m² at 1.3
+  await expect(page.locator('#in-paper')).toHaveValue('Uncoated offset, 90 g/m²'); // the default
   await page.locator('#in-paper').selectOption({ label: 'Bulky book paper, 80 g/m² at volume 1.8' });
   await expect(page.locator('#in-grammage')).toHaveValue('80');
   await expect(page.locator('#in-volume')).toHaveValue('1.8');
