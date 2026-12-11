@@ -38,7 +38,7 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
-// Paper and card as the user left them in this browser (settings.js), read at start or reset.
+// Paper and card as the user left them in this browser (settings.js), read at start; state holds the live values.
 const storage = () => localStorage;
 const settings = loadSettings(storage);
 const remember = (changes) => saveSettings(storage, changes);
@@ -530,16 +530,16 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
 }
 
 // The fields show the settings remembered, or the defaults.
-function showSettings() {
-  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = settings[k];
+function showSettings(s) {
+  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = s[k];
 }
-showSettings();
+showSettings(settings);
 $('reset-settings').addEventListener('click', () => {
   forgetSettings(storage);
-  Object.assign(settings, defaults());
-  state.caliper = settings.caliper;
-  state.card = settings.card;
-  showSettings();
+  const d = defaults();
+  state.caliper = d.caliper;
+  state.card = d.card;
+  showSettings(d);
   update();
 });
 
