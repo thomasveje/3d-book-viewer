@@ -562,7 +562,7 @@ are added on top of it.
 | M3 | Open and page through | Spreads across the gutter, page turn with curl, click / arrow keys, spread slider, "pp. 42–43" label. Pages rendered on demand with a texture cache. | Screenshots of an open spread and a mid-turn pass; the full-bleed spread lines up across the gutter; a 1000-page PDF stays smooth. |
 | M4 | Paperback with cover (case A) | Cover PDF wrapped around the physical block, inside cover included. Cover loaded separately from the interior: added, replaced or removed at any time without reloading the interior. Spine check report; switch between paper-based and cover-based spine. | Correct-spine fixture reports OK; wrong-spine fixture reports an error and the artwork visibly creeps in 3D; adding, swapping and removing a cover on a loaded interior works (e2e test). |
 | M5 | Wizard | File classification incl. combined PDF (case C), the five wizard steps (section 2), settings remembered in the browser. | Every fixture case (A, B, C, odd page count, mixed sizes) is classified and flagged correctly. |
-| M6 | Hardcover | Boards, overhang, hinge, wrap, board edges, hardcover spine check. | A hardcover fixture wraps correctly and its spine check passes. |
+| M6 | Hardcover | Boards, square, hinge, wrap, board edges, hardcover spine check. | A hardcover fixture wraps correctly and its spine check passes. |
 
 M1–M6 together are v1. **After v1:** a realistic gutter (curved spine, hidden
 inner margin; see section 5), and endpapers of the user's own choosing (their
