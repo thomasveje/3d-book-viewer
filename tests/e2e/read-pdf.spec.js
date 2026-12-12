@@ -111,3 +111,53 @@ test('reloads when the same PDF is picked again', async ({ page }) => {
   await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
   await expect(page.locator('#bleed')).toHaveText('3 mm (from the TrimBox)');
 });
+
+test('remembers paper and card in this browser', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('80');
+  await page.locator('#in-volume').fill('1.8');
+  await expect(page.locator('#block')).toHaveText('8.64 mm (144 µm per sheet)');
+  await page.locator('#cover-file').setInputFiles('tests/fixtures/out/cover.pdf');
+  await page.locator('#in-card').fill('0.25');
+  await page.reload();
+  await expect(page.locator('#in-grammage')).toHaveValue('80'); // not what the browser restores: the same here
+  await expect(page.locator('#in-volume')).toHaveValue('1.8');
+  await expect(page.locator('#in-caliper')).toHaveValue('144');
+  await expect(page.locator('#in-card')).toHaveValue('0.25');
+  await open(page, 'interior');
+  await expect(page.locator('#block')).toHaveText('8.64 mm (144 µm per sheet)');
+  await expect(page.locator('#in-bleed')).toHaveValue('3'); // the bleed is the file's, never remembered
+
+  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await expect(page.locator('#in-grammage')).toHaveValue('90');
+  await expect(page.locator('#in-card')).toHaveValue('0.3');
+  await page.reload();
+  await expect(page.locator('#in-caliper')).toHaveValue('117');
+});
+
+test('takes no paper with a negative weight or volume, even when the caliper comes out positive', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('-2');
+  await page.locator('#in-volume').fill('-3'); // -2 × -3 = 6 µm
+  await expect(page.locator('#in-caliper')).toHaveValue('117');
+  await page.reload();
+  await expect(page.locator('#in-caliper')).toHaveValue('117');
+});
+
+test('takes no paper whose caliper overflows', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('1e308'); // × 1.3 is finite, but rounds to Infinity
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await page.reload();
+  await expect(page.locator('#in-grammage')).toHaveValue('90');
+});
+
+test('works where the browser blocks storage', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
+  await open(page, 'interior');
+  await page.locator('#in-caliper').fill('100');
+  await expect(page.locator('#block')).toHaveText('6 mm (100 µm per sheet)');
+  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+});

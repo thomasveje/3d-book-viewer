@@ -82,8 +82,14 @@ user change it. It can be skipped ("use detected + defaults") and reopened.
    papers.
 5. **Result:** the check report (section 3) and into the 3D view.
 
-Settings are remembered per browser in `localStorage` (wrapped in try/catch,
-the viewer works without it).
+**Remembered settings:** the paper (g/m², volume, caliper) and the card
+thickness belong to the user and their printer, not to a file, so they are
+kept in this browser's `localStorage` (`settings.js`) and the panel has a
+**Reset to defaults** button. Storage that is missing, blocked or full just
+means the defaults: the viewer works without it. Not remembered: bleed and
+trim (detected per file), the reader's place, and the spine in 3D, which
+starts on the paper calculation every time so a cover that doesn't fit shows
+as it will print.
 
 ## 3. The spine-width problem
 

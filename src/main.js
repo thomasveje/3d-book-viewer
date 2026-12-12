@@ -7,6 +7,7 @@ import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
+import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, sheets, spreadLabel, trimSize } from './book.js';
 
@@ -37,6 +38,11 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
+// Paper and card as the user left them in this browser (settings.js), read at start; state holds the live values.
+const storage = () => localStorage;
+const settings = loadSettings(storage);
+const remember = (changes) => saveSettings(storage, changes);
+
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
   name: '',
@@ -46,9 +52,9 @@ const state = {
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
-  card: DEFAULTS.card, // mm, last valid value
+  card: settings.card, // mm, last valid value
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
-  caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), // last valid value, µm; inputs may be empty while retyping
+  caliper: settings.caliper, // last valid value, µm; inputs may be empty while retyping
   status: '',
   coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
   coverError: false, // coverStatus is an error (a refusal or a failed render), shown as one
@@ -504,12 +510,12 @@ function typeBleed(doc, value) {
   return true;
 }
 
-$('in-card').value = state.card;
 $('spine-ok').textContent = DEFAULTS.spineOk;
 $('spine-warn').textContent = DEFAULTS.spineWarn;
 $('in-card').addEventListener('input', (e) => {
   if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
   state.card = Number(e.target.value);
+  remember({ card: state.card });
   update();
 });
 $('in-cover-bleed').addEventListener('input', (e) => {
@@ -523,24 +529,39 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
   });
 }
 
-$('in-grammage').value = DEFAULTS.grammage;
-$('in-volume').value = DEFAULTS.volume;
-$('in-caliper').value = state.caliper;
+// The fields show the settings remembered, or the defaults.
+function showSettings(s) {
+  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = s[k];
+}
+showSettings(settings);
+$('reset-settings').addEventListener('click', () => {
+  forgetSettings(storage);
+  const d = defaults();
+  state.caliper = d.caliper;
+  state.card = d.card;
+  showSettings(d);
+  update();
+});
 
 $('in-bleed').addEventListener('input', (e) => {
   if (typeBleed(state.book, e.target.value)) renderPages(); // the crop to the trim changed
 });
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
-    const c = caliper(Number($('in-grammage').value), Number($('in-volume').value));
-    if (!(c > 0)) return; // empty or zero while retyping
-    state.caliper = $('in-caliper').value = round(c, 1);
+    const [grammage, volume] = [Number($('in-grammage').value), Number($('in-volume').value)];
+    const c = round(caliper(grammage, volume), 1);
+    // empty or zero while retyping; two negatives make a positive caliper; a huge g/m² one that rounds to
+    // Infinity, which storage would drop
+    if (!(grammage > 0 && volume > 0 && Number.isFinite(c))) return;
+    state.caliper = $('in-caliper').value = c;
+    remember({ grammage, volume, caliper: state.caliper });
     update();
   });
 }
 $('in-caliper').addEventListener('input', (e) => {
   if (!(Number(e.target.value) > 0)) return;
   state.caliper = Number(e.target.value);
+  remember({ caliper: state.caliper });
   update();
 });
 
