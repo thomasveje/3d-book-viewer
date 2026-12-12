@@ -340,11 +340,14 @@ test('frames a view picked mid-turn as the book ends up', async ({ page }) => {
     for (let t = 1016; window.frames_.length; t += 16) window.frames_.splice(0).forEach((f) => f(t)); // to the end
   });
   await settled(page);
-  const picked = await page.locator('#scene').screenshot();
+  // The book only, as in shot(): in headed Firefox another worker's window can take the hover off the Open
+  // button between the two shots, which changes its border.
+  const book = () => page.locator('#scene').screenshot({ style: '#views, #pager, #hint { visibility: hidden; }' });
+  const picked = await book();
   await view(page, 'Front');
   await view(page, 'Open');
   await settled(page);
-  expect(picked.equals(await page.locator('#scene').screenshot())).toBe(true);
+  expect(picked.equals(await book())).toBe(true);
 });
 
 // A one-leaf book: while its leaf turns no stack is drawn, and the views still work.
