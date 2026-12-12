@@ -99,15 +99,20 @@ test("checks against the printer's own tolerance, and remembers it", async ({ pa
   await expect(page.locator('#cover-height')).toHaveText('OK: cover 4 mm taller than the trim (within ±4 mm)');
   await page.locator('#in-spine-ok').fill('6'); // more than the warning limit: not taken
   await expect(page.locator('#cover-height')).toHaveAttribute('data-status', 'ok');
+  await expect(page.locator('#in-spine-ok')).toHaveAttribute('aria-invalid', 'true'); // shown as not in use
+  await expect(page.locator('#in-spine-warn')).toHaveAttribute('aria-invalid', 'true');
   await page.reload();
   await expect(page.locator('#in-spine-ok')).toHaveValue('4');
   await expect(page.locator('#in-spine-warn')).toHaveValue('5');
   await interior(page, 'interior');
   await cover(page, 'cover_tall');
   await expect(page.locator('#cover-height')).toHaveText('OK: cover 4 mm taller than the trim (within ±4 mm)');
+  await page.locator('#in-spine-warn').fill('3'); // crossed again: reset clears the mark
   await page.locator('#reset-settings').click();
   await expect(page.locator('#in-spine-ok')).toHaveValue('0.5');
   await expect(page.locator('#in-spine-warn')).toHaveValue('1');
+  await expect(page.locator('#in-spine-ok')).toHaveAttribute('aria-invalid', 'false');
+  await expect(page.locator('#in-spine-warn')).toHaveAttribute('aria-invalid', 'false');
   await expect(page.locator('#cover-height')).toHaveText('Error: cover 4 mm taller than the trim (over ±1 mm)');
 });
 
