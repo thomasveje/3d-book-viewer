@@ -59,7 +59,7 @@
     <label>Caliper per sheet (µm) <input id="in-caliper" type="number" min="1" step="any" autocomplete="off"></label>
     <p class="note">Defaults: 3 mm bleed, 90 g/m² paper at volume 1.3. These, the trim sizes besides ISO 216's
       and the papers are typical European values, not standards: use your printer's figures where you have them. Caliper is g/m² × volume, or enter it directly.</p>
-    <p class="note">Paper and card thickness are remembered in this browser.
+    <p class="note">Paper, card thickness and tolerance are remembered in this browser.
       <button type="button" id="reset-settings">Reset to defaults</button></p>
   </fieldset>
 
@@ -75,8 +75,9 @@
     <p class="note">Defaults: 3 mm bleed when the cover has no TrimBox, 0.3 mm card (about 300 g/m²). From the paper
       calculation, the book is as thick as the paper makes it and a spine designed for other paper shows as it
       will print; from the cover, it is as thick as the cover's spine, to see the design as intended.</p>
-    <p class="note">Tolerance for spine and height, typical, not a standard: OK within ±<span id="spine-ok"></span> mm,
-      a warning up to ±<span id="spine-warn"></span> mm, an error beyond.</p>
+    <label>Spine and height OK within ± (mm) <input id="in-spine-ok" type="number" min="0" step="any" autocomplete="off"></label>
+    <label>A warning up to ± (mm) <input id="in-spine-warn" type="number" min="0" step="any" autocomplete="off"></label>
+    <p class="note">Tolerance: the defaults are typical, not a standard: use your printer's. An error beyond.</p>
   </fieldset>
 
   <p><a href="https://github.com/thomasveje/3d-book-viewer">Source on GitHub</a></p>

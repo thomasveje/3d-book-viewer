@@ -62,7 +62,7 @@ defaults and always editable.
 | Paper | 90 g/m² uncoated, volume 1.3 → 117 µm per sheet | Typical book paper; caliper (µm) = g/m² × volume |
 | Cover card (paperback) | 300 g/m² ≈ 0.3 mm | Typical |
 | Hardcover board | 2.5 mm greyboard, 3 mm overhang, 7 mm hinge, 15 mm wrap | Typical European case binding |
-| Spine tolerance | OK within ±0.5 mm, warn up to ±1 mm, error beyond | Typical printer tolerance |
+| Spine tolerance | OK within ±0.5 mm, warn up to ±1 mm, error beyond; the printer's own entered in the cover settings (decision 2026-12-11, Thomas) | Typical printer tolerance |
 
 These are starting points only. A user whose printer publishes its own
 values (spine calculator, cover template) enters those instead.
@@ -100,8 +100,8 @@ user change it. It can be skipped ("use detected + defaults") and reopened.
    papers.
 5. **Result:** the check report (section 3) and into the 3D view.
 
-**Remembered settings:** the paper (g/m², volume, caliper) and the card
-thickness belong to the user and their printer, not to a file, so they are
+**Remembered settings:** the paper (g/m², volume, caliper), the card
+thickness and the spine tolerance belong to the user and their printer, not to a file, so they are
 kept in this browser's `localStorage` (`settings.js`) and the panel has a
 **Reset to defaults** button. Storage that is missing, blocked or full just
 means the defaults: the viewer works without it. Not remembered: bleed and
@@ -432,8 +432,8 @@ is not offered.
   error first, in words and colour, with how much the cover's spine is too wide
   or too narrow, then the designed and expected spine and the cover's height
   against the trim (same tolerance). Interior and cover settings follow, the
-  cover's with its own bleed and card thickness (in mm, 0.3 mm default, Thomas
-  2026-12-10).
+  cover's with its own bleed, card thickness (in mm, 0.3 mm default, Thomas
+  2026-12-10) and the tolerance (OK within and warning up to, in mm).
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
   cover height vs trim, odd page count, mixed page sizes.
