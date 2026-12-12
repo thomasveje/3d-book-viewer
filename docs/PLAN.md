@@ -155,12 +155,15 @@ not replace the printer.
      The case wrap is wrap · back board · hinge · spine · hinge · front board ·
      wrap. Each board starts at the joint, a hinge from the spine, and stands a
      square past the fore-edge, so hinge and board are trim + square wide, as on
-     most printers' templates (section 11); the boards
+     most printers' templates (decision 2026-12-12, Thomas: otherwise the
+     boards would stand hinge + square past the fore-edge); the boards
      are trim height + 2 × square tall, the cover that plus 2 × wrap. Printers'
      numbers differ, so each is a setting.
 2. **Expected spine** is calculated from page count × paper caliper.
-   A hardcover's endpapers put a flyleaf of the interior's paper on either
-   side of the block; the pastedowns count with the boards.
+   A hardcover's endpapers are plain for now (decision 2026-12-12, Thomas:
+   simple first): one folded sheet of the interior's paper at each end, a
+   pastedown on the board and a flyleaf on the block, the flyleaves counted
+   in the spine, the pastedowns with the boards.
 3. Report the difference using the tolerance above, and the cover's height
    against the trim height (a case wrap's less its wraps, against the boards' height).
 4. Choice of what the 3D model's thickness is based on:
@@ -562,10 +565,9 @@ are added on top of it.
 | M6 | Hardcover | Boards, overhang, hinge, wrap, board edges, hardcover spine check. | A hardcover fixture wraps correctly and its spine check passes. |
 
 M1–M6 together are v1. **After v1:** a realistic gutter (curved spine, hidden
-inner margin; see section 5).
+inner margin; see section 5), and endpapers of the user's own choosing (their
+own paper, colour or printed artwork; Thomas 2026-12-12).
 
 ## 11. Open questions
 
-- Hardcover board width: hinge + board = trim + square (as above), or board
-  = trim + square with the hinge added on top (the boards would then stand
-  hinge + square past the fore-edge).
+None at the moment.
