@@ -109,7 +109,10 @@ test('changes a file\'s role in step 1', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'combined');
   await expect(page.locator('#cover-name')).toHaveText('combined.pdf, pages 1–2');
-  await page.getByRole('combobox', { name: 'combined.pdf is' }).selectOption('interior'); // all pages the interior
+  const role = page.getByRole('combobox', { name: 'combined.pdf is' });
+  await role.focus();
+  await role.selectOption('interior'); // all pages the interior
+  await expect(role).toBeFocused(); // the select is not rebuilt under the keyboard
   await expect(page.locator('#name')).toHaveText('combined.pdf');
   await expect(page.locator('#cover')).toBeHidden(); // its cover pages are not a cover any more
   await expect(page.locator('#wizard-case')).toHaveText('Interior only (case B): shown without a cover, page 1 on the front.');

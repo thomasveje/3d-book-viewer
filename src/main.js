@@ -436,6 +436,7 @@ async function load(list) {
     read.forEach((f, i) => { f.role = roles[i]; });
     const before = bookCase();
     apply(read);
+    listFiles();
     if (!wizardSeen || bookCase() !== before || (read.length > 1 && !kase)) openWizard();
   }
   update();
@@ -713,8 +714,15 @@ const CASE = {
 function showFiles() {
   $('files-taken').hidden = !state.files.length;
   $('files-text').textContent = CASE[bookCase()] ?? '';
-  const list = $('wizard-list');
-  list.replaceChildren(...state.files.map((f, i) => {
+  // Two files are an interior and a cover; any other pair makes no book together.
+  const odd = state.files.length > 1 && state.files.map((f) => f.role).sort().join('+') !== 'cover+interior';
+  $('wizard-case').textContent = odd ? 'These files make no book together: say what each one is.' : CASE[bookCase()] ?? '';
+  $('wizard-case').dataset.status = odd ? 'warn' : '';
+}
+// The wizard's list of the files, each with a select for its role: built when the files change, not on every
+// update, so a select being used keeps focus.
+function listFiles() {
+  $('wizard-list').replaceChildren(...state.files.map((f, i) => {
     const li = document.createElement('li');
     const size = f.sizes[0].size;
     li.innerHTML = '<label><span></span><select autocomplete="off"></select></label>';
@@ -730,10 +738,6 @@ function showFiles() {
     select.setAttribute('aria-label', `${f.name} is`);
     return li;
   }));
-  // Two files are an interior and a cover; any other pair makes no book together.
-  const odd = state.files.length > 1 && state.files.map((f) => f.role).sort().join('+') !== 'cover+interior';
-  $('wizard-case').textContent = odd ? 'These files make no book together: say what each one is.' : CASE[bookCase()] ?? '';
-  $('wizard-case').dataset.status = odd ? 'warn' : '';
 }
 $('wizard-list').addEventListener('change', (e) => {
   const f = state.files[e.target.dataset.file];
