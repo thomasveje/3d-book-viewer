@@ -169,6 +169,26 @@ test('lists a combined file without its cover as the interior', async ({ page })
   await expect(page.locator('#wizard-case')).toHaveText('Interior only (case B): shown without a cover, page 1 on the front.');
 });
 
+test('drops a page error with the book a role change removes', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'interior_2');
+  await page.keyboard.press('Escape');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+  await page.evaluate(() => { // the next 2D canvas is refused, once: a page of the book fails
+    const { getContext } = HTMLCanvasElement.prototype;
+    HTMLCanvasElement.prototype.getContext = function (type, ...rest) {
+      if (type !== '2d') return getContext.call(this, type, ...rest);
+      HTMLCanvasElement.prototype.getContext = getContext;
+      return null;
+    };
+  });
+  await page.locator('#in-bleed').fill('2');
+  await expect(page.locator('#status')).toContainText('Could not render page');
+  await page.getByRole('button', { name: 'Setup…' }).click();
+  await page.getByRole('combobox', { name: 'interior_2.pdf is' }).selectOption('cover'); // no book any more
+  await expect(page.locator('#status')).toBeEmpty();
+});
+
 test('changes a file\'s role in step 1', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'combined');

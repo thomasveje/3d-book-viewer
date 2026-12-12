@@ -383,6 +383,7 @@ function apply(files) {
   }
   if (mine.includes(state.book?.doc)) {
     state.book = null;
+    state.pagesError = ''; // its pages' failure goes with it
     cache?.clear();
     scene?.setPages({}); // not the freed textures, which the next book's block would draw and upload again
   }
