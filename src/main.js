@@ -1,12 +1,12 @@
 // Entry point. The viewer is built up milestone by milestone (docs/PLAN.md section 10).
 import * as pdfjs from 'pdfjs-dist';
 import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
-import { readCover, readInterior } from './pdf/read.js';
+import { readInterior } from './pdf/read.js';
 import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
+import { classify, coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
@@ -58,15 +58,14 @@ const state = {
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
   caliper: settings.caliper, // last valid value, µm; inputs may be empty while retyping
   status: '',
-  coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
-  coverError: false, // coverStatus is an error (a refusal or a failed render), shown as one
+  coverStatus: '', // why the cover's pages did not render, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
-  coverLoading: 0, // the same for covers
+  files: [], // the files of the last drop, { name, info, sizes, role } (load), kept open while the wizard may change their roles
 };
 
 // "3 mm (from the TrimBox)" or per edge.
@@ -93,8 +92,8 @@ function verdict(difference, what, more, less) {
 function showCover() {
   const { cover, book } = state;
   say('cover-status', state.coverStatus);
-  $('cover-status').dataset.status = state.coverError ? 'error' : '';
-  $('cover').hidden = $('cover-settings').hidden = !cover;
+  $('cover-status').dataset.status = state.coverStatus ? 'error' : '';
+  $('cover').hidden = $('cover-settings').hidden = $('binding').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
   $('cover-name').textContent = cover.name;
@@ -146,7 +145,8 @@ function sheetMm() {
 function update() {
   const { book } = state;
   say('status', state.status || state.pagesError);
-  $('result').hidden = $('settings').hidden = !book;
+  $('result').hidden = $('settings').hidden = $('paper').hidden = !book;
+  showFiles();
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
   showCover();
@@ -341,98 +341,127 @@ function frame(now) {
 // A cover { …part, name, bleed, insideView }: page 1's bleed, and page 2's size when there is one (its own).
 const coverOf = (p, name) => ({ ...p, name, bleed: detectBleed(p.view, p.trimBoxes[0]), insideView: p.views[1] ?? null });
 
-// Close the documents given that neither the book nor the cover uses any more: a combined file is one
-// document for both (PLAN.md section 4).
+// Close the documents given that nothing uses any more: not the book, not the cover (a combined file is one
+// document for both, PLAN.md section 4), not the files the wizard may still give other roles.
 function closeUnused(...docs) {
-  for (const doc of new Set(docs)) if (doc && doc !== state.book?.doc && doc !== state.cover?.doc) doc.loadingTask.destroy();
+  const used = [state.book?.doc, state.cover?.doc, ...state.files.map((f) => f.info.doc)];
+  for (const doc of new Set(docs)) if (doc && !used.includes(doc)) doc.loadingTask.destroy();
 }
 
-// An interior, or a combined file (case C, classify.js): its cover pages then become the cover, replacing
-// the one loaded before, and the rest the book.
-// shortcut: an interior whose first page is wider than two pages (a foldout) is split too, with no way to
-// read it whole; the wizard (M5) shows the guess and lets the user change it.
-async function load(file) {
-  const me = ++state.loading;
-  state.status = `Reading ${file.name}…`;
+// The book from `p` (part), a new book closed front up and seen square on to its front.
+function setBook(p, name) {
+  state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
+  state.name = name;
+  state.k = state.target = 0;
+  state.turn = null;
+  $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
   update();
-  try {
-    const info = await readInterior(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
-    if (me !== state.loading) return info.doc.loadingTask.destroy(); // a newer file was picked meanwhile
-    const old = [state.book?.doc, state.cover?.doc];
-    const cover = coverPages(pageSizes(info));
-    const p = part(info, cover);
-    state.book = { ...p, bleed: detectBleed(p.view, p.trimBoxes[0]), flags: flags(interiorSizes(p)) };
-    if (cover) {
-      state.coverLoading++; // a cover file still being read is dropped: this one is newer
-      const c = part(info, 0, cover);
-      setCover(coverOf(c, `${file.name}, ${pagesText(c)}`));
-    }
-    closeUnused(...old);
-    state.name = cover ? `${file.name}, ${pagesText(p)}` : file.name;
-    state.status = '';
-    state.k = state.target = 0; // a new book starts closed, front up
-    state.turn = null;
-    $('in-bleed').value = evenBleed(state.book.bleed) ?? '';
-    update();
-    scene?.view('front'); // a new book starts square on to its front
-    renderPages(); // not the previous book's pages while this one renders
-  } catch (e) {
-    if (me !== state.loading) return;
-    const old = state.book?.doc;
+  scene?.view('front');
+  renderPages(); // not the previous book's pages while this one renders
+}
+
+// The cover from `p` (part), added to or replacing the one there; the reader keeps their place.
+function setCover(p, name) {
+  if (!state.cover) place(true);
+  state.cover = coverOf(p, name);
+  setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
+  renderCover();
+  $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
+}
+
+// Give the files their roles (classify.js role): an interior replaces the book, a cover the cover, and a
+// combined file both, its first pages the cover (case C). What isn't replaced stays: a cover is kept when an
+// interior comes, and an interior when a cover comes.
+function apply(files) {
+  const old = [state.book?.doc, state.cover?.doc, ...state.files.map((f) => f.info.doc)];
+  // Given again with other roles (wizard step 1), these files first give up what they were taken as.
+  const mine = files.map((f) => f.info.doc);
+  if (mine.includes(state.cover?.doc)) {
+    place(false);
+    state.cover = null;
+    renderCover();
+  }
+  if (mine.includes(state.book?.doc)) {
     state.book = null;
-    closeUnused(old);
+    state.pagesError = ''; // its pages' failure goes with it
     cache?.clear();
     scene?.setPages({}); // not the freed textures, which the next book's block would draw and upload again
-    state.status = `Could not read ${file.name}: ${e.message}`;
-    update();
   }
-}
-
-// The cover is its own document, added, replaced or removed without touching the interior (PLAN.md section 1).
-async function loadCover(file) {
-  const me = ++state.coverLoading;
-  state.coverStatus = `Reading ${file.name}…`;
-  state.coverError = false;
-  update();
-  try {
-    const info = await readCover(pdfjs, new Uint8Array(await file.arrayBuffer()), PDFJS_ASSETS);
-    if (me !== state.coverLoading) return info.doc.loadingTask.destroy(); // a newer cover was picked meanwhile
-    if (!state.cover) place(true);
-    const old = state.cover?.doc;
-    setCover(coverOf(part(info, 0), file.name));
-    closeUnused(old);
-  } catch (e) {
-    if (me !== state.coverLoading) return;
-    const kept = state.cover ? ` ${state.cover.name} is kept.` : '';
-    state.coverStatus = `Could not read ${file.name} as a cover. ${e.message}${kept}`;
-    state.coverError = true;
+  state.files = files;
+  for (const { name, info, sizes, role } of files) {
+    if (role === 'cover') setCover(part(info, 0), name);
+    else if (role === 'interior') setBook(part(info, 0), name);
+    else {
+      const n = coverPages(sizes);
+      const c = part(info, 0, n);
+      const p = part(info, n);
+      setCover(c, `${name}, ${pagesText(c)}`);
+      setBook(p, `${name}, ${pagesText(p)}`);
+    }
   }
+  closeUnused(...old);
   update();
   if (state.book && scene) wantPages(); // the place in the book may have moved
 }
 
-// Show `cover` in place of the one before: from its own file or a combined one.
-function setCover(cover) {
-  state.cover = cover;
-  state.coverStatus = '';
-  state.coverError = false;
-  setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
-  renderCover();
-  $('in-cover-bleed').value = evenBleed(cover.bleed) ?? '';
+// What the book is made of now: 'A' interior and cover, 'B' interior only, 'C' both from one file, 'cover'
+// a cover alone, or null for nothing.
+function bookCase() {
+  const { book, cover } = state;
+  if (!book) return cover ? 'cover' : null;
+  return !cover ? 'B' : cover.doc === book.doc ? 'C' : 'A';
+}
+
+// Read the files dropped or picked, classify them by page size (classify.js) and take them as they look.
+// The wizard opens for the first files of a visit, when the files change what the book is made of, and
+// when they make no book together; a file that replaces one of the same kind goes straight in (decision
+// 2026-12-11). A file that can't be read is said, and changes nothing.
+let wizardSeen = false;
+async function load(list) {
+  const me = ++state.loading;
+  const total = list.length; // now: a drop's file list may be emptied once its event is over
+  const files = [...list].slice(0, 2); // not a folder's worth of print PDFs in memory at once
+  state.status = `Reading ${files.map((f) => f.name).join(' and ')}…`;
+  $('drop').dataset.state = 'reading'; // for tests
+  update();
+  const results = await Promise.allSettled(files.map(async (f) => readInterior(pdfjs, new Uint8Array(await f.arrayBuffer()), PDFJS_ASSETS)));
+  if (me !== state.loading) return results.forEach((r) => r.value?.doc.loadingTask.destroy()); // a newer drop came meanwhile
+  const read = [];
+  const errors = [];
+  results.forEach((r, i) => {
+    if (r.status === 'fulfilled') read.push({ name: files[i].name, info: r.value, sizes: pageSizes(r.value) });
+    else errors.push(`Could not read ${files[i].name}: ${r.reason.message}`);
+  });
+  if (total > 2) errors.push(`Only the first two of ${total} files were read: a book is one or two PDFs.`);
+  state.status = errors.join(' ');
+  if (read.length) {
+    const { roles, case: kase } = classify(read.map((f) => f.sizes));
+    read.forEach((f, i) => { f.role = roles[i]; });
+    const before = bookCase();
+    apply(read);
+    listFiles();
+    if (!wizardSeen || bookCase() !== before || (read.length > 1 && !kase)) openWizard();
+  }
+  update();
+  $('drop').dataset.state = 'done';
 }
 
 function removeCover() {
-  state.coverLoading++; // a cover still being read is dropped too
   if (state.cover) place(false);
   const old = state.cover?.doc;
   state.cover = null;
+  if (old !== state.book?.doc) state.files = state.files.filter((f) => f.info.doc !== old); // the wizard can't give it a role
+  // shortcut: a combined file is then listed as interior, which apply() takes as the whole file, so a role
+  // change to another file of that drop brings the cover pages back as pages; give apply a first page if it matters.
+  else for (const f of state.files) if (f.info.doc === old) f.role = 'interior'; // a combined file: what is left
   closeUnused(old); // not a combined file's, which the book still uses
-  state.coverStatus = '';
-  state.coverError = false;
+  listFiles();
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
-  $('cover-file').focus(); // the button just hid itself: keep the keyboard where a cover is added
+  // The button just hid itself: keep the keyboard where a cover is added, or in the wizard, outside which
+  // nothing takes focus while it is open.
+  ($('wizard').open ? $('wizard-next') : $('file')).focus();
 }
 
 // Keep the reader's place as a cover comes (`on`) or goes: the same leaves turned (book.js coverPlace). A turn
@@ -461,24 +490,20 @@ function withBorder(page, trimHeight) {
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
-// until the new ones are ready, then are freed (a new cover drops them first: loadCover).
+// until the new ones are ready, then are freed (a new cover drops them first: setCover).
 let coverRender = null; // AbortController of the render in progress
-let coverFailed = ''; // the status a failed render set, which the next render takes back
 function setCoverMaps(maps) {
   for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
   state.coverMaps = maps;
 }
 async function renderCover() {
   coverRender?.abort();
+  state.coverStatus = '';
   const { cover } = state;
   if (!scene || !cover) {
     setCoverMaps(null);
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
-  }
-  if (state.coverStatus === coverFailed) { // not a read in progress or a refusal
-    state.coverStatus = '';
-    state.coverError = false;
   }
   $('scene').dataset.cover = 'rendering';
   const controller = (coverRender = new AbortController());
@@ -496,8 +521,7 @@ async function renderCover() {
   } catch (e) {
     if (signal.aborted) return;
     setCoverMaps(null);
-    state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
-    state.coverError = true;
+    state.coverStatus = `Could not render ${cover.name}: ${e.message}`;
     $('scene').dataset.cover = 'failed';
   }
   update();
@@ -668,31 +692,126 @@ document.addEventListener('keydown', (e) => {
   if (held(e) && e.key === 'Enter' && e.target.closest('#pager button')) return e.preventDefault(); // Enter clicks on every repeat
   const act = KEYS[e.key];
   if (!act || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || e.target.closest('input:not([type=file]), textarea, select')) return;
-  if (!state.book || !scene) return;
+  if (!state.book || !scene || $('wizard').open) return;
   e.preventDefault();
   if (held(e)) return;
   act();
 });
 
-for (const [id, open] of [['file', load], ['cover-file', loadCover]]) {
-  $(id).addEventListener('change', (e) => {
-    const file = e.target.files[0];
-    e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
-    if (file) open(file);
-  });
-}
-for (const zone of [$('drop'), $('cover-drop')]) {
-  zone.addEventListener('dragover', () => zone.classList.add('over'));
-  zone.addEventListener('dragleave', () => zone.classList.remove('over'));
-}
-// The whole page takes the drop, so a near miss doesn't make the browser open the PDF itself: a cover on its
-// own box, an interior anywhere else.
+$('file').addEventListener('change', (e) => {
+  const files = [...e.target.files];
+  e.target.value = ''; // browsers fire no change for the file already picked, e.g. a re-exported book.pdf
+  if (files.length) load(files);
+});
+$('drop').addEventListener('dragover', () => $('drop').classList.add('over'));
+$('drop').addEventListener('dragleave', () => $('drop').classList.remove('over'));
+// The whole page takes the drop, so a near miss doesn't make the browser open the PDF itself.
 document.addEventListener('dragover', (e) => e.preventDefault());
 document.addEventListener('drop', (e) => {
   e.preventDefault();
-  for (const zone of [$('drop'), $('cover-drop')]) zone.classList.remove('over');
-  const file = e.dataTransfer.files[0];
-  if (!file) return;
-  if (e.target.closest('#cover-drop')) loadCover(file);
-  else load(file);
+  $('drop').classList.remove('over');
+  if (e.dataTransfer.files.length) load(e.dataTransfer.files);
+});
+
+// What the files were taken as, under the drop zone, with the Setup… button that reopens the wizard.
+const ROLE = { interior: 'Interior', cover: 'Cover', combined: 'Interior and cover in one file' };
+const CASE = {
+  A: 'Interior and cover (case A).',
+  B: 'Interior only (case B): shown without a cover, page 1 on the front.',
+  C: 'Cover and interior in one file (case C).',
+  cover: 'A cover only: add the interior to see the book.',
+};
+function showFiles() {
+  $('files-taken').hidden = !bookCase(); // the last drop's files may all be gone: a removed cover
+  $('files-text').textContent = CASE[bookCase()] ?? '';
+  // Two files are an interior and a cover; any other pair makes no book together.
+  const odd = state.files.length > 1 && state.files.map((f) => f.role).sort().join('+') !== 'cover+interior';
+  $('wizard-case').textContent = odd ? 'These files make no book together: say what each one is.' : CASE[bookCase()] ?? '';
+  $('wizard-case').dataset.status = odd ? 'warn' : '';
+}
+// The wizard's list of the files, each with a select for its role: built when the files change, not on every
+// update, so a select being used keeps focus.
+function listFiles() {
+  $('wizard-list').replaceChildren(...state.files.map((f, i) => {
+    const li = document.createElement('li');
+    const size = f.sizes[0].size;
+    li.innerHTML = '<label><span></span><select autocomplete="off"></select></label>';
+    li.querySelector('span').textContent = `${f.name}: ${f.info.pages} ${f.info.pages === 1 ? 'page' : 'pages'}, ${fmt(size.width)} × ${fmt(size.height)} mm`;
+    const select = li.querySelector('select');
+    select.dataset.file = i;
+    select.append(...Object.entries(ROLE).map(([role, text]) => {
+      const o = new Option(text, role, false, role === f.role);
+      // A cover has one or two pages; a combined file starts with a cover spread.
+      o.disabled = role === 'cover' ? f.info.pages > 2 : role === 'combined' && !coverPages(f.sizes);
+      return o;
+    }));
+    select.setAttribute('aria-label', `${f.name} is`);
+    return li;
+  }));
+}
+$('wizard-list').addEventListener('change', (e) => {
+  const f = state.files[e.target.dataset.file];
+  f.role = e.target.value;
+  apply(state.files);
+});
+
+// The setup wizard (PLAN.md section 2): five steps, each showing the panel's own sections, moved into the
+// dialog while it is open and back to their place in the panel after, so they keep their handlers and state.
+const STEPS = [
+  { title: 'Files', parts: ['wizard-files'] },
+  { title: 'Detected geometry', parts: ['result', 'cover', 'settings', 'cover-settings'] },
+  { title: 'Binding', parts: ['binding', 'wizard-unbound'] },
+  { title: 'Paper', parts: ['paper', 'result', 'wizard-no-block'] },
+  { title: 'Result', parts: ['result', 'cover'] },
+];
+const homes = new Map(); // part → the comment marking its place outside the wizard
+for (const id of new Set(STEPS.flatMap((s) => s.parts))) {
+  const mark = document.createComment(id);
+  $(id).before(mark);
+  homes.set(id, mark);
+}
+let step = 0;
+function sendHome() {
+  for (const [id, mark] of homes) mark.after($(id));
+}
+function showStep(n) {
+  step = n;
+  sendHome();
+  const { title, parts } = STEPS[n];
+  $('wizard-title').textContent = `Setup, ${n + 1} of ${STEPS.length}: ${title}`;
+  $('wizard-body').append(...parts.map((id) => $(id)));
+  $('wizard-unbound').hidden = !!state.cover;
+  $('wizard-no-block').hidden = !!state.book;
+  $('wizard-back').disabled = n === 0;
+  $('wizard-next').textContent = n === STEPS.length - 1 ? 'Show the book' : 'Next';
+  ($('wizard-body').querySelector('select, input:not([type=radio]), input:checked') ?? $('wizard-next')).focus();
+}
+function openWizard() {
+  wizardSeen = true;
+  if (!$('wizard').open) $('wizard').showModal();
+  showStep(0);
+}
+// The sections go home as the wizard closes, not in its close event, which comes a task later: by then a
+// field may already be in use in the panel.
+function closeWizard() {
+  sendHome();
+  $('wizard').close();
+}
+$('wizard-skip').addEventListener('click', (e) => {
+  e.preventDefault();
+  closeWizard();
+});
+$('wizard').addEventListener('cancel', (e) => { // Escape
+  e.preventDefault();
+  closeWizard();
+});
+$('setup').addEventListener('click', openWizard);
+$('wizard-back').addEventListener('click', () => showStep(Math.max(0, step - 1)));
+$('wizard-next').addEventListener('click', () => (step === STEPS.length - 1 ? closeWizard() : showStep(step + 1)));
+// Enter in a field is Next.
+$('wizard-form').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter' && e.target.matches('input')) {
+    e.preventDefault();
+    $('wizard-next').click();
+  }
 });

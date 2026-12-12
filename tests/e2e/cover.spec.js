@@ -1,9 +1,10 @@
+import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { pick } from './helpers.js';
 
 // Fixtures from tests/fixtures/make_test_pdfs.py.
-const pick = (page, input, name) => page.locator(input).setInputFiles(`tests/fixtures/out/${name}.pdf`);
 const interior = async (page, name) => {
-  await pick(page, '#file', name);
+  await pick(page, name);
   await expect(page.locator('#name')).toHaveText(`${name}.pdf`);
 };
 // Hold every file read until the test calls window.release(), for what shows while a file is read.
@@ -12,7 +13,7 @@ const holdReads = (page) => page.addInitScript(() => {
   Blob.prototype.arrayBuffer = function () { return new Promise((done) => { window.release = () => done(read.call(this)); }); };
 });
 const cover = async (page, name) => {
-  await pick(page, '#cover-file', name);
+  await pick(page, name);
   await expect(page.locator('#cover-name')).toHaveText(`${name}.pdf`);
 };
 
@@ -44,7 +45,7 @@ test('adds, swaps and removes a cover without reloading the interior', async ({ 
   await page.getByRole('button', { name: 'Remove cover' }).click();
   await expect(page.locator('#cover')).toBeHidden();
   await expect(page.locator('#cover-settings')).toBeHidden();
-  await expect(page.locator('#cover-file')).toBeFocused();
+  await expect(page.locator('#file')).toBeFocused();
   await expect(page.locator('#name')).toHaveText('interior.pdf');
   await expect(page.locator('#bleed')).toHaveText('3 mm (entered)'); // not reloaded: still the bleed typed
 });
@@ -157,21 +158,25 @@ test('flags a cover of the wrong height and one without a TrimBox', async ({ pag
 
 test('says a cover narrower than two pages has no spine', async ({ page }) => {
   await page.goto('/');
-  await interior(page, 'interior');
-  await cover(page, 'interior_2'); // two A5 pages: each one page wide, so no room for a spine
+  await pick(page, 'interior', 'interior_2'); // two interiors: the wizard asks
+  await page.getByRole('button', { name: 'Setup…' }).click();
+  await page.getByRole('combobox', { name: 'interior_2.pdf is' }).selectOption('cover'); // two A5 pages: no room for a spine
+  await page.getByRole('button', { name: 'Skip: use detected + defaults' }).click();
+  await expect(page.locator('#name')).toHaveText('interior.pdf');
   await expect(page.locator('#spine-designed')).toHaveText('none: the cover is narrower than two pages');
   await expect(page.locator('#spine-difference')).toHaveText('Error: the cover has no room for a spine');
   await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error');
 });
 
-test('refuses a file that is not a cover and keeps the cover shown', async ({ page }) => {
+test('reads a three-page file as an interior, which cannot be made a cover', async ({ page }) => {
   await page.goto('/');
   await interior(page, 'interior');
   await cover(page, 'cover');
-  await pick(page, '#cover-file', 'cover_three_pages');
-  await expect(page.locator('#cover-status')).toHaveText('Could not read cover_three_pages.pdf as a cover. A cover file has one or two pages; this one has 3. Open an interior, or a cover and interior in one file, as the interior. cover.pdf is kept.');
-  await expect(page.locator('#cover-status')).toHaveAttribute('data-status', 'error');
-  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+  await pick(page, 'cover_three_pages'); // three pages: not a cover file, so an interior
+  await expect(page.locator('#name')).toHaveText('cover_three_pages.pdf');
+  await expect(page.locator('#cover-name')).toHaveText('cover.pdf'); // the cover stays
+  await page.getByRole('button', { name: 'Setup…' }).click();
+  await expect(page.getByRole('combobox', { name: 'cover_three_pages.pdf is' }).locator('option[value=cover]')).toBeDisabled();
 });
 
 test('says a cover could not be rendered until it renders afresh', async ({ page }) => {
@@ -196,40 +201,26 @@ test('says a cover could not be rendered until it renders afresh', async ({ page
   await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
 });
 
-test('shows a cover being read as progress, not as an error', async ({ page }) => {
+test('shows files being read as progress, not as an error', async ({ page }) => {
   await holdReads(page);
   await page.goto('/');
-  await pick(page, '#cover-file', 'cover');
-  await expect(page.locator('#cover-status')).toHaveText('Reading cover.pdf…');
+  await page.locator('#file').setInputFiles('tests/fixtures/out/cover.pdf');
+  await expect(page.locator('#status')).toHaveText('Reading cover.pdf…');
   await expect(page.locator('#cover-status')).not.toHaveAttribute('data-status', 'error');
   await page.evaluate(() => window.release());
   await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
+  await expect(page.locator('#status')).toBeEmpty();
 });
 
-test('drops a cover removed while it is still being read', async ({ page }) => {
-  await holdReads(page);
+test('takes an interior and a cover dropped together', async ({ page }) => {
   await page.goto('/');
-  await pick(page, '#cover-file', 'cover');
-  await page.evaluate(() => window.release());
-  await expect(page.locator('#cover-name')).toHaveText('cover.pdf');
-  await pick(page, '#cover-file', 'cover_wrong_spine');
-  await expect(page.locator('#cover-status')).toHaveText('Reading cover_wrong_spine.pdf…');
-  await page.getByRole('button', { name: 'Remove cover' }).click();
-  await page.evaluate(() => window.release());
-  await page.waitForTimeout(1000); // the read ends unseen: nothing to wait for but time
-  await expect(page.locator('#cover')).toBeHidden();
-  await expect(page.locator('#cover-status')).toBeEmpty();
-});
-
-test('takes a cover dropped on its own box', async ({ page }) => {
-  await page.goto('/');
-  await interior(page, 'interior');
-  const dataTransfer = await page.evaluateHandle(async (url) => {
+  const dataTransfer = await page.evaluateHandle(async (urls) => {
     const dt = new DataTransfer();
-    dt.items.add(new File([await (await fetch(url)).blob()], 'dropped.pdf', { type: 'application/pdf' }));
+    for (const [name, url] of urls) dt.items.add(new File([await (await fetch(url)).blob()], name, { type: 'application/pdf' }));
     return dt;
-  }, 'data:application/pdf;base64,' + (await import('node:fs')).readFileSync('tests/fixtures/out/cover.pdf').toString('base64'));
-  await page.dispatchEvent('#cover-drop', 'drop', { dataTransfer });
-  await expect(page.locator('#cover-name')).toHaveText('dropped.pdf');
-  await expect(page.locator('#name')).toHaveText('interior.pdf');
+  }, ['cover', 'interior'].map((n) => [`${n}-dropped.pdf`, 'data:application/pdf;base64,' + readFileSync(`tests/fixtures/out/${n}.pdf`).toString('base64')]));
+  await page.dispatchEvent('#drop', 'drop', { dataTransfer });
+  await expect(page.locator('#cover-name')).toHaveText('cover-dropped.pdf');
+  await expect(page.locator('#name')).toHaveText('interior-dropped.pdf');
+  await expect(page.locator('#wizard-case')).toHaveText('Interior and cover (case A).'); // the first files: the wizard shows them
 });

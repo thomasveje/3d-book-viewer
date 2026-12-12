@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { test, expect } from '@playwright/test';
+import { pick } from './helpers.js';
 
 // Fixtures from tests/fixtures/make_test_pdfs.py.
 const open = async (page, name) => {
   await page.goto('/');
-  await page.locator('#file').setInputFiles(`tests/fixtures/out/${name}.pdf`);
+  await pick(page, name);
   await expect(page.locator('#result')).toBeVisible();
   await expect(page.locator('#file')).toHaveValue(''); // so picking the same file again reloads it
 };
@@ -68,7 +69,7 @@ test('ignores empty paper and impossible bleed while typing', async ({ page }) =
   await expect(page.locator('#trim')).toHaveText('154 × 216 mm');
   await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
   // A new book while the caliper box is still empty gets its own thickness.
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_odd.pdf');
+  await pick(page, 'interior_odd');
   await expect(page.locator('#pages')).toHaveText('121 (odd: the last leaf has a blank back)');
   await expect(page.locator('#block')).toHaveText('7.14 mm (117 µm per sheet)');
 });
@@ -93,13 +94,13 @@ test('reads a PDF dropped on the box or elsewhere on the page', async ({ page })
 
 test('says so when the file is not a PDF', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await pick(page, { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
 });
 
 test('rejects a PDF with a rotated page and says which', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior_rotated.pdf');
+  await pick(page, 'interior_rotated');
   await expect(page.locator('#status')).toContainText('Page 60 is rotated');
   await expect(page.locator('#result')).toBeHidden();
 });
@@ -108,7 +109,7 @@ test('reloads when the same PDF is picked again', async ({ page }) => {
   await open(page, 'interior');
   await page.locator('#in-bleed').fill('0');
   await expect(page.locator('#bleed')).toHaveText('0 mm (entered)');
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await pick(page, 'interior');
   await expect(page.locator('#bleed')).toHaveText('3 mm (from the TrimBox)');
 });
 
@@ -117,7 +118,7 @@ test('remembers paper and card in this browser', async ({ page }) => {
   await page.locator('#in-grammage').fill('80');
   await page.locator('#in-volume').fill('1.8');
   await expect(page.locator('#block')).toHaveText('8.64 mm (144 µm per sheet)');
-  await page.locator('#cover-file').setInputFiles('tests/fixtures/out/cover.pdf');
+  await pick(page, 'cover');
   await page.locator('#in-card').fill('0.25');
   await page.reload();
   await expect(page.locator('#in-grammage')).toHaveValue('80'); // not what the browser restores: the same here

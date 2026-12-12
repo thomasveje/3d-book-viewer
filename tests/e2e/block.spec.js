@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 
 // The closed interior-only block (M2, PLAN.md section 10), from tests/fixtures/make_test_pdfs.py.
-import { shot, show, view } from './helpers.js';
+import { shot, show, view, pick } from './helpers.js';
 
 test('shows page 1 on the front, cropped to the trim', async ({ page }) => {
   await show(page, 'interior');
@@ -63,9 +63,9 @@ test('does not draw freed pages after a file that cannot be read', async ({ page
   await countTextures(page);
   await show(page, 'interior');
   const before = await liveTextures(page);
-  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await pick(page, { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read notes.pdf');
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await pick(page, 'interior');
   await expect(page.locator('#result')).toBeVisible(); // loaded: data-pages still says 'done' from before until then
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   expect(await liveTextures(page)).toBe(before);
@@ -102,7 +102,7 @@ test('says so when the pages cannot be rendered', async ({ page }) => {
   await page.goto('/');
   // Break 2D canvases after the 3D view has its WebGL context, so only the page render fails.
   await page.evaluate(() => (HTMLCanvasElement.prototype.getContext = () => null));
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await pick(page, 'interior');
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'failed');
   await expect(page.locator('#status')).toContainText('Could not render page 1:'); // the first failure, not the last (page 120)
 });
@@ -140,7 +140,7 @@ test('shows the head of the bare block lit like the other faces', async ({ page 
 test('hides the view buttons until a book is read', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('#views')).toBeHidden();
-  await page.locator('#file').setInputFiles({ name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
+  await pick(page, { name: 'notes.pdf', mimeType: 'application/pdf', buffer: Buffer.from('hello') });
   await expect(page.locator('#status')).toContainText('Could not read');
   await expect(page.locator('#views')).toBeHidden();
 });
@@ -155,7 +155,7 @@ test('without WebGL2 the panel still works and the view says why', async ({ page
   await page.goto('/');
   await expect(page.locator('#viewer')).toContainText('needs WebGL2');
   await expect(page.locator('#scene')).toBeHidden();
-  await page.locator('#file').setInputFiles('tests/fixtures/out/interior.pdf');
+  await pick(page, 'interior');
   await expect(page.locator('#trim')).toContainText('148 × 210 mm');
   await expect(page.locator('#views')).toBeHidden();
 });
