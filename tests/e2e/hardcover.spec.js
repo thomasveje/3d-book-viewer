@@ -27,6 +27,12 @@ test('takes a case wrap as a hardcover and checks its spine', async ({ page }) =
   await expect(page.locator('#in-card')).toBeVisible();
   await expect(page.locator('#binding-note')).toHaveText('');
   await expect(page.locator('#cover-height')).toHaveText('Error: cover 36 mm taller than the trim (over ±1 mm)');
+  await page.locator('#in-card').fill('0.4'); // the pick sticks through edits…
+  await expect(binding(page)).toHaveValue('paperback');
+  await pick(page, 'cover_hardcover_wrong_spine'); // …until another cover is loaded
+  await expect(page.locator('#cover-name')).toHaveText('cover_hardcover_wrong_spine.pdf');
+  await expect(binding(page)).toHaveValue('hardcover');
+  await expect(page.locator('#binding-note')).toHaveText("Guessed from the cover's height: a case wrap, taller than the trim by its squares and wraps.");
 });
 
 test('remembers the case settings', async ({ page }) => {
