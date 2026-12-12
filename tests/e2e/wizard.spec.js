@@ -105,6 +105,21 @@ test('says binding needs a cover when there is none', async ({ page }) => {
   await expect(wizard(page)).toHaveScreenshot('step-3-no-cover.png', SHOT);
 });
 
+test('leaves a removed cover out of step 1', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'interior', 'cover');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await page.getByRole('button', { name: 'Setup…' }).click();
+  await expect(page.locator('#wizard-list select')).toHaveCount(1);
+  await expect(page.getByRole('combobox', { name: 'interior.pdf is' })).toHaveValue('interior');
+  await page.keyboard.press('Escape');
+  await drop(page, 'cover'); // a cover alone, then removed: no file of that drop is left, the book still is
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(page.getByRole('button', { name: 'Setup…' })).toBeVisible();
+});
+
 test('changes a file\'s role in step 1', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'combined');

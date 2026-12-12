@@ -101,7 +101,8 @@ together. A file that replaces one of the same kind goes straight in, so the
 edit, export, drop loop stays one step; the panel says what the files were
 taken as ("Interior and cover (case A).").
 
-1. **Files:** each file of the last drop with its page count and page size and
+1. **Files:** each file of the last drop still in use (a removed cover leaves
+   the list) with its page count and page size and
    the role guessed (section 4): interior, cover, or interior and cover in one
    file, which a select changes (cover only for one or two pages, combined only
    for a file that starts with a cover spread), and the case in words.

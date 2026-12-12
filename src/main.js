@@ -447,7 +447,9 @@ function removeCover() {
   if (state.cover) place(false);
   const old = state.cover?.doc;
   state.cover = null;
+  if (old !== state.book?.doc) state.files = state.files.filter((f) => f.info.doc !== old); // the wizard can't give it a role
   closeUnused(old); // not a combined file's, which the book still uses
+  listFiles();
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
@@ -712,7 +714,7 @@ const CASE = {
   cover: 'A cover only: add the interior to see the book.',
 };
 function showFiles() {
-  $('files-taken').hidden = !state.files.length;
+  $('files-taken').hidden = !bookCase(); // the last drop's files may all be gone: a removed cover
   $('files-text').textContent = CASE[bookCase()] ?? '';
   // Two files are an interior and a cover; any other pair makes no book together.
   const odd = state.files.length > 1 && state.files.map((f) => f.role).sort().join('+') !== 'cover+interior';
