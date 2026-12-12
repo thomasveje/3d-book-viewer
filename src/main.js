@@ -451,6 +451,8 @@ function removeCover() {
   const old = state.cover?.doc;
   state.cover = null;
   if (old !== state.book?.doc) state.files = state.files.filter((f) => f.info.doc !== old); // the wizard can't give it a role
+  // shortcut: a combined file is then listed as interior, which apply() takes as the whole file, so a role
+  // change to another file of that drop brings the cover pages back as pages; give apply a first page if it matters.
   else for (const f of state.files) if (f.info.doc === old) f.role = 'interior'; // a combined file: what is left
   closeUnused(old); // not a combined file's, which the book still uses
   listFiles();
