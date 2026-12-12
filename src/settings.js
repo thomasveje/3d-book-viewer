@@ -21,14 +21,17 @@ function stored(storage) {
       const v = saved[k];
       if (typeof v === 'number' && (v > 0 || (ZERO_OK.includes(k) && v === 0))) settings[k] = v;
     }
-    if (settings.spineWarn < settings.spineOk) Object.assign(settings, { spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn });
   } catch {
     // none remembered, or no storage
   }
   return settings;
 }
 
-export const loadSettings = (storage) => ({ ...defaults(), ...stored(storage) });
+// A warning limit below the OK one is no tolerance: both back to the defaults, also when only one was stored.
+export function loadSettings(storage) {
+  const s = { ...defaults(), ...stored(storage) };
+  return s.spineWarn < s.spineOk ? { ...s, spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn } : s;
+}
 
 // The changes over what is stored: a change in one tab keeps what another tab saved, and what was never
 // changed stays out, so it follows the defaults.
