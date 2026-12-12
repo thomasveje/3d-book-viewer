@@ -1,16 +1,34 @@
-// A paperback cover measured against its book (PLAN.md sections 3 and 4). Pure functions, millimetres.
+// A cover measured against its book (PLAN.md sections 3 and 4). Pure functions, millimetres.
 // `cover` and `trim` are trim sizes { width, height }: the cover's whole spread and one interior page.
 import { blockThickness, DEFAULTS, detectBleed } from './book.js';
 
-// The spine the cover was designed for: what is left of the spread between the back and the front.
-export const designedSpine = (cover, trim) => cover.width - 2 * trim.width;
+// The cover's material and how it sits on the block (PLAN.md section 3), mm. A paperback is card as large as
+// the trim. A hardcover is boards `board` thick on a case wrap: each board stands `square` past the pages at
+// head, tail and fore-edge and starts at the joint, `hinge` from the spine, so hinge and board are as wide as
+// trim + square; `wrap` folds round the boards; `allowance` is what the printer adds to the spine. Its
+// endpapers put a flyleaf of the interior's paper on either side of the block.
+export const paperback = (card) => ({ hard: false, board: card, square: 0, hinge: 0, wrap: 0, allowance: 0 });
+export const hardcover = (b = {}) => ({
+  hard: true, board: DEFAULTS.board, square: DEFAULTS.square, hinge: DEFAULTS.hinge, wrap: DEFAULTS.wrap, allowance: DEFAULTS.allowance, ...b,
+});
+const PLAIN = paperback(0); // where only the layout of the spread counts, not the card's thickness
 
-// The spine the paper gives: the block plus the card on either side of it.
-export const expectedSpine = (pages, caliperUm, card) => blockThickness(pages, caliperUm) + 2 * card;
+// The flyleaves' thickness, mm: one leaf of the interior's paper on either side of a hardcover's block.
+const flyleaves = (caliperUm, b) => (b.hard ? (2 * caliperUm) / 1000 : 0);
 
-// The block as thick as the cover's designed spine leaves it, mm: the spine less the card on either side,
-// or null when that leaves no room for a block.
-export const blockFromCover = (designed, card) => (designed > 2 * card ? designed - 2 * card : null);
+// The spine the cover was designed for: what is left of the spread between the back and the front (and, on a
+// case wrap, the wraps, boards and hinges).
+export const designedSpine = (cover, trim, b = PLAIN) => cover.width - 2 * b.wrap - 2 * (trim.width + b.square);
+
+// The spine the paper gives: the block, the flyleaves, the card or boards on either side and the allowance.
+export const expectedSpine = (pages, caliperUm, b) => blockThickness(pages, caliperUm) + flyleaves(caliperUm, b) + 2 * b.board + b.allowance;
+
+// The block as thick as the cover's designed spine leaves it, mm: the spine less what expectedSpine adds to
+// the block, or null when that leaves no room for a block.
+export function blockFromCover(designed, caliperUm, b) {
+  const block = designed - 2 * b.board - b.allowance - flyleaves(caliperUm, b);
+  return block > 0 ? block : null;
+}
 
 // 'ok', 'warn' or 'error' for a spine `difference` mm off: within ±`ok` mm, within ±`warn` mm, beyond.
 // Graded to 0.01 mm, so a cover exactly on a limit is not tipped over it by the point-to-mm float noise.
@@ -19,30 +37,37 @@ export function spineStatus(difference, ok = DEFAULTS.spineOk, warn = DEFAULTS.s
   return d <= ok ? 'ok' : d <= warn ? 'warn' : 'error';
 }
 
-// The check report: designed against expected spine, and the cover's height against the trim's.
-// `ok` and `warn` are the printer's tolerance, the defaults unless the user set their own.
-export function spineCheck(cover, trim, pages, caliperUm, card, ok, warn) {
-  const designed = designedSpine(cover, trim);
-  const expected = expectedSpine(pages, caliperUm, card);
+// The check report: designed against expected spine, and the cover's height (less a case wrap's wraps)
+// against the trim's (with a hardcover's squares). `ok` and `warn` are the printer's tolerance, the defaults
+// unless the user set their own.
+export function spineCheck(cover, trim, pages, caliperUm, b, ok, warn) {
+  const designed = designedSpine(cover, trim, b);
+  const expected = expectedSpine(pages, caliperUm, b);
   const difference = designed - expected;
-  return { designed, expected, difference, status: spineStatus(difference, ok, warn), heightDifference: cover.height - trim.height };
+  const heightDifference = cover.height - 2 * b.wrap - (trim.height + 2 * b.square);
+  return { designed, expected, difference, status: spineStatus(difference, ok, warn), heightDifference };
 }
 
 // Where each panel's artwork is on the cover, for a book whose spine is `spine` mm wide in 3D: rectangles
 // { x: [x0, x1], y: [y0, y1] } in mm from the bottom left of the cover's trim. The panels are centred on the
 // spread, at true size: a spine narrower than designed takes the panels into the spine artwork, as in print,
-// and a cover taller than the trim is cut at head and tail, never stretched. A wider spine or a shorter cover
+// and a cover taller than the book is cut at head and tail, never stretched. A wider spine or a shorter cover
 // takes the rectangles past the cover's artwork (below 0 or beyond its size): there the card is bare, as in print.
+// The back and front are the card, or the boards (trim + square − hinge wide, trim + 2 × square tall), with
+// the hinges between them and the spine; a paperback's hinges have no width.
 // The inside spread (page 2) is the outside mirrored: the inside front cover in the back's place on its left,
 // the inside back in the front's on its right. Pass page 2's own trim size as `cover` for it: a file may give
 // it another size or bleed.
-export function coverRegions(cover, trim, spine) {
+export function coverRegions(cover, trim, spine, b = PLAIN) {
   const xc = cover.width / 2;
-  const y = [(cover.height - trim.height) / 2, (cover.height + trim.height) / 2];
+  const height = trim.height + 2 * b.square;
+  const width = trim.width + b.square - b.hinge;
+  const y = [(cover.height - height) / 2, (cover.height + height) / 2];
   const box = (x0, x1) => ({ x: [x0, x1], y });
-  const back = box(xc - spine / 2 - trim.width, xc - spine / 2);
-  const front = box(xc + spine / 2, xc + spine / 2 + trim.width);
-  return { back, spine: box(xc - spine / 2, xc + spine / 2), front, insideFront: back, insideBack: front };
+  const [s0, s1] = [xc - spine / 2, xc + spine / 2];
+  const back = box(s0 - b.hinge - width, s0 - b.hinge);
+  const front = box(s1 + b.hinge, s1 + b.hinge + width);
+  return { back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front };
 }
 
 // The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`

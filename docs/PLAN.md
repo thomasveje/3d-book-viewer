@@ -61,7 +61,7 @@ defaults and always editable.
 | Bleed | 3 mm on every edge | Common European prepress practice (PDF/X, ISO 15930, carries the TrimBox/BleedBox) |
 | Paper | 90 g/m² uncoated, volume 1.3 → 117 µm per sheet | Typical book paper; caliper (µm) = g/m² × volume |
 | Cover card (paperback) | 300 g/m² ≈ 0.3 mm | Typical |
-| Hardcover board | 2.5 mm greyboard, 3 mm overhang, 7 mm hinge, 15 mm wrap | Typical European case binding |
+| Hardcover case | 2.5 mm greyboard, 3 mm square (overhang), 7 mm hinge, 15 mm wrap, 0 mm spine allowance | Typical European case binding |
 | Spine tolerance | OK within ±0.5 mm, warn up to ±1 mm, error beyond; the printer's own entered in the cover settings (decision 2026-12-11, Thomas) | Typical printer tolerance |
 
 These are starting points only. A user whose printer publishes its own
@@ -138,7 +138,7 @@ sheet thickness = caliper in µm              # from the printer / paper data sh
 block           = sheets × caliper / 1000    # mm
 
 paperback spine ≈ block + 2 × cover card thickness
-hardcover spine ≈ block + 2 × board thickness (+ printer's allowance)
+hardcover spine ≈ block + 2 × flyleaf + 2 × board thickness + printer's allowance
 ```
 
 Example: 240 pages on 90 g/m², volume 1.3 → 117 µm/sheet → 120 × 0.117 ≈ 14.0 mm.
@@ -151,10 +151,18 @@ not replace the printer.
 1. **Designed spine** is read from the cover PDF (cases A and C), whose own
    bleed comes from its TrimBox like an interior's (3 mm without one):
    - paperback: `cover trim width − 2 × trim width`
-   - hardcover: `cover width − 2 × wrap − 2 × board width − 2 × hinge`
+   - hardcover: `cover trim width − 2 × wrap − 2 × (trim width + square)`.
+     The case wrap is wrap · back board · hinge · spine · hinge · front board ·
+     wrap. Each board starts at the joint, a hinge from the spine, and stands a
+     square past the fore-edge, so hinge and board are trim + square wide, as on
+     most printers' templates (section 11); the boards
+     are trim height + 2 × square tall, the cover that plus 2 × wrap. Printers'
+     numbers differ, so each is a setting.
 2. **Expected spine** is calculated from page count × paper caliper.
+   A hardcover's endpapers put a flyleaf of the interior's paper on either
+   side of the block; the pastedowns count with the boards.
 3. Report the difference using the tolerance above, and the cover's height
-   against the trim height.
+   against the trim height (a case wrap's less its wraps, against the boards' height).
 4. Choice of what the 3D model's thickness is based on:
    - *paper calculation* (default). The cover is wrapped around the
      **physical** block, so a wrong spine shows up exactly as it would in print:
@@ -265,10 +273,11 @@ not replace the printer.
 ### Cover spread regions (mm from the bottom left of the cover's trim)
 ```
 xc = cover trim width / 2,  S = spine as drawn in 3D,  g = hinge (0 for paperback)
-Wb = board width (= trim width for paperback, trim + overhang for hardcover)
-Hb = board height (= trim height for paperback)
+Wb = board width (= trim width for paperback, trim + square − hinge for hardcover)
+Hb = board height (= trim height for paperback, trim + 2 × square for hardcover)
 
 back cover    [xc − S/2 − g − Wb , xc − S/2 − g]   fore-edge on the left
+hinges        [xc − S/2 − g, xc − S/2] and [xc + S/2, xc + S/2 + g]
 spine         [xc − S/2          , xc + S/2    ]
 front cover   [xc + S/2 + g      , xc + S/2 + g + Wb]
 vertical      [(cover trim height − Hb) / 2, (cover trim height + Hb) / 2]
@@ -502,8 +511,8 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   same with the outside spread only (case C), and an interior whose page 7 is
   another size, and one whose page 7 is the same size with a smaller TrimBox
   (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
-  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). CI generates them before the tests. To add: a hardcover cover.
-- Unit tests for detection, classification and its flags, the spine check and the cover regions.
+  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). Hardcover case wraps for the A5 interior: one with the right 12.25 mm spine (7.02 mm block + 2 × 0.117 mm flyleaf + 2 × 2.5 mm board) and one with an 18 mm spine. CI generates them before the tests.
+- Unit tests for detection, classification and its flags, the spine check and the cover regions, paperback and hardcover.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
   Its parallel workers share one X display, so a window opening elsewhere can send
@@ -557,4 +566,6 @@ inner margin; see section 5).
 
 ## 11. Open questions
 
-None at the moment.
+- Hardcover board width: hinge + board = trim + square (as above), or board
+  = trim + square with the hinge added on top (the boards would then stand
+  hinge + square past the fore-edge).

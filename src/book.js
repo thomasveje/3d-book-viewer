@@ -10,6 +10,14 @@ export const DEFAULTS = Object.freeze({
   card: 0.3, // mm, paperback cover card, about 300 g/m²
   spineOk: 0.5, // mm a cover's spine may differ from the paper's and be OK; up to spineWarn a warning, beyond an error
   spineWarn: 1,
+  // A hardcover's case (typical European case binding): greyboard thickness, the square the boards stand out
+  // past the pages at head, tail and fore-edge, the hinge between spine and board, the wrap folded round the
+  // boards, and what the printer adds to the spine on top of block, endpapers and boards. All mm.
+  board: 2.5,
+  square: 3,
+  hinge: 7,
+  wrap: 15,
+  allowance: 0,
 });
 
 // Trim sizes, mm: ISO 216 by name and common trade formats, which have none. Starting points, not a list of what is allowed.

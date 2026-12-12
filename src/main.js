@@ -8,7 +8,7 @@ import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { classify, coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
+import { blockFromCover, coverPageBleed, coverRegions, designedSpine, paperback, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -108,7 +108,7 @@ function showCover() {
   $('check').hidden = !book;
   if (!book) return;
   const trim = trimSize(book.view, book.bleed);
-  const c = spineCheck(ct, trim, book.pages, state.caliper, state.card, state.spineOk, state.spineWarn);
+  const c = spineCheck(ct, trim, book.pages, state.caliper, paperback(state.card), state.spineOk, state.spineWarn);
   $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
   $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
   const spine = c.designed > 0 ? verdict(c.difference, 'cover spine', 'too wide', 'too narrow')
@@ -133,7 +133,7 @@ function designed() {
 // Whether the book's thickness in 3D is asked to come from a cover there is.
 const askedCover = () => state.spineFrom === 'cover' && covered();
 // The block's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
-const coverBlock = () => (askedCover() ? blockFromCover(designed(), card()) : null);
+const coverBlock = () => (askedCover() ? blockFromCover(designed(), state.caliper, paperback(card())) : null);
 // A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
 function sheetMm() {
   const block = coverBlock();
