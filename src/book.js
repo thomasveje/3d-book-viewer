@@ -12,16 +12,16 @@ export const DEFAULTS = Object.freeze({
   spineWarn: 1,
 });
 
-// Named trim sizes, mm: ISO 216 and common trade formats. Starting points, not a list of what is allowed.
+// Trim sizes, mm: ISO 216 by name and common trade formats, which have none. Starting points, not a list of what is allowed.
 export const TRIM_SIZES = Object.freeze([
   { name: 'A4', width: 210, height: 297 },
   { name: 'A5', width: 148, height: 210 },
   { name: 'A6', width: 105, height: 148 },
   { name: 'B5', width: 176, height: 250 },
   { name: 'B6', width: 125, height: 176 },
-  { name: '125 × 200', width: 125, height: 200 },
-  { name: '135 × 215', width: 135, height: 215 },
-  { name: '170 × 240', width: 170, height: 240 },
+  { width: 125, height: 200 },
+  { width: 135, height: 215 },
+  { width: 170, height: 240 },
 ]);
 
 // Typical book papers: caliper = g/m² × volume. The paper's own data sheet wins.
@@ -34,17 +34,28 @@ export const PAPERS = Object.freeze([
 
 const NAMED_MM = 0.5; // a trim this close to a named size is that size
 
-// The named size of a trim { width, height }, or null.
-export const trimName = (trim) =>
-  TRIM_SIZES.find((s) => Math.abs(s.width - trim.width) <= NAMED_MM && Math.abs(s.height - trim.height) <= NAMED_MM)?.name ?? null;
+// A listed size (portrait) turned to lie as `width` × `height` does: a landscape page has landscape sizes.
+const turned = (s, width, height) => (width > height ? { width: s.height, height: s.width } : s);
 
-// The bleed, as entered, that makes a page of `view` trim to `size`: the page less the size, shared out
-// evenly left and right, and head and tail. null when the page is smaller than the size.
+// The listed size a trim { width, height } is, or undefined.
+export const namedTrim = (trim) =>
+  TRIM_SIZES.find((s) => {
+    const t = turned(s, trim.width, trim.height);
+    return Math.abs(t.width - trim.width) <= NAMED_MM && Math.abs(t.height - trim.height) <= NAMED_MM;
+  });
+
+// The bleed, as entered, that makes a page of `view` trim to `size`, turned to the page: the page less the
+// size, shared out evenly left and right, and head and tail. null when the page is smaller than the size; up to NAMED_MM
+// smaller, as a page rounded to whole points can be, it trims to the size with no bleed on that side.
 export function bleedFor(view, size) {
   const [x0, y0, x1, y1] = view;
-  const x = ((x1 - x0) * PT - size.width) / 2;
-  const y = ((y1 - y0) * PT - size.height) / 2;
-  return x >= 0 && y >= 0 ? { left: x, right: x, top: y, bottom: y, edited: true } : null;
+  const [w, h] = [(x1 - x0) * PT, (y1 - y0) * PT];
+  const t = turned(size, w, h);
+  const x = (w - t.width) / 2;
+  const y = (h - t.height) / 2;
+  if (x < -NAMED_MM / 2 || y < -NAMED_MM / 2) return null;
+  const [bx, by] = [Math.max(0, x), Math.max(0, y)];
+  return { left: bx, right: bx, top: by, bottom: by, edited: true };
 }
 
 // The paper preset with these values, or null: one that is typed differently is the user's own.
