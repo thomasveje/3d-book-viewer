@@ -20,13 +20,17 @@ const flyleaves = (caliperUm, b) => (b.hard ? (2 * caliperUm) / 1000 : 0);
 // case wrap, the wraps, boards and hinges).
 export const designedSpine = (cover, trim, b = PLAIN) => cover.width - 2 * b.wrap - 2 * (trim.width + b.square);
 
-// The spine the paper gives: the block, the flyleaves, the card or boards on either side and the allowance.
-export const expectedSpine = (pages, caliperUm, b) => blockThickness(pages, caliperUm) + flyleaves(caliperUm, b) + 2 * b.board + b.allowance;
+// The spine of a block `block` mm thick: the block, the flyleaves, the card or boards on either side and the
+// allowance.
+export const spineFor = (block, caliperUm, b) => block + flyleaves(caliperUm, b) + 2 * b.board + b.allowance;
 
-// The block as thick as the cover's designed spine leaves it, mm: the spine less what expectedSpine adds to
-// the block, or null when that leaves no room for a block.
+// The spine the paper gives.
+export const expectedSpine = (pages, caliperUm, b) => spineFor(blockThickness(pages, caliperUm), caliperUm, b);
+
+// The block as thick as the cover's designed spine leaves it, mm: the spine less what spineFor adds to the
+// block, or null when that leaves no room for a block.
 export function blockFromCover(designed, caliperUm, b) {
-  const block = designed - 2 * b.board - b.allowance - flyleaves(caliperUm, b);
+  const block = designed - spineFor(0, caliperUm, b);
   return block > 0 ? block : null;
 }
 

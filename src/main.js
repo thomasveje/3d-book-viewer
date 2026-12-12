@@ -8,7 +8,7 @@ import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { classify, coverPages, flags, interiorSizes, isCaseWrap, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { blockFromCover, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, spineCheck, spineStatus } from './cover.js';
+import { blockFromCover, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, spineCheck, spineFor, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -227,10 +227,10 @@ function drawBook() {
   const leaf = loose();
   const [a, b] = leaf ? [leaf.leaf, leaf.leaf + 1] : [state.k, state.k];
   const st = stacks(trim, leaves, sheet, a, card(), b);
-  // The cover wrapped round the block as it is drawn (PLAN.md section 3): its spine region as wide as block and
-  // card, so from the paper a spine designed for other paper shows its artwork creeping onto front or back.
+  // The cover wrapped round the block as it is drawn (PLAN.md section 3): its spine region as wide as the spine
+  // of that block, so from the paper a spine designed for other paper shows its artwork creeping onto front or back.
   const { cover, coverMaps } = state;
-  const spine = leaves * sheet + 2 * card();
+  const spine = spineFor(leaves * sheet, state.caliper, binding());
   // Each panel's place on its page's texture (cover.js coverRegions, each page measured on its own size).
   const uv = {};
   for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
