@@ -38,10 +38,10 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
-// Paper and card as the user left them in this browser (settings.js); `settings` holds the last valid values.
+// Paper and card as the user left them in this browser (settings.js), read at start; state holds the live values.
 const storage = () => localStorage;
 const settings = loadSettings(storage);
-const remember = (changes) => saveSettings(storage, Object.assign(settings, changes));
+const remember = (changes) => saveSettings(storage, changes);
 
 // The one app state (PLAN.md section 8). Change it, then call update().
 const state = {
@@ -533,8 +533,8 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
 }
 
 // The fields show the settings remembered, or the defaults; the paper select the preset they are, if any.
-function showSettings() {
-  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = settings[k];
+function showSettings(s) {
+  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = s[k];
   showPaper();
 }
 function showPaper() {
@@ -559,13 +559,13 @@ $('in-paper').addEventListener('change', (e) => {
   $('in-volume').value = p.volume;
   $('in-grammage').dispatchEvent(new Event('input')); // computes the caliper, remembers and shows it
 });
-showSettings();
+showSettings(settings);
 $('reset-settings').addEventListener('click', () => {
   forgetSettings(storage);
-  Object.assign(settings, defaults());
-  state.caliper = settings.caliper;
-  state.card = settings.card;
-  showSettings();
+  const d = defaults();
+  state.caliper = d.caliper;
+  state.card = d.card;
+  showSettings(d);
   update();
 });
 
@@ -575,9 +575,11 @@ $('in-bleed').addEventListener('input', (e) => {
 for (const id of ['in-grammage', 'in-volume']) {
   $(id).addEventListener('input', () => {
     const [grammage, volume] = [Number($('in-grammage').value), Number($('in-volume').value)];
-    const c = caliper(grammage, volume);
-    if (!(c > 0)) return; // empty or zero while retyping
-    state.caliper = $('in-caliper').value = round(c, 1);
+    const c = round(caliper(grammage, volume), 1);
+    // empty or zero while retyping; two negatives make a positive caliper; a huge g/m² one that rounds to
+    // Infinity, which storage would drop
+    if (!(grammage > 0 && volume > 0 && Number.isFinite(c))) return;
+    state.caliper = $('in-caliper').value = c;
     remember({ grammage, volume, caliper: state.caliper });
     showPaper();
     update();
