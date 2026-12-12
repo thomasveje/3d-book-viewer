@@ -453,7 +453,9 @@ function removeCover() {
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
-  $('file').focus(); // the button just hid itself: keep the keyboard where a cover is added
+  // The button just hid itself: keep the keyboard where a cover is added, or in the wizard, outside which
+  // nothing takes focus while it is open.
+  ($('wizard').open ? $('wizard-next') : $('file')).focus();
 }
 
 // Keep the reader's place as a cover comes (`on`) or goes: the same leaves turned (book.js coverPlace). A turn

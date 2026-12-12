@@ -105,6 +105,15 @@ test('keeps the title and buttons in view on a short window', async ({ page }) =
   await expect(page.locator('#wizard-skip')).toBeInViewport({ ratio: 1 });
 });
 
+test('keeps focus in the wizard when its Remove cover is used', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'interior', 'cover');
+  await next(page).click();
+  await step(page, 2);
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await expect(next(page)).toBeFocused();
+});
+
 test('says binding needs a cover when there is none', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'interior');
