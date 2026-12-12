@@ -8,7 +8,7 @@ test('takes the first pages of a combined file as its cover', async ({ page }) =
   await pick(page, '#file', 'combined');
   await expect(page.locator('#name')).toHaveText('combined.pdf, pages 3–122');
   await expect(page.locator('#pages')).toHaveText('120');
-  await expect(page.locator('#trim')).toHaveText('148 × 210 mm'); // the cover pages are not mixed page sizes
+  await expect(page.locator('#trim')).toHaveText('148 × 210 mm, A5'); // the cover pages are not mixed page sizes
   await expect(page.locator('#cover-name')).toHaveText('combined.pdf, pages 1–2');
   await expect(page.locator('#cover-pages')).toHaveText('2 (outside and inside)');
   await expect(page.locator('#cover-trim')).toHaveText('303.6 × 210 mm');
