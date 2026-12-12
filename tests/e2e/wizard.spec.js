@@ -114,6 +114,18 @@ test('says binding needs a cover when there is none', async ({ page }) => {
   await expect(page.locator('#wizard-unbound')).toBeVisible();
   await expect(page.locator('#binding')).toBeHidden();
   await expect(wizard(page)).toHaveScreenshot('step-3-no-cover.png', SHOT);
+  await next(page).click();
+  await expect(page.locator('#wizard-no-block')).toBeHidden(); // an interior: its paper shows
+});
+
+test('says paper needs an interior when there is none', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'cover');
+  for (let n = 0; n < 3; n++) await next(page).click();
+  await step(page, 4);
+  await expect(page.locator('#wizard-no-block')).toBeVisible();
+  await expect(page.locator('#paper')).toBeHidden();
+  await expect(wizard(page)).toHaveScreenshot('step-4-no-interior.png', SHOT);
 });
 
 test('leaves a removed cover out of step 1', async ({ page }) => {

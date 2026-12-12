@@ -113,7 +113,8 @@ taken as ("Interior and cover (case A).").
    and the tolerance. Hardcover joins this step in M6. Without a cover, a line
    says binding applies once a cover is added.
 4. **Paper:** preset, g/m² and volume, or caliper in µm directly, with the
-   interior's measurements, block thickness included.
+   interior's measurements, block thickness included. Without an interior, a
+   line says paper applies once one is added.
 5. **Result:** the check report (section 3) and **Show the book**.
 
 **Remembered settings:** the paper (g/m², volume, caliper), the card

@@ -753,7 +753,7 @@ const STEPS = [
   { title: 'Files', parts: ['wizard-files'] },
   { title: 'Detected geometry', parts: ['result', 'cover', 'settings', 'cover-settings'] },
   { title: 'Binding', parts: ['binding', 'wizard-unbound'] },
-  { title: 'Paper', parts: ['paper', 'result'] },
+  { title: 'Paper', parts: ['paper', 'result', 'wizard-no-block'] },
   { title: 'Result', parts: ['result', 'cover'] },
 ];
 const homes = new Map(); // part → the comment marking its place outside the wizard
@@ -773,6 +773,7 @@ function showStep(n) {
   $('wizard-title').textContent = `Setup, ${n + 1} of ${STEPS.length}: ${title}`;
   $('wizard-body').append(...parts.map((id) => $(id)));
   $('wizard-unbound').hidden = !!state.cover;
+  $('wizard-no-block').hidden = !!state.book;
   $('wizard-back').disabled = n === 0;
   $('wizard-next').textContent = n === STEPS.length - 1 ? 'Show the book' : 'Next';
   ($('wizard-body').querySelector('select, input:not([type=radio]), input:checked') ?? $('wizard-next')).focus();
