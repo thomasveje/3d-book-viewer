@@ -4,7 +4,8 @@
 import { DEFAULTS, detectBleed, trimSize } from './book.js';
 
 const SAME_MM = 0.5; // pages this close in size count as the same size
-const COVER_HEIGHT_MM = 10; // a cover spread may be this much taller or shorter than the trim and still be one
+const COVER_HEIGHT_MM = 10; // a paperback's cover spread may be this much taller or shorter than the trim and still be one
+const CASE_HEIGHT_MM = 80; // a hardcover's case wrap is taller by 2 × (square + wrap): up to this much
 
 // A file as read by read.js → its pages' sizes and trims: { size, trim } per page, mm. Each page is
 // trimmed by its own TrimBox, or the default bleed: a combined file's cover pages are not the interior's size.
@@ -22,9 +23,14 @@ export const interiorSizes = ({ views, trimBoxes }) =>
 const same = (a, b) => Math.abs(a.width - b.width) <= SAME_MM && Math.abs(a.height - b.height) <= SAME_MM;
 
 // Whether a page of trim `spread` can be the cover spread of a book of trim `trim`: wider than two pages by
-// more than rounding, so it leaves a spine, and about as tall. How well it fits is the spine check's to say (cover.js).
+// more than rounding, so it leaves a spine, and about as tall, or as much taller as a case wrap is. How well
+// it fits is the spine check's to say (cover.js).
 export const isSpreadFor = (spread, trim) =>
-  spread.width - 2 * trim.width > SAME_MM && Math.abs(spread.height - trim.height) <= COVER_HEIGHT_MM;
+  spread.width - 2 * trim.width > SAME_MM && spread.height - trim.height >= -COVER_HEIGHT_MM && spread.height - trim.height <= CASE_HEIGHT_MM;
+
+// Whether a cover spread for a book of trim `trim` is a hardcover's case wrap, by its height: more than a
+// paperback's cover could be, so it has squares and wraps round boards. A guess the user can change.
+export const isCaseWrap = (spread, trim) => spread.height - trim.height > COVER_HEIGHT_MM;
 
 // How many of a file's first pages are its cover: the outside and inside spread, or the outside alone, when
 // they are spreads for the page that follows them (case C). 0 for a file that is all interior.

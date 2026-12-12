@@ -6,9 +6,9 @@ import { renderPage } from './pdf/render.js';
 import { pageCache } from './pages.js';
 import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
-import { classify, coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
+import { classify, coverPages, flags, interiorSizes, isCaseWrap, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { blockFromCover, coverPageBleed, coverRegions, designedSpine, paperback, spineCheck, spineStatus } from './cover.js';
+import { blockFromCover, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, spineCheck, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -38,7 +38,8 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
-// Paper, card and tolerance as the user left them in this browser (settings.js), read at start; state holds the live values.
+// Paper, card, case and tolerance as the user left them in this browser (settings.js), read at start; state holds the live values.
+const CASE_FIELDS = ['board', 'square', 'hinge', 'wrap', 'allowance'];
 const storage = () => localStorage;
 const settings = loadSettings(storage);
 const remember = (changes) => saveSettings(storage, changes);
@@ -52,7 +53,9 @@ const state = {
   cover: null, // { name, doc, first, pages, view, views, trimBoxes, bleed, insideView }, as book; loaded before, with or
   // after the interior, from its own file or a combined one, whose doc the book shares
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
+  binding: null, // 'paperback' or 'hardcover' as picked for this cover, or null: guessed (bindingKind)
   card: settings.card, // mm, last valid value
+  case: Object.fromEntries(CASE_FIELDS.map((k) => [k, settings[k]])), // a hardcover's board, square, hinge, wrap and allowance, mm, last valid values
   spineOk: settings.spineOk, // mm the spine and height may be off and be OK; up to spineWarn a warning, beyond an error
   spineWarn: settings.spineWarn,
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
@@ -95,6 +98,7 @@ function showCover() {
   $('cover-status').dataset.status = state.coverStatus ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = $('binding').hidden = !cover;
   if (!cover) return;
+  showBinding();
   const ct = trimSize(cover.view, cover.bleed);
   $('cover-name').textContent = cover.name;
   const inside = cover.insideView && trimSize(cover.insideView, coverPageBleed(cover, 2));
@@ -108,32 +112,61 @@ function showCover() {
   $('check').hidden = !book;
   if (!book) return;
   const trim = trimSize(book.view, book.bleed);
-  const c = spineCheck(ct, trim, book.pages, state.caliper, paperback(state.card), state.spineOk, state.spineWarn);
-  $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm` : 'none: the cover is narrower than two pages';
-  $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${fmt(blockThickness(book.pages, state.caliper), 2)} block + 2 × ${fmt(state.card, 2)} card)`;
+  const b = binding();
+  const c = spineCheck(ct, trim, book.pages, state.caliper, b, state.spineOk, state.spineWarn);
+  $('spine-designed').textContent = c.designed > 0 ? `${fmt(c.designed, 2)} mm`
+    : `none: the cover is narrower than ${b.hard ? 'its boards and wraps' : 'two pages'}`;
+  const block = `${fmt(blockThickness(book.pages, state.caliper), 2)} block`;
+  $('spine-expected').textContent = `${fmt(c.expected, 2)} mm (${b.hard
+    ? `${block} + 2 × ${fmt(state.caliper / 1000, 3)} flyleaf + 2 × ${fmt(b.board, 2)} board${b.allowance ? ` + ${fmt(b.allowance, 2)} allowance` : ''}`
+    : `${block} + 2 × ${fmt(b.board, 2)} card`})`;
   const spine = c.designed > 0 ? verdict(c.difference, 'cover spine', 'too wide', 'too narrow')
     : { status: 'error', text: 'Error: the cover has no room for a spine' }; // a difference would mean nothing
   say('spine-difference', spine.text);
   $('spine-difference').dataset.status = spine.status;
-  const height = verdict(c.heightDifference, 'cover', 'taller than the trim', 'shorter than the trim');
+  const against = b.hard ? 'the boards' : 'the trim'; // a case wrap's height less its wraps
+  const height = verdict(c.heightDifference, 'cover', `taller than ${against}`, `shorter than ${against}`);
   say('cover-height', height.text);
   $('cover-height').dataset.status = height.status;
 }
 
-// The book's items and their thickness (PLAN.md section 5): with a cover, a card on either side of the leaves.
+// The binding (PLAN.md section 3): as picked for this cover, or guessed: a case wrap (classify.js) is a
+// hardcover's. A cover with an inside spread is a paperback's: a hardcover's is one page, the endpapers cover
+// the inside of the case (decision 2026-12-12, Thomas).
+function bindingKind() {
+  const { cover, book } = state;
+  if (!cover || cover.insideView) return 'paperback';
+  if (state.binding) return state.binding;
+  return book && isCaseWrap(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed)) ? 'hardcover' : 'paperback';
+}
+// The cover's material as cover.js measures it.
+const binding = () => (bindingKind() === 'hardcover' ? hardcover(state.case) : paperback(state.card));
+function showBinding() {
+  const kind = bindingKind();
+  $('in-binding').value = kind;
+  $('in-binding').options[1].disabled = !!state.cover.insideView;
+  $('paperback-fields').hidden = kind !== 'paperback';
+  $('hardcover-fields').hidden = kind !== 'hardcover';
+  $('binding-note').textContent = state.cover.insideView
+    ? "This cover has an inside spread, so it is a paperback's: a hardcover's case wrap is one page."
+    : !state.binding && state.book ? `Guessed from the cover's height: ${kind === 'hardcover' ? 'a case wrap, taller than the trim by its squares and wraps' : 'about the trim'}.` : '';
+}
+
+// The book's items and their thickness (PLAN.md section 5): with a cover, a card (or, until they are drawn,
+// a hardcover's board) on either side of the leaves.
 const covered = () => !!state.cover;
 const count = () => items(state.book.pages, covered());
-const card = () => (covered() ? state.card : null);
+const card = () => (covered() ? binding().board : null);
 const isCard = (i) => covered() && (i === 0 || i === count() - 1);
 // The cover's designed spine, or null without a cover and interior.
 function designed() {
   const { cover, book } = state;
-  return cover && book ? designedSpine(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed)) : null;
+  return cover && book ? designedSpine(trimSize(cover.view, cover.bleed), trimSize(book.view, book.bleed), binding()) : null;
 }
 // Whether the book's thickness in 3D is asked to come from a cover there is.
 const askedCover = () => state.spineFrom === 'cover' && covered();
 // The block's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
-const coverBlock = () => (askedCover() ? blockFromCover(designed(), state.caliper, paperback(card())) : null);
+const coverBlock = () => (askedCover() ? blockFromCover(designed(), state.caliper, binding()) : null);
 // A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
 function sheetMm() {
   const block = coverBlock();
@@ -202,7 +235,7 @@ function drawBook() {
   const uv = {};
   for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
-    const regions = coverRegions(map.trim, trim, spine); // the trim it was rendered for, as a new one renders
+    const regions = coverRegions(map.trim, trim, spine, binding()); // the trim it was rendered for, as a new one renders
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv });
@@ -217,7 +250,7 @@ function drawLeaf() {
   const { book } = state;
   const trim = trimSize(book.view, book.bleed);
   const cover = isCard(leaf.leaf);
-  const sheet = cover ? state.card : sheetMm(); // mm
+  const sheet = cover ? card() : sheetMm(); // mm
   scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, count(), leaf.t), curl: cover ? CARD_CURL : CURL });
 }
 
@@ -364,6 +397,7 @@ function setBook(p, name) {
 function setCover(p, name) {
   if (!state.cover) place(true);
   state.cover = coverOf(p, name);
+  state.binding = null; // guessed again for this cover
   setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
   renderCover();
   $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
@@ -558,6 +592,18 @@ $('in-card').addEventListener('input', (e) => {
   remember({ card: state.card });
   update();
 });
+for (const k of CASE_FIELDS) {
+  $(`in-${k}`).addEventListener('input', (e) => {
+    if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
+    state.case[k] = Number(e.target.value);
+    remember({ [k]: state.case[k] });
+    update();
+  });
+}
+$('in-binding').addEventListener('change', (e) => {
+  state.binding = e.target.value;
+  update();
+});
 $('in-cover-bleed').addEventListener('input', (e) => {
   if (typeBleed(state.cover, e.target.value)) renderCover(); // the crop to the cover's trim changed
 });
@@ -571,7 +617,7 @@ for (const radio of document.querySelectorAll('[name=spine-from]')) {
 
 // The fields show the settings remembered, or the defaults; the paper select the preset they are, if any.
 function showSettings(s) {
-  for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = s[k];
+  for (const k of ['grammage', 'volume', 'caliper', 'card', ...CASE_FIELDS]) $(`in-${k}`).value = s[k];
   $('in-spine-ok').value = s.spineOk;
   $('in-spine-warn').value = s.spineWarn;
   for (const field of ['in-spine-ok', 'in-spine-warn']) $(field).ariaInvalid = 'false';
@@ -607,6 +653,7 @@ $('reset-settings').addEventListener('click', () => {
   const d = defaults();
   state.caliper = d.caliper;
   state.card = d.card;
+  state.case = Object.fromEntries(CASE_FIELDS.map((k) => [k, d[k]]));
   state.spineOk = d.spineOk;
   state.spineWarn = d.spineWarn;
   showSettings(d);

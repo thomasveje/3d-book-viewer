@@ -1,0 +1,71 @@
+import { test, expect } from '@playwright/test';
+import { pick } from './helpers.js';
+
+// Fixtures from tests/fixtures/make_test_pdfs.py: case wraps for the 120-page A5 interior, 12.25 mm (right) and
+// 18 mm spine, and the right one in front of the interior in one file.
+const binding = (page) => page.getByRole('combobox', { name: 'Binding' });
+
+test('takes a case wrap as a hardcover and checks its spine', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(binding(page)).toHaveValue('hardcover');
+  await expect(page.locator('#binding-note')).toHaveText("Guessed from the cover's height: a case wrap, taller than the trim by its squares and wraps.");
+  await expect(page.locator('#in-card')).toBeHidden();
+  await expect(page.locator('#in-board')).toHaveValue('2.5');
+  await expect(page.locator('#spine-designed')).toHaveText('12.25 mm');
+  await expect(page.locator('#spine-expected')).toHaveText('12.25 mm (7.02 block + 2 × 0.117 flyleaf + 2 × 2.5 board)');
+  await expect(page.locator('#spine-difference')).toHaveText('OK: cover spine matches (within ±0.5 mm)');
+  await expect(page.locator('#cover-height')).toHaveText('OK: cover matches (within ±0.5 mm)');
+
+  await page.locator('#in-allowance').fill('1');
+  await expect(page.locator('#spine-expected')).toHaveText('13.25 mm (7.02 block + 2 × 0.117 flyleaf + 2 × 2.5 board + 1 allowance)');
+  await expect(page.locator('#spine-difference')).toHaveText('Warning: cover spine 1 mm too narrow (over ±0.5 mm)');
+  await page.locator('#in-square').fill('5'); // boards 4 mm taller than the cover leaves room for
+  await expect(page.locator('#cover-height')).toHaveText('Error: cover 4 mm shorter than the boards (over ±1 mm)');
+
+  await binding(page).selectOption('paperback');
+  await expect(page.locator('#in-card')).toBeVisible();
+  await expect(page.locator('#binding-note')).toHaveText('');
+  await expect(page.locator('#cover-height')).toHaveText('Error: cover 36 mm taller than the trim (over ±1 mm)');
+});
+
+test('remembers the case settings', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await page.locator('#in-board').fill('3');
+  await page.reload();
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(page.locator('#in-board')).toHaveValue('3');
+  await page.getByRole('button', { name: 'Reset to defaults' }).click();
+  await expect(page.locator('#in-board')).toHaveValue('2.5');
+});
+
+test('reports a case wrap with the wrong spine', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover_wrong_spine');
+  await expect(page.locator('#spine-difference')).toHaveText('Error: cover spine 5.75 mm too wide (over ±1 mm)');
+});
+
+test('takes a case wrap in front of the interior as a hardcover (case C)', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'combined_hardcover');
+  await expect(page.locator('#name')).toHaveText('combined_hardcover.pdf, pages 2–121');
+  await expect(binding(page)).toHaveValue('hardcover');
+  await expect(page.locator('#spine-difference')).toHaveText('OK: cover spine matches (within ±0.5 mm)');
+});
+
+test("doesn't offer hardcover for a cover with an inside spread", async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover');
+  await expect(binding(page)).toHaveValue('paperback');
+  await expect(binding(page).locator('option[value=hardcover]')).toBeDisabled();
+  await expect(page.locator('#binding-note')).toHaveText("This cover has an inside spread, so it is a paperback's: a hardcover's case wrap is one page.");
+});
+
+// The binding group's layout with the case fields. A panel uses system fonts, so like every baseline this
+// one is made in the CI image (CLAUDE.md).
+test('shows the case settings', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(page.locator('#binding')).toHaveScreenshot('hardcover-binding.png', { maxDiffPixels: 50 });
+});
