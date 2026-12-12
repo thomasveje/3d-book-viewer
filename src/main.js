@@ -9,7 +9,7 @@ import { createScene } from './scene.js';
 import { coverPages, flags, interiorSizes, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, spineCheck, spineStatus } from './cover.js';
-import { blockThickness, bleedFor, caliper, coverPlace, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, trimName, trimSize } from './book.js';
+import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 // Files pdf.js fetches while rendering, from our own site (copied there by vite.config.js), never a CDN.
@@ -158,10 +158,10 @@ function update() {
   const trim = trimSize(view, bleed);
   $('name').textContent = state.name;
   $('pages').textContent = book.flags.odd ? `${pages} (odd: the last leaf has a blank back)` : pages;
-  const name = trimName(trim);
-  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${name && !name.includes('×') ? `, ${name}` : ''}${mixedText(book.flags.mixed)}`;
-  $('in-trim').value = name ?? '';
-  for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, namedSize(o.value)); // larger than the page
+  const size = namedTrim(trim);
+  $('trim').textContent = `${fmt(trim.width)} × ${fmt(trim.height)} mm${size?.name ? `, ${size.name}` : ''}${mixedText(book.flags.mixed)}`;
+  $('in-trim').value = size ? TRIM_SIZES.indexOf(size) : '';
+  for (const o of $('in-trim').options) o.disabled = !!o.value && !bleedFor(view, TRIM_SIZES[o.value]); // larger than the page
   $('trim').dataset.status = book.flags.mixed.length ? 'warn' : '';
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
@@ -553,12 +553,14 @@ function showSettings(s) {
 function showPaper() {
   $('in-paper').value = paperName(Number($('in-grammage').value), Number($('in-volume').value), Number($('in-caliper').value)) ?? '';
 }
-// Presets (book.js): the option values are their names, the empty value is "Other".
-const namedSize = (name) => TRIM_SIZES.find((s) => s.name === name);
-$('in-trim').append(...TRIM_SIZES.map((s) => new Option(`${s.name.includes('×') ? '' : `${s.name}, `}${s.width} × ${s.height} mm`, s.name)));
+// Presets (book.js): the trim options' values are indexes into TRIM_SIZES, the papers' their names; the empty value is "Other".
+$('in-trim').append(...TRIM_SIZES.map((s, i) => new Option(`${s.name ? `${s.name}, ` : ''}${s.width} × ${s.height} mm`, i)));
 $('in-paper').append(...PAPERS.map((p) => new Option(p.name, p.name)));
 $('in-trim').addEventListener('change', (e) => {
-  const bleed = e.target.value && bleedFor(state.book.view, namedSize(e.target.value));
+  const { view, trimBoxes } = state.book;
+  const size = TRIM_SIZES[e.target.value];
+  const own = detectBleed(view, trimBoxes[0]); // the file's own size gets its own bleed back, uneven or per page
+  const bleed = size && (namedTrim(trimSize(view, own)) === size ? own : bleedFor(view, size));
   if (!bleed) return update(); // "Other": nothing to set; update() shows the size there is
   state.book.bleed = bleed;
   $('in-bleed').value = evenBleed(bleed) ?? '';

@@ -164,7 +164,7 @@ test('works where the browser blocks storage', async ({ page }) => {
 
 test('names the trim size and trims to a named one', async ({ page }) => {
   await open(page, 'interior_no_bleed'); // the whole page is the trim: 148 × 210
-  await expect(page.locator('#in-trim')).toHaveValue('A5');
+  await expect(page.locator('#in-trim option:checked')).toHaveText('A5, 148 × 210 mm');
   await page.locator('#in-bleed').fill('3');
   await expect(page.locator('#trim')).toHaveText('142 × 204 mm');
   await expect(page.locator('#in-trim')).toHaveValue(''); // Other
@@ -173,6 +173,16 @@ test('names the trim size and trims to a named one', async ({ page }) => {
   await expect(page.locator('#bleed')).toHaveText('left 11.5, right 11.5, top 5, bottom 5 mm (entered)');
   await expect(page.locator('#in-bleed')).toHaveValue(''); // not one bleed for every edge
   await expect(page.locator('#in-trim option', { hasText: 'A4' })).toBeDisabled(); // larger than the page
+});
+
+test("gives back the TrimBox's bleed when the file's own size is picked", async ({ page }) => {
+  await open(page, 'interior_no_gutter_bleed'); // A5, bleed on the outer edge only: not even
+  const own = await page.locator('#bleed').textContent();
+  expect(own).toContain('(from the TrimBox)');
+  await page.locator('#in-trim').selectOption({ label: '125 × 200 mm' });
+  await page.locator('#in-trim').selectOption({ label: 'A5, 148 × 210 mm' });
+  await expect(page.locator('#bleed')).toHaveText(own);
+  await expect(page.locator('#in-bleed')).toHaveValue(''); // not one bleed for every edge
 });
 
 test('fills the paper from a preset', async ({ page }) => {
