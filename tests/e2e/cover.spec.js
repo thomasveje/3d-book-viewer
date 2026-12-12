@@ -102,6 +102,13 @@ test("checks against the printer's own tolerance, and remembers it", async ({ pa
   await page.reload();
   await expect(page.locator('#in-spine-ok')).toHaveValue('4');
   await expect(page.locator('#in-spine-warn')).toHaveValue('5');
+  await interior(page, 'interior');
+  await cover(page, 'cover_tall');
+  await expect(page.locator('#cover-height')).toHaveText('OK: cover 4 mm taller than the trim (within ±4 mm)');
+  await page.locator('#reset-settings').click();
+  await expect(page.locator('#in-spine-ok')).toHaveValue('0.5');
+  await expect(page.locator('#in-spine-warn')).toHaveValue('1');
+  await expect(page.locator('#cover-height')).toHaveText('Error: cover 4 mm taller than the trim (over ±1 mm)');
 });
 
 // The verdicts are live regions: rewriting the same text would have a screen reader say it again on every turn.
