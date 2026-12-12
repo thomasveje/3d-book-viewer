@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 
 // The setup wizard (M5, PLAN.md section 2), with fixtures from tests/fixtures/make_test_pdfs.py.
 const wizard = (page) => page.locator('#wizard');
@@ -50,6 +51,17 @@ test('reads only the first two of more files', async ({ page }) => {
   await drop(page, 'interior', 'cover', 'interior_odd');
   await expect(page.locator('#status')).toHaveText('Only the first two of 3 files were read: a book is one or two PDFs.');
   await expect(page.locator('#wizard-list select')).toHaveCount(2);
+});
+
+test('says so when more than two files are dropped', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(async (urls) => {
+    const dt = new DataTransfer();
+    for (const [name, url] of urls) dt.items.add(new File([await (await fetch(url)).blob()], name, { type: 'application/pdf' }));
+    document.dispatchEvent(new DragEvent('drop', { dataTransfer: dt, bubbles: true, cancelable: true }));
+    dt.items.clear(); // as a browser empties a drop's files once its event is over
+  }, ['interior', 'cover', 'interior_odd'].map((n) => [`${n}.pdf`, 'data:application/pdf;base64,' + readFileSync(`tests/fixtures/out/${n}.pdf`).toString('base64')]));
+  await expect(page.locator('#status')).toHaveText('Only the first two of 3 files were read: a book is one or two PDFs.');
 });
 
 test('opens again only when the files change what the book is made of', async ({ page }) => {

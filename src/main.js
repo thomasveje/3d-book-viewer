@@ -419,6 +419,7 @@ function bookCase() {
 let wizardSeen = false;
 async function load(list) {
   const me = ++state.loading;
+  const total = list.length; // now: a drop's file list may be emptied once its event is over
   const files = [...list].slice(0, 2); // not a folder's worth of print PDFs in memory at once
   state.status = `Reading ${files.map((f) => f.name).join(' and ')}…`;
   $('drop').dataset.state = 'reading'; // for tests
@@ -431,7 +432,7 @@ async function load(list) {
     if (r.status === 'fulfilled') read.push({ name: files[i].name, info: r.value, sizes: pageSizes(r.value) });
     else errors.push(`Could not read ${files[i].name}: ${r.reason.message}`);
   });
-  if (list.length > 2) errors.push(`Only the first two of ${list.length} files were read: a book is one or two PDFs.`);
+  if (total > 2) errors.push(`Only the first two of ${total} files were read: a book is one or two PDFs.`);
   state.status = errors.join(' ');
   if (read.length) {
     const { roles, case: kase } = classify(read.map((f) => f.sizes));
