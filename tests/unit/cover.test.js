@@ -170,6 +170,11 @@ describe('hardcover', () => {
     expect(spineFor(blockFromCover(18, 117, b), 117, b)).toBeCloseTo(18); // 3D spine region = designed
     expect(spineFor(7.02, 117, b)).toBeCloseTo(7.02 + 0.234 + 5 + 1);
   });
+  it('never mirrors the boards for a hinge wider than them', () => {
+    const r = coverRegions({ width: 344.25, height: 246 }, A5, 12.25, hardcover({ hinge: 160 })); // boards 148 + 3 − 160 wide
+    expect(r.back.x[1] - r.back.x[0]).toBe(0);
+    expect(r.front.x[1] - r.front.x[0]).toBe(0);
+  });
   it('places boards and hinges on the case wrap', () => {
     const r = coverRegions({ width: 344.25, height: 246 }, A5, 12.25, hc);
     close(r.back.x, [15, 159]); // 148 + 3 − 7 = 144 mm board after the 15 mm wrap

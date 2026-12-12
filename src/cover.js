@@ -65,7 +65,7 @@ export function spineCheck(cover, trim, pages, caliperUm, b, ok, warn) {
 export function coverRegions(cover, trim, spine, b = PLAIN) {
   const xc = cover.width / 2;
   const height = trim.height + 2 * b.square;
-  const width = trim.width + b.square - b.hinge;
+  const width = Math.max(0, trim.width + b.square - b.hinge); // a hinge wider than the boards leaves them none
   const y = [(cover.height - height) / 2, (cover.height + height) / 2];
   const box = (x0, x1) => ({ x: [x0, x1], y });
   const [s0, s1] = [xc - spine / 2, xc + spine / 2];
