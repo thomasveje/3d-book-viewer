@@ -39,12 +39,15 @@ export const namedTrim = (trim) =>
   TRIM_SIZES.find((s) => Math.abs(s.width - trim.width) <= NAMED_MM && Math.abs(s.height - trim.height) <= NAMED_MM);
 
 // The bleed, as entered, that makes a page of `view` trim to `size`: the page less the size, shared out
-// evenly left and right, and head and tail. null when the page is smaller than the size.
+// evenly left and right, and head and tail. null when the page is smaller than the size; up to NAMED_MM
+// smaller, as a page rounded to whole points can be, it trims to the size with no bleed on that side.
 export function bleedFor(view, size) {
   const [x0, y0, x1, y1] = view;
   const x = ((x1 - x0) * PT - size.width) / 2;
   const y = ((y1 - y0) * PT - size.height) / 2;
-  return x >= 0 && y >= 0 ? { left: x, right: x, top: y, bottom: y, edited: true } : null;
+  if (x < -NAMED_MM / 2 || y < -NAMED_MM / 2) return null;
+  const [bx, by] = [Math.max(0, x), Math.max(0, y)];
+  return { left: bx, right: bx, top: by, bottom: by, edited: true };
 }
 
 // The paper preset with these values, or null: one that is typed differently is the user's own.

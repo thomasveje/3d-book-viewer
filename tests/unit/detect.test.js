@@ -126,6 +126,8 @@ describe('presets', () => {
     expect(b.left).toBeCloseTo(14.5, 6);
     expect(b.top).toBeCloseTo(8, 6);
     expect(bleedFor(view, { width: 210, height: 297 })).toBeNull(); // the page is smaller than A4
+    // A4 rounded to whole points, 209.9 mm wide: still A4, with no bleed.
+    expect(bleedFor([0, 0, 595, 842], { width: 210, height: 297 })).toEqual({ left: 0, right: 0, top: expect.closeTo(0.02, 2), bottom: expect.closeTo(0.02, 2), edited: true });
   });
 
   it('names a paper only with its own values', () => {
