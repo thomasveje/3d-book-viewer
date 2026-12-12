@@ -103,9 +103,10 @@ taken as ("Interior and cover (case A).").
 
 1. **Files:** each file of the last drop still in use (a removed cover leaves
    the list, a combined file without its cover is an interior) with its page
-   count and page size and the role guessed (section 4): interior, cover, or interior and cover in one
-   file, which a select changes (cover only for one or two pages, combined only
-   for a file that starts with a cover spread), and the case in words.
+   count and page size and the role guessed (section 4): interior, cover, or
+   interior and cover in one file, which a select changes (cover only for one
+   or two pages, combined only for a file that starts with a cover spread), and
+   the case in words.
 2. **Detected geometry:** the interior's and the cover's measurements with
    their flags (odd page count, mixed page sizes, the spine check), trim size
    and bleed.
