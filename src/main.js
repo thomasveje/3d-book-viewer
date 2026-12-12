@@ -448,6 +448,7 @@ function removeCover() {
   const old = state.cover?.doc;
   state.cover = null;
   if (old !== state.book?.doc) state.files = state.files.filter((f) => f.info.doc !== old); // the wizard can't give it a role
+  else for (const f of state.files) if (f.info.doc === old) f.role = 'interior'; // a combined file: what is left
   closeUnused(old); // not a combined file's, which the book still uses
   listFiles();
   renderCover();

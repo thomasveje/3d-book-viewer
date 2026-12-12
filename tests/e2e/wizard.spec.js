@@ -152,6 +152,16 @@ test('leaves a removed cover out of step 1', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Setup…' })).toBeVisible();
 });
 
+test('lists a combined file without its cover as the interior', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'combined');
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Remove cover' }).click();
+  await page.getByRole('button', { name: 'Setup…' }).click();
+  await expect(page.getByRole('combobox', { name: 'combined.pdf is' })).toHaveValue('interior');
+  await expect(page.locator('#wizard-case')).toHaveText('Interior only (case B): shown without a cover, page 1 on the front.');
+});
+
 test('changes a file\'s role in step 1', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'combined');
