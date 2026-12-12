@@ -138,6 +138,51 @@ def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages
     c.save()
 
 
+def case_wrap(path, spine_mm, square=3 * mm, hinge=7 * mm, wrap=15 * mm):
+    """A hardcover case wrap for the A5 interior, one page: wrap, back board, hinge, spine, hinge, front board,
+    wrap, with 3 mm bleed beyond the wrap. Hinge and board together are trim + square wide, the boards trim +
+    2 x square tall. Thin lines mark the board edges and hinges, so where they land in 3D shows."""
+    S = spine_mm * mm
+    TW, TH = 2 * wrap + 2 * (TRIM_W + square) + S, 2 * wrap + TRIM_H + 2 * square  # the cover's trim
+    W, H = TW + 2 * BLEED, TH + 2 * BLEED
+    c = canvas.Canvas(path, pagesize=(W, H))
+    c.setTrimBox((BLEED, BLEED, W - BLEED, H - BLEED))
+    board_w, board_h = TRIM_W + square - hinge, TRIM_H + 2 * square
+    y0 = BLEED + wrap  # bottom of the boards
+    spine_x = W / 2 - S / 2
+    back_x = spine_x - hinge - board_w
+    front_x = spine_x + S + hinge
+    c.setFillColor(HexColor("#5a1f24"))  # the wrap, in the boards' colour, as printers ask
+    c.rect(0, 0, W, H, fill=1, stroke=0)
+    c.setFillColor(HexColor("#d9a441"))
+    c.rect(spine_x, 0, S, H, fill=1, stroke=0)
+    c.setStrokeColor(white)
+    c.setLineWidth(0.5)
+    for x in (back_x, back_x + board_w, front_x, front_x + board_w):
+        c.line(x, 0, x, H)
+    for y in (y0, y0 + board_h):
+        c.line(0, y, W, y)
+    c.saveState()
+    c.translate(spine_x + S / 2, y0 + board_h - 15 * mm)
+    c.rotate(-90)
+    c.setFillColor(HexColor("#5a1f24"))
+    c.setFont("Helvetica-Bold", min(10, spine_mm * 1.6))
+    c.drawString(0, -min(10, spine_mm * 1.6) * 0.35, "THE TEST BOOK  ·  A. Author")
+    c.restoreState()
+    c.setFillColor(white)
+    c.setFont("Times-Bold", 30)
+    c.drawCentredString(front_x + board_w / 2, y0 + board_h * 0.6, "The Test Book")
+    c.setFont("Times-Italic", 14)
+    c.drawCentredString(front_x + board_w / 2, y0 + board_h * 0.52, "Hardcover")
+    c.setFillColor(HexColor("#d9a441"))
+    c.circle(front_x + board_w / 2, y0 + board_h * 0.3, 18 * mm, fill=1, stroke=0)
+    c.setFillColor(white)
+    c.setFont("Times-Italic", 11)
+    c.drawString(back_x + 16 * mm, y0 + board_h - 30 * mm, "The spine is %.2f mm wide." % spine_mm)
+    c.showPage()
+    c.save()
+
+
 def add_trimbox_incrementally(src, dst):
     """Append an incremental update that gives page 1 a TrimBox, the way an editor saves changes.
     The old page object stays in the file; a reader must use the newer one from the update."""
@@ -254,6 +299,9 @@ if __name__ == "__main__":
     cover(f"{out}/cover_inside_no_bleed_no_trimbox.pdf", 7.6, inside=True, inside_bleed=False, trimbox=False)
     # 1000 pages = 500 sheets x 117 um = 58.5 mm, plus 2 x 0.3 mm card = 59.1 mm
     cover(f"{out}/cover_1000.pdf", 59.1)
+    # Hardcover case wraps: 60 sheets x 117 um = 7.02 mm block + 2 flyleaves (0.234 mm) + 2 x 2.5 mm board = 12.25 mm
+    case_wrap(f"{out}/cover_hardcover.pdf", 12.25)
+    case_wrap(f"{out}/cover_hardcover_wrong_spine.pdf", 18.0)
     # Case C: cover and interior in one file, the cover first (outside only, or outside and inside)
     concatenate(f"{out}/combined.pdf", f"{out}/cover.pdf", f"{out}/interior.pdf")
     concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
