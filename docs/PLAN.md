@@ -73,10 +73,12 @@ select to "Other".
 - *Trim sizes:* those in the table, exactly 125×200, 135×215 and 170×240 for
   the trade formats. A detected trim within 0.5 mm of one is named ("148 ×
   210 mm, A5"); the sizes are listed portrait and turned for a landscape
-  page ("210 × 148 mm, A5"). Picking one sets the bleed that trims the page to it, shared
-  evenly left and right, and head and tail; a size more than 0.5 mm larger
-  than the page can't be picked (a page up to that much smaller, as one
-  rounded to whole points is, trims to it with no bleed).
+  page ("210 × 148 mm, A5"). Picking one sets the bleed that trims the page
+  to it, shared evenly left and right, and head and tail; picking the file's
+  own size gives back the bleed read from it (from the TrimBox, per page). A
+  size more than 0.5 mm larger than the page can't be picked (a page up to
+  that much smaller, as one rounded to whole points is, trims to it with no
+  bleed).
 - *Papers (decision 2026-12-11, Thomas):* uncoated only: offset 80 g/m² at
   volume 1.3 (104 µm) and 90 g/m² at 1.3 (117 µm, the default), book paper 80
   g/m² at 1.5 (120 µm) and bulky book paper 80 g/m² at 1.8 (144 µm), as on

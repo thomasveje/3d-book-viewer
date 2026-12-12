@@ -175,6 +175,16 @@ test('names the trim size and trims to a named one', async ({ page }) => {
   await expect(page.locator('#in-trim option', { hasText: 'A4' })).toBeDisabled(); // larger than the page
 });
 
+test("gives back the TrimBox's bleed when the file's own size is picked", async ({ page }) => {
+  await open(page, 'interior_no_gutter_bleed'); // A5, bleed on the outer edge only: not even
+  const own = await page.locator('#bleed').textContent();
+  expect(own).toContain('(from the TrimBox)');
+  await page.locator('#in-trim').selectOption({ label: '125 × 200 mm' });
+  await page.locator('#in-trim').selectOption({ label: 'A5, 148 × 210 mm' });
+  await expect(page.locator('#bleed')).toHaveText(own);
+  await expect(page.locator('#in-bleed')).toHaveValue(''); // not one bleed for every edge
+});
+
 test('fills the paper from a preset', async ({ page }) => {
   await open(page, 'interior');
   await expect(page.locator('#in-paper')).toHaveValue('Uncoated offset, 90 g/m²'); // the default

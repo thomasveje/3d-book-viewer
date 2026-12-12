@@ -544,7 +544,10 @@ function showPaper() {
 $('in-trim').append(...TRIM_SIZES.map((s, i) => new Option(`${s.name ? `${s.name}, ` : ''}${s.width} × ${s.height} mm`, i)));
 $('in-paper').append(...PAPERS.map((p) => new Option(p.name, p.name)));
 $('in-trim').addEventListener('change', (e) => {
-  const bleed = e.target.value && bleedFor(state.book.view, TRIM_SIZES[e.target.value]);
+  const { view, trimBoxes } = state.book;
+  const size = TRIM_SIZES[e.target.value];
+  const own = detectBleed(view, trimBoxes[0]); // the file's own size gets its own bleed back, uneven or per page
+  const bleed = size && (namedTrim(trimSize(view, own)) === size ? own : bleedFor(view, size));
   if (!bleed) return update(); // "Other": nothing to set; update() shows the size there is
   state.book.bleed = bleed;
   $('in-bleed').value = evenBleed(bleed) ?? '';
