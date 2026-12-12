@@ -1,6 +1,6 @@
 # 3D Book Viewer — plan
 
-> **Status:** M1 to M4 are done and live; M5 is next (section 10). This file
+> **Status:** M1 to M5 are done and live; M6 is next (section 10). This file
 > holds the design and the decisions as they are now, never how they were (git
 > keeps the history); a PR that changes either updates it. Open questions are
 > collected at the end.
