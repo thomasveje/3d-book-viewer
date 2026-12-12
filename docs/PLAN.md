@@ -183,7 +183,8 @@ not replace the printer.
      designed spine − 2 × card thick (a hardcover's less its flyleaves and
      allowance too), and the panel says the block thickness
      in 3D comes from the cover. The check itself stays the paper's. Without a
-     cover the paper is used; with one whose spine is too narrow for the card,
+     cover the paper is used; with one whose spine is too narrow for the card
+     (or a hardcover's boards),
      too, and the panel says why.
 
    A switch under the cover settings, "Spine in 3D from", picks between them.
