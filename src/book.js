@@ -12,16 +12,16 @@ export const DEFAULTS = Object.freeze({
   spineWarn: 1,
 });
 
-// Named trim sizes, mm: ISO 216 and common trade formats. Starting points, not a list of what is allowed.
+// Trim sizes, mm: ISO 216 by name and common trade formats, which have none. Starting points, not a list of what is allowed.
 export const TRIM_SIZES = Object.freeze([
   { name: 'A4', width: 210, height: 297 },
   { name: 'A5', width: 148, height: 210 },
   { name: 'A6', width: 105, height: 148 },
   { name: 'B5', width: 176, height: 250 },
   { name: 'B6', width: 125, height: 176 },
-  { name: '125 × 200', width: 125, height: 200 },
-  { name: '135 × 215', width: 135, height: 215 },
-  { name: '170 × 240', width: 170, height: 240 },
+  { width: 125, height: 200 },
+  { width: 135, height: 215 },
+  { width: 170, height: 240 },
 ]);
 
 // Typical book papers: caliper = g/m² × volume. The paper's own data sheet wins.
@@ -34,9 +34,9 @@ export const PAPERS = Object.freeze([
 
 const NAMED_MM = 0.5; // a trim this close to a named size is that size
 
-// The named size of a trim { width, height }, or null.
-export const trimName = (trim) =>
-  TRIM_SIZES.find((s) => Math.abs(s.width - trim.width) <= NAMED_MM && Math.abs(s.height - trim.height) <= NAMED_MM)?.name ?? null;
+// The listed size a trim { width, height } is, or undefined.
+export const namedTrim = (trim) =>
+  TRIM_SIZES.find((s) => Math.abs(s.width - trim.width) <= NAMED_MM && Math.abs(s.height - trim.height) <= NAMED_MM);
 
 // The bleed, as entered, that makes a page of `view` trim to `size`: the page less the size, shared out
 // evenly left and right, and head and tail. null when the page is smaller than the size.

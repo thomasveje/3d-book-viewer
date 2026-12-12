@@ -164,7 +164,7 @@ test('works where the browser blocks storage', async ({ page }) => {
 
 test('names the trim size and trims to a named one', async ({ page }) => {
   await open(page, 'interior_no_bleed'); // the whole page is the trim: 148 × 210
-  await expect(page.locator('#in-trim')).toHaveValue('A5');
+  await expect(page.locator('#in-trim option:checked')).toHaveText('A5, 148 × 210 mm');
   await page.locator('#in-bleed').fill('3');
   await expect(page.locator('#trim')).toHaveText('142 × 204 mm');
   await expect(page.locator('#in-trim')).toHaveValue(''); // Other
