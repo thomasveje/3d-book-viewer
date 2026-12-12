@@ -137,6 +137,23 @@ test('remembers paper and card in this browser', async ({ page }) => {
   await expect(page.locator('#in-caliper')).toHaveValue('117');
 });
 
+test('takes no paper with a negative weight or volume, even when the caliper comes out positive', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('-2');
+  await page.locator('#in-volume').fill('-3'); // -2 × -3 = 6 µm
+  await expect(page.locator('#in-caliper')).toHaveValue('117');
+  await page.reload();
+  await expect(page.locator('#in-caliper')).toHaveValue('117');
+});
+
+test('takes no paper whose caliper overflows', async ({ page }) => {
+  await open(page, 'interior');
+  await page.locator('#in-grammage').fill('1e308'); // × 1.3 is finite, but rounds to Infinity
+  await expect(page.locator('#block')).toHaveText('7.02 mm (117 µm per sheet)');
+  await page.reload();
+  await expect(page.locator('#in-grammage')).toHaveValue('90');
+});
+
 test('works where the browser blocks storage', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('blocked', 'SecurityError'); } }));
   await open(page, 'interior');

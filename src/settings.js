@@ -12,12 +12,12 @@ export const defaults = () => ({
 });
 const ZERO_OK = ['card', 'spineOk', 'spineWarn']; // may be 0; the rest must be more
 
-// The remembered settings over the defaults; a value that isn't a positive number (or zero card) is dropped.
-export function loadSettings(storage) {
-  const settings = defaults();
+// What is remembered; a value that isn't a positive number (or zero card) is dropped.
+function stored(storage) {
+  const settings = {};
   try {
     const saved = JSON.parse(storage().getItem(KEY)) ?? {};
-    for (const k of Object.keys(settings)) {
+    for (const k of Object.keys(defaults())) {
       const v = saved[k];
       if (typeof v === 'number' && (v > 0 || (ZERO_OK.includes(k) && v === 0))) settings[k] = v;
     }
@@ -28,9 +28,13 @@ export function loadSettings(storage) {
   return settings;
 }
 
-export function saveSettings(storage, settings) {
+export const loadSettings = (storage) => ({ ...defaults(), ...stored(storage) });
+
+// The changes over what is stored: a change in one tab keeps what another tab saved, and what was never
+// changed stays out, so it follows the defaults.
+export function saveSettings(storage, changes) {
   try {
-    storage().setItem(KEY, JSON.stringify(settings));
+    storage().setItem(KEY, JSON.stringify({ ...stored(storage), ...changes }));
   } catch {
     // no storage: forgotten at the next visit
   }
