@@ -44,6 +44,8 @@ test('reports a case wrap with the wrong spine', async ({ page }) => {
   await page.goto('/');
   await pick(page, 'interior', 'cover_hardcover_wrong_spine');
   await expect(page.locator('#spine-difference')).toHaveText('Error: cover spine 5.75 mm too wide (over ±1 mm)');
+  await page.getByRole('radio', { name: 'cover' }).check(); // 18 − 2 × 0.117 flyleaf − 2 × 2.5 board
+  await expect(page.locator('#block')).toHaveText("12.77 mm in 3D, from the cover's spine (the paper gives 7.02 mm)");
 });
 
 test('takes a case wrap in front of the interior as a hardcover (case C)', async ({ page }) => {
