@@ -41,6 +41,8 @@ it('drops values that make no sense', () => {
   expect(loadSettings(storage)).toEqual({ ...defaults(), card: 0 });
   storage().setItem('3d-book-viewer/settings', JSON.stringify({ spineOk: 2, spineWarn: 1 })); // crossed
   expect(loadSettings(storage)).toEqual(defaults());
+  storage().setItem('3d-book-viewer/settings', JSON.stringify({ spineOk: 2 })); // crossed with the default warning limit
+  expect(loadSettings(storage)).toEqual(defaults());
   storage().setItem('3d-book-viewer/settings', '{not json');
   expect(loadSettings(storage)).toEqual(defaults());
 });

@@ -1,7 +1,7 @@
 // Settings that belong to the user or their printer, not to a file, remembered in this browser (PLAN.md
-// section 2): paper, card and the printer's spine tolerance. Storage may be missing, blocked or full; then the viewer just starts from the
-// defaults and forgets, never fails. `storage` is a function returning it, since merely reading
-// `localStorage` throws where it is blocked.
+// section 2): paper, card and the printer's spine tolerance. Storage may be missing, blocked or full; then
+// the viewer just starts from the defaults and forgets, never fails. `storage` is a function returning it,
+// since merely reading `localStorage` throws where it is blocked.
 import { caliper, DEFAULTS } from './book.js';
 
 const KEY = '3d-book-viewer/settings';
@@ -12,7 +12,7 @@ export const defaults = () => ({
 });
 const ZERO_OK = ['card', 'spineOk', 'spineWarn']; // may be 0; the rest must be more
 
-// What is remembered; a value that isn't a positive number (or zero card) is dropped.
+// What is remembered; a value that isn't a positive number (or zero, for ZERO_OK) is dropped.
 function stored(storage) {
   const settings = {};
   try {
@@ -21,14 +21,17 @@ function stored(storage) {
       const v = saved[k];
       if (typeof v === 'number' && (v > 0 || (ZERO_OK.includes(k) && v === 0))) settings[k] = v;
     }
-    if (settings.spineWarn < settings.spineOk) Object.assign(settings, { spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn });
   } catch {
     // none remembered, or no storage
   }
   return settings;
 }
 
-export const loadSettings = (storage) => ({ ...defaults(), ...stored(storage) });
+// A warning limit below the OK one is no tolerance: both back to the defaults, also when only one was stored.
+export function loadSettings(storage) {
+  const s = { ...defaults(), ...stored(storage) };
+  return s.spineWarn < s.spineOk ? { ...s, spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn } : s;
+}
 
 // The changes over what is stored: a change in one tab keeps what another tab saved, and what was never
 // changed stays out, so it follows the defaults.

@@ -38,7 +38,7 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
-// Paper and card as the user left them in this browser (settings.js), read at start; state holds the live values.
+// Paper, card and tolerance as the user left them in this browser (settings.js), read at start; state holds the live values.
 const storage = () => localStorage;
 const settings = loadSettings(storage);
 const remember = (changes) => saveSettings(storage, changes);
@@ -543,7 +543,9 @@ function typeBleed(doc, value) {
 for (const id of ['in-spine-ok', 'in-spine-warn']) {
   $(id).addEventListener('input', () => {
     const [ok, warn] = [$('in-spine-ok').value, $('in-spine-warn').value].map((v) => (v === '' ? NaN : Number(v)));
-    if (!(ok >= 0 && warn >= ok)) return; // empty or crossed while retyping
+    const taken = ok >= 0 && warn >= ok; // not while empty or crossed
+    for (const field of ['in-spine-ok', 'in-spine-warn']) $(field).ariaInvalid = String(!taken); // shown, but not the one in use
+    if (!taken) return;
     Object.assign(state, { spineOk: ok, spineWarn: warn });
     remember({ spineOk: ok, spineWarn: warn });
     update();
@@ -571,6 +573,7 @@ function showSettings(s) {
   for (const k of ['grammage', 'volume', 'caliper', 'card']) $(`in-${k}`).value = s[k];
   $('in-spine-ok').value = s.spineOk;
   $('in-spine-warn').value = s.spineWarn;
+  for (const field of ['in-spine-ok', 'in-spine-warn']) $(field).ariaInvalid = 'false';
   showPaper();
 }
 function showPaper() {
