@@ -45,6 +45,13 @@ test('asks about two files that make no book together', async ({ page }) => {
   await expect(odd.locator('option[value=combined]')).toBeDisabled(); // it starts with no cover spread
 });
 
+test('reads only the first two of more files', async ({ page }) => {
+  await page.goto('/');
+  await drop(page, 'interior', 'cover', 'interior_odd');
+  await expect(page.locator('#status')).toHaveText('Only the first two of 3 files were read: a book is one or two PDFs.');
+  await expect(page.locator('#wizard-list select')).toHaveCount(2);
+});
+
 test('opens again only when the files change what the book is made of', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'interior');

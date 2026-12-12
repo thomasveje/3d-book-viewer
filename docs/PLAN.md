@@ -442,7 +442,8 @@ is not offered.
   replaces the book and keeps the cover, a cover joins or replaces the cover
   and keeps the book, a combined file replaces both. A cover can come before
   the interior and has a **Remove cover** button. A file that can't be read is
-  said under the drop zone and changes nothing. The cover's section, right under the
+  said under the drop zone and changes nothing; of more than two files, only
+  the first two are read (said too). The cover's section, right under the
   interior's measurements so the check shows without scrolling, gives its trim
   size and bleed (with the inside spread's trim size when it differs from the
   outside's, flagged as mixed page sizes) and, once there is an interior, the spine check: OK / warning /
