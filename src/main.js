@@ -38,7 +38,7 @@ try {
   $('viewer').append('The 3D view needs WebGL2, which this browser does not offer.');
 }
 
-// Paper and card as the user left them in this browser (settings.js), read at start; state holds the live values.
+// Paper, card and tolerance as the user left them in this browser (settings.js), read at start; state holds the live values.
 const storage = () => localStorage;
 const settings = loadSettings(storage);
 const remember = (changes) => saveSettings(storage, changes);
