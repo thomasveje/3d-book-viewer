@@ -42,6 +42,9 @@ fieldset label { display: flex; justify-content: space-between; gap: 1rem; margi
 fieldset input { width: 7rem; }
 .note { font-size: 0.85em; opacity: 0.8; }
 #wizard { width: min(30rem, 90vw); max-height: 90vh; padding: 1rem 1.5rem; }
+/* Only the step's sections scroll: the title and the buttons stay in view on a short window. */
+#wizard-form { display: flex; flex-direction: column; max-height: calc(90vh - 2rem); }
+#wizard-body { overflow-y: auto; min-height: 0; padding: 2px; margin: -2px; } /* room for a focus ring */
 #wizard::backdrop { background: #0006; }
 #wizard h2 { margin-top: 0; }
 #wizard .buttons { display: flex; gap: 0.5rem; justify-content: flex-end; margin-top: 1rem; }

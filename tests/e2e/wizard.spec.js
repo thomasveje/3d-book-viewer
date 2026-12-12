@@ -94,6 +94,17 @@ test('walks through the five steps, each showing the panel', async ({ page }) =>
   await expect(page.locator('aside #result #block')).toHaveText('7.2 mm (120 µm per sheet)');
 });
 
+test('keeps the title and buttons in view on a short window', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 600 });
+  await page.goto('/');
+  await drop(page, 'interior', 'cover');
+  await next(page).click();
+  await step(page, 2); // the longest step: its sections scroll, the title and the buttons stay
+  await expect(title(page)).toBeInViewport({ ratio: 1 });
+  await expect(next(page)).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('#wizard-skip')).toBeInViewport({ ratio: 1 });
+});
+
 test('says binding needs a cover when there is none', async ({ page }) => {
   await page.goto('/');
   await drop(page, 'interior');
