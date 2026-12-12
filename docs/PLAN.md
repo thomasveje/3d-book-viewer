@@ -121,8 +121,9 @@ taken as ("Interior and cover (case A).").
 5. **Result:** the check report (section 3) and **Show the book**.
 
 **Remembered settings:** the paper (g/m², volume, caliper), the card
-thickness, the hardcover's case (board, square, hinge, wrap, allowance) and the spine tolerance belong to the user and their printer, not to a file, so they are
-kept in this browser's `localStorage` (`settings.js`) and the panel has a
+thickness, the hardcover's case (board, square, hinge, wrap, allowance) and
+the spine tolerance belong to the user and their printer, not to a file, so
+they are kept in this browser's `localStorage` (`settings.js`) and the panel has a
 **Reset to defaults** button. Storage that is missing, blocked or full just
 means the defaults: the viewer works without it. Not remembered: bleed and
 trim (detected per file), the binding (guessed per cover), the reader's place, and the spine in 3D, which
@@ -526,7 +527,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   same with the outside spread only (case C), and an interior whose page 7 is
   another size, and one whose page 7 is the same size with a smaller TrimBox
   (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
-  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). Hardcover case wraps for the A5 interior: one with the right 12.25 mm spine (7.02 mm block + 2 × 0.117 mm flyleaf + 2 × 2.5 mm board) and one with an 18 mm spine. CI generates them before the tests.
+  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). Hardcover case wraps for the A5 interior: one with the right 12.25 mm spine (7.02 mm block + 2 × 0.117 mm flyleaf + 2 × 2.5 mm board) and one with an 18 mm spine, and the right one in front of the interior in one file (case C). CI generates them before the tests.
 - Unit tests for detection, classification and its flags, the spine check and the cover regions, paperback and hardcover.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
