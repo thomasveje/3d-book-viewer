@@ -116,6 +116,7 @@ describe('presets', () => {
     expect(namedTrim({ width: 148, height: 210 }).name).toBe('A5');
     expect(namedTrim({ width: 148.4, height: 209.6 }).name).toBe('A5');
     expect(namedTrim({ width: 149, height: 210 })).toBeUndefined();
+    expect(namedTrim({ width: 210, height: 148 }).name).toBe('A5'); // landscape
     expect(namedTrim({ width: 170, height: 240 })).toEqual({ width: 170, height: 240 }); // a trade format: listed, no name
   });
 
@@ -126,6 +127,9 @@ describe('presets', () => {
     expect(b.left).toBeCloseTo(14.5, 6);
     expect(b.top).toBeCloseTo(8, 6);
     expect(bleedFor(view, { width: 210, height: 297 })).toBeNull(); // the page is smaller than A4
+    const b5 = bleedFor([0, 0, 842, 595], { width: 148, height: 210 }); // landscape A4 to A5: landscape too
+    expect(b5.left).toBeCloseTo(43.5, 0);
+    expect(b5.top).toBeCloseTo(31, 0);
     // A4 rounded to whole points, 209.9 mm wide: still A4, with no bleed.
     expect(bleedFor([0, 0, 595, 842], { width: 210, height: 297 })).toEqual({ left: 0, right: 0, top: expect.closeTo(0.02, 2), bottom: expect.closeTo(0.02, 2), edited: true });
   });
