@@ -40,6 +40,7 @@ try {
 
 // Paper, card, case and tolerance as the user left them in this browser (settings.js), read at start; state holds the live values.
 const CASE_FIELDS = ['board', 'square', 'hinge', 'wrap', 'allowance'];
+const caseOf = (s) => Object.fromEntries(CASE_FIELDS.map((k) => [k, s[k]])); // a hardcover's case from settings
 const storage = () => localStorage;
 const settings = loadSettings(storage);
 const remember = (changes) => saveSettings(storage, changes);
@@ -55,7 +56,7 @@ const state = {
   coverMaps: null, // { outside, inside } textures of the cover's pages once rendered (inside null for one page), kept until the next render is done
   binding: null, // 'paperback' or 'hardcover' as picked for this cover, or null: guessed (bindingKind)
   card: settings.card, // mm, last valid value
-  case: Object.fromEntries(CASE_FIELDS.map((k) => [k, settings[k]])), // a hardcover's board, square, hinge, wrap and allowance, mm, last valid values
+  case: caseOf(settings), // a hardcover's board, square, hinge, wrap and allowance, mm, last valid values
   spineOk: settings.spineOk, // mm the spine and height may be off and be OK; up to spineWarn a warning, beyond an error
   spineWarn: settings.spineWarn,
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
@@ -586,17 +587,13 @@ for (const id of ['in-spine-ok', 'in-spine-warn']) {
     update();
   });
 }
-$('in-card').addEventListener('input', (e) => {
-  if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
-  state.card = Number(e.target.value);
-  remember({ card: state.card });
-  update();
-});
-for (const k of CASE_FIELDS) {
+for (const k of ['card', ...CASE_FIELDS]) {
   $(`in-${k}`).addEventListener('input', (e) => {
-    if (e.target.value === '' || !(Number(e.target.value) >= 0)) return;
-    state.case[k] = Number(e.target.value);
-    remember({ [k]: state.case[k] });
+    const v = Number(e.target.value);
+    if (e.target.value === '' || !(v >= 0)) return;
+    if (k === 'card') state.card = v;
+    else state.case[k] = v;
+    remember({ [k]: v });
     update();
   });
 }
@@ -653,7 +650,7 @@ $('reset-settings').addEventListener('click', () => {
   const d = defaults();
   state.caliper = d.caliper;
   state.card = d.card;
-  state.case = Object.fromEntries(CASE_FIELDS.map((k) => [k, d[k]]));
+  state.case = caseOf(d);
   state.spineOk = d.spineOk;
   state.spineWarn = d.spineWarn;
   showSettings(d);
