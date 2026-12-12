@@ -179,7 +179,8 @@ not replace the printer.
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
    - *cover spine*, to see the design as intended: the block is drawn
-     designed spine − 2 × card thick, and the panel says the block thickness
+     designed spine − 2 × card thick (a hardcover's less its flyleaves and
+     allowance too), and the panel says the block thickness
      in 3D comes from the cover. The check itself stays the paper's. Without a
      cover the paper is used; with one whose spine is too narrow for the card,
      too, and the panel says why.
@@ -384,8 +385,10 @@ block (paper colour, fine stripe pattern like the other edges).
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
   folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block + 2 × card), the width of the spine region
-  it shows. It hides the faces of the layers at the spine.
+  long as the book is thick (block + 2 × card). The spine region it shows is
+  that block's spine as the check counts it (`cover.js`), on a hardcover wider
+  by its flyleaves and allowance until the boards are drawn. It hides the faces
+  of the layers at the spine.
 - **Reader's place:** adding a cover keeps the same leaves turned, and a closed
   book stays closed on the same side; removing it does the reverse, so a book
   open on the inside front cover closes on page 1.
