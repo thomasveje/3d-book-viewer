@@ -19,13 +19,13 @@ aside { padding: 0 1rem; overflow-y: auto; }
 [data-status=ok] { color: #1e7a34; }
 [data-status=warn] { color: #8a5300; font-weight: 600; }
 [data-status=error] { color: #b02a1c; font-weight: 600; }
+[aria-invalid=true] { outline: 2px solid #b02a1c; }
 @media (prefers-color-scheme: dark) {
   [data-status=ok] { color: #6fd08c; }
   [data-status=warn] { color: #ffb84d; }
   [data-status=error] { color: #ff7b6b; }
   [aria-invalid=true] { outline-color: #ff7b6b; }
 }
-[aria-invalid=true] { outline: 2px solid #b02a1c; }
 .head { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
 .head h2 { overflow-wrap: anywhere; }
 .head button { white-space: nowrap; }

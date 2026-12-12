@@ -101,6 +101,10 @@ test("checks against the printer's own tolerance, and remembers it", async ({ pa
   await expect(page.locator('#cover-height')).toHaveAttribute('data-status', 'ok');
   await expect(page.locator('#in-spine-ok')).toHaveAttribute('aria-invalid', 'true'); // shown as not in use
   await expect(page.locator('#in-spine-warn')).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#in-spine-ok')).toHaveCSS('outline-color', 'rgb(176, 42, 28)');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(page.locator('#in-spine-ok')).toHaveCSS('outline-color', 'rgb(255, 123, 107)'); // readable on dark
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.reload();
   await expect(page.locator('#in-spine-ok')).toHaveValue('4');
   await expect(page.locator('#in-spine-warn')).toHaveValue('5');
