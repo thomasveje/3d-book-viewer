@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
-import { readCover } from '../../src/pdf/read.js';
+import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, PT, trimSize } from '../../src/book.js';
 import { blockFromCover, coverPageBleed, coverRegions, designedSpine, expectedSpine, spineCheck, spineStatus } from '../../src/cover.js';
 
@@ -12,7 +12,7 @@ const PAPER = caliper(DEFAULTS.grammage, DEFAULTS.volume); // 117 µm
 
 // The cover's trim size and bleed, as the viewer reads them.
 async function measure(name) {
-  const info = await readCover(pdfjs, fixture(name));
+  const info = await readInterior(pdfjs, fixture(name));
   await info.doc.loadingTask.destroy();
   const bleed = detectBleed(info.view, info.trimBoxes[0]);
   return { pages: info.pages, bleed, trim: trimSize(info.view, bleed) };
@@ -45,7 +45,7 @@ describe('cover fixtures', () => {
   });
 
   it('measures an inside spread without bleed on its own page', async () => {
-    const info = await readCover(pdfjs, fixture('cover_inside_no_bleed'));
+    const info = await readInterior(pdfjs, fixture('cover_inside_no_bleed'));
     const cover = { ...info, insideView: (await info.doc.getPage(2)).view, bleed: detectBleed(info.view, info.trimBoxes[0]) };
     await info.doc.loadingTask.destroy();
     expect(coverPageBleed(cover, 1).left).toBeCloseTo(3, 2);
@@ -57,10 +57,6 @@ describe('cover fixtures', () => {
     const edited = { left: 3, right: 3, top: 3, bottom: 3, edited: true }; // page 1's bleed, typed: page 2 keeps its own
     expect(coverPageBleed({ ...cover, bleed: edited }, 2).left).toBeCloseTo(0, 2);
     expect(coverPageBleed({ ...cover, bleed: edited, insideView: cover.view }, 2)).toBe(edited); // same size: shared
-  });
-
-  it('refuses a file with more than two pages', async () => {
-    await expect(readCover(pdfjs, fixture('cover_three_pages'))).rejects.toThrow('A cover file has one or two pages; this one has 3. Open an interior, or a cover and interior in one file, as the interior.');
   });
 });
 

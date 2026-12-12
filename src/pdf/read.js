@@ -3,11 +3,11 @@ import { readTrimBoxes } from './boxes.js';
 // Open a PDF and read what the viewer needs. `pdfjs` is the pdf.js module (browser or Node build);
 // `options` go to its getDocument, e.g. where its support files are.
 // Page count and page sizes (`view` page 1's, `views` every page's) come from pdf.js; the TrimBoxes (one per page, or null) from our own reader,
-// which may fail: then `trimBoxes` is empty. `check(doc)` may refuse the file by throwing.
+// which may fail: then `trimBoxes` is empty.
 // `bytes` is handed to pdf.js without a copy (print PDFs can be hundreds of MB), so it is
 // unusable afterwards. The returned `doc` stays open for rendering pages; the caller closes it
 // with `doc.loadingTask.destroy()` once nothing uses it (a combined file's serves book and cover, PLAN.md section 4).
-async function read(pdfjs, bytes, options, check = () => {}) {
+async function read(pdfjs, bytes, options) {
   let trimBoxes = [];
   try {
     trimBoxes = await readTrimBoxes(bytes);
@@ -17,7 +17,6 @@ async function read(pdfjs, bytes, options, check = () => {}) {
   const task = pdfjs.getDocument({ ...options, data: bytes });
   try {
     const doc = await task.promise;
-    check(doc);
     // Rotated pages are not supported (PLAN.md section 4); pdf.js resolves inherited /Rotate. Every page is
     // opened for that anyway, so its size is kept too: files are classified by page size (classify.js).
     const views = [];
@@ -34,13 +33,6 @@ async function read(pdfjs, bytes, options, check = () => {}) {
   }
 }
 
-// An interior PDF: one page per book page.
+// Any PDF given: an interior, a cover or both in one file; classify.js says which.
 export const readInterior = (pdfjs, bytes, options = {}) => read(pdfjs, bytes, options);
 
-// A cover PDF: page 1 the outside spread (back, spine, front), an optional page 2 the inside spread.
-// A file with more pages is refused: a cover and interior in one file (case C) is read as an interior and split.
-// `view` is page 1's; page 2's size is its own (`views[1]`, `trimBoxes[1]`), PLAN.md section 4.
-export const readCover = (pdfjs, bytes, options = {}) =>
-  read(pdfjs, bytes, options, (doc) => {
-    if (doc.numPages > 2) throw new Error(`A cover file has one or two pages; this one has ${doc.numPages}. Open an interior, or a cover and interior in one file, as the interior.`);
-  });

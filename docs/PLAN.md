@@ -491,7 +491,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
 
 - `tests/fixtures/make_test_pdfs.py` generates printer-style test PDFs
   (A5 interior with 3 mm bleed, 120 pages; a cover with a correct 7.6 mm spine (60 sheets × 117 µm + 2 × 0.3 mm card) and
-  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (refused as a cover), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
+  inside cover; a cover with a wrong 12 mm spine, one without a TrimBox (3 mm fallback), one 4 mm taller than the trim (its height difference reported) and one 4 mm shorter, a three-page file (not offered as a cover, so taken as an interior), one whose inside spread has no bleed (page 2 smaller than page 1, measured on its own), the same without TrimBoxes (mixed page sizes reported) and the correct cover for the 1000-page interior (59.1 mm spine); full-bleed spread and edge tabs
   to check cropping). All fixtures carry a TrimBox except
   `interior_no_trimbox.pdf`, which tests the 3 mm fallback. For classifying:
   the cover with its inside spread followed by the interior in one file, the

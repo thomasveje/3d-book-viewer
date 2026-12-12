@@ -58,8 +58,7 @@ const state = {
   spineFrom: 'paper', // what the book's thickness in 3D comes from with a cover: 'paper' or 'cover' (PLAN.md section 3)
   caliper: settings.caliper, // last valid value, µm; inputs may be empty while retyping
   status: '',
-  coverStatus: '', // the cover being read, why a file was refused as a cover, or why its pages did not render
-  coverError: false, // coverStatus is an error (a refusal or a failed render), shown as one
+  coverStatus: '', // why the cover's pages did not render, shown as an error
   pagesError: '', // why a page could not be rendered; shown until the pages are rendered afresh
   k: 0, // items turned, covers included: 0 = closed front up, items = closed back up (PLAN.md section 5)
   target: 0, // the k paging is heading for, shown in the bar; leaves turn one at a time until k gets there
@@ -93,7 +92,7 @@ function verdict(difference, what, more, less) {
 function showCover() {
   const { cover, book } = state;
   say('cover-status', state.coverStatus);
-  $('cover-status').dataset.status = state.coverError ? 'error' : '';
+  $('cover-status').dataset.status = state.coverStatus ? 'error' : '';
   $('cover').hidden = $('cover-settings').hidden = $('binding').hidden = !cover;
   if (!cover) return;
   const ct = trimSize(cover.view, cover.bleed);
@@ -365,8 +364,6 @@ function setBook(p, name) {
 function setCover(p, name) {
   if (!state.cover) place(true);
   state.cover = coverOf(p, name);
-  state.coverStatus = '';
-  state.coverError = false;
   setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
   renderCover();
   $('in-cover-bleed').value = evenBleed(state.cover.bleed) ?? '';
@@ -450,8 +447,6 @@ function removeCover() {
   const old = state.cover?.doc;
   state.cover = null;
   closeUnused(old); // not a combined file's, which the book still uses
-  state.coverStatus = '';
-  state.coverError = false;
   renderCover();
   update();
   if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
@@ -484,24 +479,20 @@ function withBorder(page, trimHeight) {
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
-// until the new ones are ready, then are freed (a new cover drops them first: loadCover).
+// until the new ones are ready, then are freed (a new cover drops them first: setCover).
 let coverRender = null; // AbortController of the render in progress
-let coverFailed = ''; // the status a failed render set, which the next render takes back
 function setCoverMaps(maps) {
   for (const m of Object.values(state.coverMaps ?? {})) m?.texture.dispose();
   state.coverMaps = maps;
 }
 async function renderCover() {
   coverRender?.abort();
+  state.coverStatus = '';
   const { cover } = state;
   if (!scene || !cover) {
     setCoverMaps(null);
     if (scene) $('scene').dataset.cover = 'none'; // for tests
     return;
-  }
-  if (state.coverStatus === coverFailed) { // not a read in progress or a refusal
-    state.coverStatus = '';
-    state.coverError = false;
   }
   $('scene').dataset.cover = 'rendering';
   const controller = (coverRender = new AbortController());
@@ -519,8 +510,7 @@ async function renderCover() {
   } catch (e) {
     if (signal.aborted) return;
     setCoverMaps(null);
-    state.coverStatus = coverFailed = `Could not render ${cover.name}: ${e.message}`;
-    state.coverError = true;
+    state.coverStatus = `Could not render ${cover.name}: ${e.message}`;
     $('scene').dataset.cover = 'failed';
   }
   update();

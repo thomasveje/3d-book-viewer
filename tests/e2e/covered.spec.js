@@ -66,7 +66,7 @@ test('shows a new cover as bare card while it renders', async ({ page }) => {
     new MutationObserver((_, observer) => {
       if (scene.dataset.cover !== 'rendering') return;
       observer.disconnect();
-      // After the draw loadCover asks for once the render has started (an observer runs before that draw).
+      // After the draw setCover asks for once the render has started (an observer runs before that draw).
       queueMicrotask(() => window.frontPixel().then(resolve));
     }).observe(scene, { attributeFilter: ['data-cover'] });
   }));
