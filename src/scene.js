@@ -167,8 +167,10 @@ export function createScene(canvas) {
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
   let hard = null; // a hardcover's { board, square, hinge, allowance }, mm, or null for a paperback
-  // The board `name` ('front' or 'back') of the book shown as `layers` (geometry.js sides): its side and layer.
-  const boardOf = (layers, name) => (layers.left[name] ? ['left', layers.left[name]] : ['right', layers.right[name]]);
+  // The board `name` ('front' or 'back') of the book shown as `layers` (geometry.js sides): its side and layer,
+  // or null while it turns (on neither side).
+  const boardOf = (layers, name) =>
+    layers.left[name] ? ['left', layers.left[name]] : layers.right[name] ? ['right', layers.right[name]] : null;
   // Where a hardcover's board lies: { from, to } mm from the spine across, and its height (shape's extent).
   const boardExtent = () => hard && { from: hard.hinge, to: trim.width + hard.square, height: trim.height + 2 * hard.square };
   function shapeSpine(b, layers) {
@@ -176,8 +178,9 @@ export function createScene(canvas) {
     // A hinge from the spine's end `p` to the joint's edge of the board `name`, on its outer face, sunk half
     // the board's thickness toward the block halfway: [x, z] points from the board to the spine.
     const hinge = (name, p) => {
-      if (!hard) return [p, p];
-      const [side, [z0, z1]] = boardOf(layers, name);
+      const found = hard && boardOf(layers, name);
+      if (!found) return [p, p]; // shortcut: a turning board's hinge has no length; turning boards draws it
+      const [side, [z0, z1]] = found;
       const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
       const [x, z] = sidePoint(b.g, b[side], hard.hinge, outer / b[side].h);
       const q = [side === 'left' ? -x : x, z];

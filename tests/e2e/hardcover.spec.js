@@ -139,6 +139,23 @@ test('shows the back board', async ({ page }) => {
   await shot(page, 'hardcover-back.png');
 });
 
+// While a board turns it is on neither side, so the hinge beside it has no board to run to.
+test('turns the boards', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await cased(page);
+  await page.keyboard.press('ArrowRight'); // the front board, from the closed book
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft'); // the back board, from the closed back
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  expect(errors).toEqual([]);
+});
+
 // From above the spine (as block.spec.js looks at the head): the boards' squares and the wrap round their head.
 test('shows the squares at the head', async ({ page }) => {
   await cased(page);
