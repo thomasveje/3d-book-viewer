@@ -69,7 +69,7 @@ const state = {
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
-  bound: null, // the cover as the book was last shown with it (bound()), to keep the reader's place when it changes
+  shownBound: null, // the cover as the book was last shown with it (bound()), to keep the reader's place when it changes
   files: [], // the files of the last drop, { name, info, sizes, role } (load), kept open while the wizard may change their roles
 };
 
@@ -156,11 +156,11 @@ function showBinding() {
 
 // The book's items and their thickness (PLAN.md section 5): with a cover, a card (or, until they are drawn,
 // a hardcover's board) on either side of the leaves, and a hardcover's flyleaf between it and them.
-const covered = () => !!state.cover;
 const bound = () => (state.cover ? bindingKind() : null); // the cover as book.js counts items
+const covered = () => !!bound();
 const count = () => items(state.book.pages, bound());
 // The paper leaves drawn: the block's, and a hardcover's flyleaves, which are paper too.
-const paperLeaves = () => sheets(state.book.pages) + (bound() === 'hardcover' ? 2 : 0);
+const paperLeaves = () => count() - (covered() ? 2 : 0);
 const card = () => (covered() ? binding().board : null);
 const isCard = (i) => covered() && (i === 0 || i === count() - 1);
 // The cover's designed spine, or null without a cover and interior.
@@ -190,11 +190,11 @@ function update() {
   showCover();
   // The reader keeps their place as the cover comes, goes or changes binding: the same leaves turned
   // (book.js coverPlace). A turn under way lands at once.
-  if (book && bound() !== state.bound) {
-    state.k = state.target = coverPlace(state.target, book.pages, state.bound, bound());
+  if (book && bound() !== state.shownBound) {
+    state.k = state.target = coverPlace(state.target, book.pages, state.shownBound, bound());
     state.turn = null;
   }
-  state.bound = bound();
+  state.shownBound = bound();
   if (!book) {
     scene?.setLeaf(null);
     return scene?.setBook(null);
@@ -506,7 +506,6 @@ function removeCover() {
   // nothing takes focus while it is open.
   ($('wizard').open ? $('wizard-next') : $('file')).focus();
 }
-
 
 // A cover page's texture, with a border of bare card round the artwork: where a panel reaches past the page
 // (a cover shorter than the trim, or a spine far wider than designed), the edge pixels the texture repeats are
