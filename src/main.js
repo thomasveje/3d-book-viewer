@@ -248,15 +248,19 @@ function drawBook() {
   // A hardcover's spine panel takes in its hinges, and its boards' edges show the wrap round them.
   const bd = binding();
   const outside = ['back', 'spinePanel', 'front', ...(bd.hard ? BOARD_EDGES : [])];
+  const regionsOf = (map) => coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders
   for (const [n, map, names] of [[1, coverMaps?.outside, outside], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
-    const regions = coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders
+    const regions = regionsOf(map);
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   const hard = cover && bd.hard ? bd : null;
   // A hardcover's boards inside: the pastedowns and the turn-ins round them, drawn from the outside's artwork.
-  const inside = hard && coverMaps?.outside ? caseInside(coverMaps.outside, coverRegions(coverMaps.outside.trim, trim, spine, bd), bd) : (setCaseInside(null), null);
-  if (inside) Object.assign(uv, { insideFront: { x: [0, 0.5], y: [0, 1] }, insideBack: { x: [0.5, 1], y: [0, 1] } });
+  let inside = null;
+  if (hard && coverMaps?.outside) {
+    inside = caseInside(coverMaps.outside, regionsOf(coverMaps.outside), bd);
+    Object.assign(uv, { insideFront: { x: [0, 0.5], y: [0, 1] }, insideBack: { x: [0.5, 1], y: [0, 1] } });
+  } else setCaseInside(null);
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: inside ?? coverMaps?.inside?.texture ?? null, uv, case: hard });
   showPages(); // a new cover face, or the boards' insides drawn again, on the turning leaf
   // The views frame the boards, which stand past the pages.
