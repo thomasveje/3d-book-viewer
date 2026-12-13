@@ -181,7 +181,8 @@ export function faces(a, pages, b = a, cover = false) {
 // front cover or a flyleaf, removing the cover closes the book front up, still on page 1; at the back, back up.
 export function coverPlace(k, pages, from, to) {
   const n = sheets(pages);
-  if (k === 0 || k === n + 2 * ends(from)) return k && n + 2 * ends(to);
+  if (k === 0) return 0;
+  if (k === n + 2 * ends(from)) return n + 2 * ends(to);
   const leaves = Math.max(0, Math.min(n, k - ends(from)));
   return leaves + ends(to);
 }
