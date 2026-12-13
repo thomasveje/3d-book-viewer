@@ -166,7 +166,7 @@ export function createScene(canvas) {
   spinePanel.visible = false;
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
-  let hard = null; // a hardcover's { board, square, hinge, allowance }, mm, or null for a paperback
+  let hard = null; // a hardcover's case (cover.js hardcover), mm, or null for a paperback
   function shapeSpine(b, layers) {
     const path = spinePath(b);
     const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board) : [p, p]);
@@ -339,7 +339,7 @@ export function createScene(canvas) {
     // Wrap the cover around the book, or take it off for null: { outside, inside } textures of its pages
     // (inside null without a second page; made by texture()) and `uv`, each panel's rectangle on its page's
     // texture ({ x: [u0, u1], y: [v0, v1] }, region names as in cover.js coverRegions; 'spine' with its hinges).
-    // `case`: a hardcover's { board, square, hinge, allowance } in mm, drawn as boards round the block; null for a
+    // `case`: a hardcover's case as cover.js hardcover gives it, mm, drawn as boards round the block; null for a
     // paperback. Called again whenever the rectangles change.
     setCover(cover) {
       setPanels(cover);

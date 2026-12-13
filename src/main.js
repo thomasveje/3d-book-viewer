@@ -253,7 +253,7 @@ function drawBook() {
     regions.spine = { x: [regions.backHinge.x[0], regions.frontHinge.x[1]], y: regions.spine.y };
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
-  const hard = cover && bd.hard ? { board: bd.board, square: bd.square, hinge: bd.hinge, allowance: bd.allowance } : null;
+  const hard = cover && bd.hard ? bd : null;
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv, case: hard });
   // The views frame the boards, which stand past the pages.
   const framed = hard ? withSquares(end, hard.square) : end;

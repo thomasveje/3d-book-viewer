@@ -77,11 +77,10 @@ export function coverRegions(cover, trim, spine, b = PLAIN) {
   // The strips of the wrap just outside each board, as wide as it is thick: the material folded round its
   // fore-edge, head and tail.
   const t = b.board;
-  const edges = (x, fore) => ({ fore: { x: fore, y }, head: { x, y: [y[1], y[1] + t] }, tail: { x, y: [y[0] - t, y[0]] } });
-  const e = { front: edges(front.x, [front.x[1], front.x[1] + t]), back: edges(back.x, [back.x[0] - t, back.x[0]]) };
+  const edges = (name, x, fore) => ({ [`${name}Fore`]: { x: fore, y }, [`${name}Head`]: { x, y: [y[1], y[1] + t] }, [`${name}Tail`]: { x, y: [y[0] - t, y[0]] } });
   return {
     back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front,
-    frontFore: e.front.fore, frontHead: e.front.head, frontTail: e.front.tail, backFore: e.back.fore, backHead: e.back.head, backTail: e.back.tail,
+    ...edges('front', front.x, [front.x[1], front.x[1] + t]), ...edges('back', back.x, [back.x[0] - t, back.x[0]]),
   };
 }
 
