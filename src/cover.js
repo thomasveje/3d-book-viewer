@@ -82,6 +82,7 @@ export function coverRegions(cover, trim, spine, b = PLAIN) {
   const edges = (name, x, fore) => ({ [`${name}Fore`]: { x: fore, y }, [`${name}Head`]: { x, y: [y[1], y[1] + t] }, [`${name}Tail`]: { x, y: [y[0] - t, y[0]] } });
   return {
     back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front,
+    spinePanel: box(s0 - b.hinge, s1 + b.hinge), // what the 3D spine panel shows: the spine and its hinges
     ...edges('front', front.x, [front.x[1], front.x[1] + t]), ...edges('back', back.x, [back.x[0] - t, back.x[0]]),
   };
 }

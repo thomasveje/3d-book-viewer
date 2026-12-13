@@ -290,9 +290,9 @@ describe('a book with covers', () => {
   });
 
   it("maps the cover's spine region onto the spine panel and its hinges", () => {
-    close(spineU(spinePath(binding(0, 7.62, 148)), 0), [1, 1, 1, 1, 0, 0, 0]); // a paperback, closed: no hinges, upright
-    // A 3 + 7 mm spine with 2 mm hinges: 14 mm of the region, front board's end (u 1) to the back's (u 0).
-    close(spineU([[0, 0], [0, 3], [7, 3]], 2), [14, 13, 12, 9, 2, 1, 0].map((mm) => mm / 14));
+    close(spineU(spinePath(binding(0, 7.62, 148)), null), [1, 1, 1, 1, 0, 0, 0]); // a paperback, closed: no hinges, upright
+    // A 3 + 7 mm spine with 1 mm hinges and 2 mm allowance: 14 mm of the region, front board's end (u 1) to the back's (u 0).
+    close(spineU([[0, 0], [0, 3], [7, 3]], { hinge: 1, allowance: 2 }), [14, 13, 12, 9, 2, 1, 0].map((mm) => mm / 14));
   });
 });
 

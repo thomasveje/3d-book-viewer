@@ -174,8 +174,7 @@ export function createScene(canvas) {
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
     const points = [front, frontSunk, ...path, backSunk, back];
-    // Each hinge shows its g mm of the region and half the printer's allowance, the case's slack at the joints.
-    const u = spineU(path, hard ? hard.hinge + hard.allowance / 2 : 0);
+    const u = spineU(path, hard);
     const height = trim.height + 2 * (hard?.square ?? 0);
     points.forEach(([x, z], i) => {
       spinePositions.setXYZ(2 * i, x, -height / 2, z);

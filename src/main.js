@@ -250,7 +250,7 @@ function drawBook() {
   for (const [n, map, names] of [[1, coverMaps?.outside, outside], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
     const regions = coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders
-    regions.spine = { x: [regions.backHinge.x[0], regions.frontHinge.x[1]], y: regions.spine.y };
+    regions.spine = regions.spinePanel;
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   const hard = cover && bd.hard ? bd : null;

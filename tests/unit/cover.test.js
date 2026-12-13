@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
+import { binding, spinePath, spineU } from '../../src/geometry.js';
 import { caliper, DEFAULTS, detectBleed, PT, trimSize } from '../../src/book.js';
 import { BOARD_EDGES, coverPageBleed, coverRegions, designedSpine, expectedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus } from '../../src/cover.js';
 
@@ -185,6 +186,13 @@ describe('hardcover', () => {
     close(r.frontHinge.x, [178.25, 185.25]);
     close(r.front.x, [185.25, 329.25]);
     close(r.front.y, [15, 231]); // 216 mm board, the wrap below and above
+  });
+  it('shows the spine artwork on the 3D spine panel at true size, hinges and allowance included', () => {
+    const c = hardcover({ allowance: 1 });
+    const thick = 12.254; // as drawn: block, flyleaves and boards, without the allowance
+    const u = spineU(spinePath(binding(0, thick, 148)), c);
+    const { x } = coverRegions({ width: 345.25, height: 246 }, A5, spineFor(7.02, 117, c), c).spinePanel;
+    expect((u[2] - u[4]) * (x[1] - x[0])).toBeCloseTo(thick); // the spine's ends: front cover's edge, back's
   });
   it("takes a board's edges from the wrap just outside it", () => {
     const r = coverRegions({ width: 344.25, height: 246 }, A5, 12.25, hc);
