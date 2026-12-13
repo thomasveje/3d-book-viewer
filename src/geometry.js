@@ -86,6 +86,16 @@ export function stacks(trim, leaves, sheet, a, card = null, b = a) {
   return { left: side(-trim.width, 0, s.left.h), right: side(0, trim.width, s.right.h), layers: s };
 }
 
+// The stacks as the views frame them with a hardcover's boards, which stand `square` mm past the pages at
+// head, tail and fore-edge.
+export function withSquares(st, square) {
+  const grow = (b, out) => b && {
+    min: [b.min[0] - (out < 0 ? square : 0), b.min[1] - square, b.min[2]],
+    max: [b.max[0] + (out > 0 ? square : 0), b.max[1] + square, b.max[2]],
+  };
+  return { ...st, left: grow(st.left, -1), right: grow(st.right, 1) };
+}
+
 export const LEAF_SEGMENTS = 40;
 export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-turn
 export const CARD_CURL = CURL / 3; // a paperback cover: card is stiffer than paper

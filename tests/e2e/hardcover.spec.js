@@ -113,3 +113,40 @@ test('shows the inside front cover and the flyleaf', async ({ page }) => {
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   await shot(page, 'endpapers-to-paperback.png');
 });
+
+// The case round the block, closed: the boards stand past the pages by the square at head, tail and fore-edge,
+// with the wrap round their edges, and the hinges sink into the joints beside the spine.
+const cased = async (page) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+};
+
+test('shows the front board', async ({ page }) => {
+  await cased(page);
+  await shot(page, 'hardcover-front.png');
+});
+
+test('shows the case spine with its hinges', async ({ page }) => {
+  await cased(page);
+  await view(page, 'Spine');
+  await shot(page, 'hardcover-spine.png');
+});
+
+test('shows the back board', async ({ page }) => {
+  await cased(page);
+  await view(page, 'Back');
+  await shot(page, 'hardcover-back.png');
+});
+
+// From above the spine (as block.spec.js looks at the head): the boards' squares and the wrap round their head.
+test('shows the squares at the head', async ({ page }) => {
+  await cased(page);
+  await view(page, 'Spine');
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  await page.mouse.move(x + width / 2, y + height * 0.2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height * 0.8, { steps: 10 });
+  await page.mouse.up();
+  await shot(page, 'hardcover-head.png');
+});

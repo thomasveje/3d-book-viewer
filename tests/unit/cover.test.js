@@ -186,6 +186,15 @@ describe('hardcover', () => {
     close(r.front.x, [185.25, 329.25]);
     close(r.front.y, [15, 231]); // 216 mm board, the wrap below and above
   });
+  it("takes a board's edges from the wrap just outside it", () => {
+    const r = coverRegions({ width: 344.25, height: 246 }, A5, 12.25, hc);
+    close(r.frontFore.x, [329.25, 331.75]);
+    close(r.frontFore.y, [15, 231]);
+    close(r.frontHead.y, [231, 233.5]);
+    close(r.frontTail.y, [12.5, 15]);
+    close(r.frontHead.x, [185.25, 329.25]);
+    close(r.backFore.x, [12.5, 15]);
+  });
   it('shifts the boards when the spine in 3D is narrower than designed', () => {
     const r = coverRegions({ width: 350, height: 246 }, A5, 12.25, hc); // an 18 mm design
     close(r.spine.x, [168.875, 181.125]);

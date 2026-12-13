@@ -60,7 +60,8 @@ export function spineCheck(cover, trim, pages, caliperUm, b, ok, warn) {
 // and a cover taller than the book is cut at head and tail, never stretched. A wider spine or a shorter cover
 // takes the rectangles past the cover's artwork (below 0 or beyond its size): there the card is bare, as in print.
 // The back and front are the card, or the boards (trim + square − hinge wide, trim + 2 × square tall), with
-// the hinges between them and the spine; a paperback's hinges have no width.
+// the hinges between them and the spine; a paperback's hinges have no width. A board's edges are the strips
+// of the wrap just outside it (frontFore, frontHead, frontTail and the back's).
 // The inside spread (page 2) is the outside mirrored: the inside front cover in the back's place on its left,
 // the inside back in the front's on its right. Pass page 2's own trim size as `cover` for it: a file may give
 // it another size or bleed.
@@ -73,7 +74,15 @@ export function coverRegions(cover, trim, spine, b = PLAIN) {
   const [s0, s1] = [xc - spine / 2, xc + spine / 2];
   const back = box(s0 - b.hinge - width, s0 - b.hinge);
   const front = box(s1 + b.hinge, s1 + b.hinge + width);
-  return { back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front };
+  // The strips of the wrap just outside each board, as wide as it is thick: the material folded round its
+  // fore-edge, head and tail.
+  const t = b.board;
+  const edges = (x, fore) => ({ fore: { x: fore, y }, head: { x, y: [y[1], y[1] + t] }, tail: { x, y: [y[0] - t, y[0]] } });
+  const e = { front: edges(front.x, [front.x[1], front.x[1] + t]), back: edges(back.x, [back.x[0] - t, back.x[0]]) };
+  return {
+    back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front,
+    frontFore: e.front.fore, frontHead: e.front.head, frontTail: e.front.tail, backFore: e.back.fore, backHead: e.back.head, backTail: e.back.tail,
+  };
 }
 
 // The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`

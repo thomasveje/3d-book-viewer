@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, stacks, turnBinding } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, stacks, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -287,5 +287,17 @@ describe('a book with covers', () => {
     for (const [l, r] of [[0, 7.62], [0.3, 7.32], [2, 5.62], [3.81, 3.81], [7.62, 0]]) {
       expect(length(spinePath(binding(l, r, 148)))).toBeCloseTo(7.62);
     }
+  });
+});
+
+describe('a hardcover', () => {
+  it('frames the boards, which stand a square past the pages at head, tail and fore-edge', () => {
+    const st = stacks({ width: 148, height: 210 }, 62, 0.117, 2, 2.5);
+    const f = withSquares(st, 3);
+    expect(f.left.min).toEqual([-151, -108, 0]);
+    expect(f.left.max).toEqual([0, 108, st.left.max[2]]);
+    expect(f.right.min).toEqual([0, -108, 0]);
+    expect(f.right.max).toEqual([151, 108, st.right.max[2]]);
+    expect(withSquares(stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5), 3).left).toBeNull();
   });
 });
