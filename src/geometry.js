@@ -177,16 +177,26 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 // A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
 // `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
 // sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them. A board on
-// neither side is turning: its hinge runs straight to `turning`, the joint's edge of the turning board
-// (boardLine's first point), or has no length without it.
+// neither side is turning: `turning` is { joint, t }, the joint's edge of the turning board (boardLine's first
+// point) `t` into its turn, and its hinge runs straight to the outer face there, or has no length without it.
 export function hingePoints(b, layers, name, p, hinge, board, turning = null) {
   const side = layers.left[name] ? 'left' : layers.right[name] ? 'right' : null;
-  if (!side) return turning ? [turning, [(turning[0] + p[0]) / 2, (turning[1] + p[1]) / 2]] : [p, p];
+  const middle = (q, [nx, nz]) => [(q[0] + p[0]) / 2 - (nx * board) / 2, (q[1] + p[1]) / 2 - (nz * board) / 2];
+  if (!side) {
+    if (!turning) return [p, p];
+    // The board is drawn by its upper face, its outer one at the start of the turn and its inner one at the
+    // end; `n` points out of its outer face.
+    const { joint, t } = turning;
+    const [dir, over] = name === 'front' ? [1, t] : [-1, 1 - t];
+    const n = [-dir * Math.sin(Math.PI * t), dir * Math.cos(Math.PI * t)];
+    const q = [joint[0] + over * board * n[0], joint[1] + over * board * n[1]];
+    return [q, middle(q, n)];
+  }
   const [z0, z1] = layers[side][name];
   const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
   const [x, z] = sidePoint(b.g, b[side], hinge, outer / b[side].h);
   const q = [side === 'left' ? -x : x, z];
-  return [q, [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2 + ((outer ? -1 : 1) * board) / 2]];
+  return [q, middle(q, [0, outer ? 1 : -1])];
 }
 
 // Texture u at each point of the spine panel (scene.js): the front board's end of its hinge, the hinge's

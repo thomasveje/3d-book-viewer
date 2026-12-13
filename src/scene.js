@@ -168,10 +168,10 @@ export function createScene(canvas) {
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
   let hard = null; // a hardcover's case (cover.js hardcover), mm, or null for a paperback
-  let turningBoard = null; // { name, joint }: the board turning, 'front' or 'back', and its joint's edge [x, z]
+  let turningBoard = null; // { name, joint, t }: the board turning, 'front' or 'back', its joint's edge [x, z] t into its turn
   function shapeSpine(b, layers) {
     const path = spinePath(b);
-    const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board, turningBoard?.name === name ? turningBoard.joint : null) : [p, p]);
+    const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board, turningBoard?.name === name ? turningBoard : null) : [p, p]);
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
     const points = [front, frontSunk, ...path, backSunk, back];
@@ -367,7 +367,7 @@ export function createScene(canvas) {
         bend(bound);
         const extent = straight ? boardExtent(trim, hard) : { from: 0, to: trim.width, height: trim.height };
         const points = straight ? boardLine(bound, t, extent) : leafCurve(t, trim.width, back ? -curl : curl);
-        if (straight) turningBoard = { name: board, joint: points[0] };
+        if (straight) turningBoard = { name: board, joint: points[0], t };
         points.forEach(([x, z], i) => {
           const s = extent.from + (i * (extent.to - extent.from)) / LEAF_SEGMENTS; // the points are evenly spaced
           const zi = straight ? z : leafBase(bound, s, t) + z;

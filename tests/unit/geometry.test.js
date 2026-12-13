@@ -342,15 +342,27 @@ describe('a hardcover', () => {
     expect(line[20][1]).toBeCloseTo((line[0][1] + line.at(-1)[1]) / 2); // straight: board doesn't bend
     close(line.at(-1), [0, leafBase(bd, 151, 0.5) + 151]); // its fore-edge turning like a leaf's
     close(boardLine(bd, 0, extent)[0], [6, leafBase(bd, 6, 0)]); // flat on the right to start with
-    const p = spinePath(bd)[0];
-    const [joint, middle] = hingePoints(bd, st.layers, 'front', p, 6, 2.5, line[0]);
-    close(joint, line[0]);
-    close(middle, [(line[0][0] + p[0]) / 2, (line[0][1] + p[1]) / 2]);
+    // Its hinge runs to the board's outer face, sunk half a board toward the block, as at rest: no jump as a
+    // turn starts or ends. 60 leaves, 2 flyleaves: the front turns item 0, the back item 63.
+    const T = { width: 148, height: 210 };
+    const hingeOf = (name, s, b, turning) => hingePoints(b, s.layers, name, spinePath(b)[name === 'front' ? 0 : 2], 6, 2.5, turning).flat();
+    const resting = (name, a) => {
+      const s = stacks(T, 62, 0.117, a, 2.5);
+      return hingeOf(name, s, restBinding(s));
+    };
+    const turning = (name, t) => {
+      const s = name === 'front' ? st : stacks(T, 62, 0.117, 63, 2.5, 64);
+      const b = turnBinding(thickness(s.left), thickness(s.right), 2.5, t, 148);
+      return hingeOf(name, s, b, { joint: boardLine(b, t, extent)[0], t });
+    };
+    close(turning('front', 0), resting('front', 0));
+    close(turning('front', 1), resting('front', 1));
+    close(turning('back', 1), resting('back', 64)); // the closed back
+    close(turning('back', 0), resting('back', 63));
+    close(turning('front', 0.5).slice(0, 2), [line[0][0] - 1.25, line[0][1]]); // upright: halfway through the board
     const sb = stacks({ width: 148, height: 210 }, 62, 0.117, 63, 2.5, 64); // the back board off the closed back
     const bb = turnBinding(thickness(sb.left), thickness(sb.right), 2.5, 0.5, 148);
-    const back = boardLine(bb, 0.5, extent);
-    close(hingePoints(bb, sb.layers, 'back', spinePath(bb)[2], 6, 2.5, back[0])[0], back[0]);
-    const front = (turning) => hingePoints(bb, sb.layers, 'front', spinePath(bb)[0], 6, 2.5, turning).flat();
-    close(front(back[0]), front(null)); // the front one stays with its board
+    const back = { joint: boardLine(bb, 0.5, extent)[0], t: 0.5 };
+    close(hingeOf('front', sb, bb, back), hingeOf('front', sb, bb, null)); // the front one stays with its board
   });
 });
