@@ -197,7 +197,7 @@ export function createScene(canvas) {
       for (const k of Object.keys(panels)) delete panels[k];
       coverMaps = cover && { outside: cover.outside, inside: cover.inside };
       if (cover) {
-        for (const name of ['back', 'spine', 'front', ...BOARD_EDGES]) if (cover.outside) panels[name] = cover.outside.clone();
+        for (const name of ['back', 'spinePanel', 'front', ...BOARD_EDGES]) if (cover.outside) panels[name] = cover.outside.clone();
         for (const name of ['insideFront', 'insideBack']) if (cover.inside) panels[name] = cover.inside.clone();
       }
     }
@@ -219,7 +219,7 @@ export function createScene(canvas) {
       const board = card.endsWith('Front') ? 'front' : 'back';
       for (const edge of ['fore', 'head', 'tail']) setMap(cards[card].edges[edge], hard ? panels[board + edge[0].toUpperCase() + edge.slice(1)] : null);
     }
-    setMap(spineMaterial, panels.spine);
+    setMap(spineMaterial, panels.spinePanel);
   }
   function setMap(material, map) {
     if (material.map === (map ?? null)) return;
@@ -337,7 +337,7 @@ export function createScene(canvas) {
     },
     // Wrap the cover around the book, or take it off for null: { outside, inside } textures of its pages
     // (inside null without a second page; made by texture()) and `uv`, each panel's rectangle on its page's
-    // texture ({ x: [u0, u1], y: [v0, v1] }, region names as in cover.js coverRegions; 'spine' with its hinges).
+    // texture ({ x: [u0, u1], y: [v0, v1] }, region names as in cover.js coverRegions).
     // `case`: a hardcover's case as cover.js hardcover gives it, mm, drawn as boards round the block; null for a
     // paperback. Called again whenever the rectangles change.
     setCover(cover) {
