@@ -196,6 +196,7 @@ function update() {
   state.shownBound = bound();
   if (!book) {
     scene?.setLeaf(null);
+    setCaseInside(null);
     return scene?.setBook(null);
   }
   const { pages, view, bleed } = book;
