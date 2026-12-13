@@ -192,16 +192,19 @@ export function createScene(canvas) {
   // (a texture of the same image, uploaded once). Region names as in cover.js coverRegions.
   const panels = {}; // region name → texture
   let coverMaps = null; // { outside, inside } of the cover shown
+  // Only a page's own panels are made again when it changes: a hardcover's inside is drawn afresh as the case
+  // is edited, its outside artwork isn't.
+  const PAGE_PANELS = { outside: ['back', 'spinePanel', 'front', ...BOARD_EDGES], inside: ['insideFront', 'insideBack'] };
   function setPanels(cover) {
-    if (coverMaps?.outside !== cover?.outside || coverMaps?.inside !== cover?.inside) {
-      for (const t of Object.values(panels)) t.dispose();
-      for (const k of Object.keys(panels)) delete panels[k];
-      coverMaps = cover && { outside: cover.outside, inside: cover.inside };
-      if (cover) {
-        for (const name of ['back', 'spinePanel', 'front', ...BOARD_EDGES]) if (cover.outside) panels[name] = cover.outside.clone();
-        for (const name of ['insideFront', 'insideBack']) if (cover.inside) panels[name] = cover.inside.clone();
+    for (const [page, names] of Object.entries(PAGE_PANELS)) {
+      if (coverMaps?.[page] === cover?.[page]) continue;
+      for (const name of names) {
+        panels[name]?.dispose();
+        delete panels[name];
+        if (cover?.[page]) panels[name] = cover[page].clone();
       }
     }
+    coverMaps = cover && { outside: cover.outside, inside: cover.inside };
     hard = cover?.case ?? null;
     if (!cover) return;
     for (const [name, t] of Object.entries(panels)) {
