@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, thickness, turnBinding } from './geometry.js';
+import { gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -190,21 +190,14 @@ export function createScene(canvas) {
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
     const points = [front, frontSunk, ...path, backSunk, back];
-    // Texture u across the region [back hinge, front hinge] of the outside spread: the spine at true size along
-    // its own length, whatever the hinges' shape, and each hinge its g mm and half the printer's allowance,
-    // the case's slack at the joints.
-    const g = hard ? hard.hinge + hard.allowance / 2 : 0;
-    const spineLength = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]);
-    const s = spineLength + Math.hypot(path[2][0] - path[1][0], path[2][1] - path[1][1]) || 1;
-    const total = s + 2 * g;
-    const mm = [s + 2 * g, s + 1.5 * g, s + g, g + s - spineLength, g, g / 2, 0];
+    // Each hinge shows its g mm of the region and half the printer's allowance, the case's slack at the joints.
+    const u = spineU(path, hard ? hard.hinge + hard.allowance / 2 : 0);
     points.forEach(([x, z], i) => {
       const height = trim.height + 2 * (hard?.square ?? 0);
       spinePositions.setXYZ(2 * i, x, -height / 2, z);
       spinePositions.setXYZ(2 * i + 1, x, height / 2, z);
-      const u = mm[i] / total; // the region runs from the back cover's side (u 0) to the front's
-      spineUv.setXY(2 * i, u, 0);
-      spineUv.setXY(2 * i + 1, u, 1);
+      spineUv.setXY(2 * i, u[i], 0);
+      spineUv.setXY(2 * i + 1, u[i], 1);
     });
     spinePositions.needsUpdate = spineUv.needsUpdate = true;
     spineGeometry.computeVertexNormals();

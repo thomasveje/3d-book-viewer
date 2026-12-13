@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, stacks, turnBinding, withSquares } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -287,6 +287,12 @@ describe('a book with covers', () => {
     for (const [l, r] of [[0, 7.62], [0.3, 7.32], [2, 5.62], [3.81, 3.81], [7.62, 0]]) {
       expect(length(spinePath(binding(l, r, 148)))).toBeCloseTo(7.62);
     }
+  });
+
+  it("maps the cover's spine region onto the spine panel and its hinges", () => {
+    close(spineU(spinePath(binding(0, 7.62, 148)), 0), [1, 1, 1, 1, 0, 0, 0]); // a paperback, closed: no hinges, upright
+    // A 3 + 7 mm spine with 2 mm hinges: 14 mm of the region, front board's end (u 1) to the back's (u 0).
+    close(spineU([[0, 0], [0, 3], [7, 3]], 2), [14, 13, 12, 9, 2, 1, 0].map((mm) => mm / 14));
   });
 });
 

@@ -170,6 +170,15 @@ export function sidePoint(g, s, d, u) {
 // Closed, one side is empty and its arm has no length: the panel stands upright at the spine.
 export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB, b.right.zB]];
 
+// Texture u at each point of the spine panel (scene.js): the front board's end of its hinge, the hinge's
+// middle, the three points of spinePath `path`, the back hinge's middle and its board's end. The region runs
+// from the back cover's side (u 0) to the front's: the spine at true size along its length, each hinge `g` mm.
+export function spineU(path, g) {
+  const first = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]);
+  const s = first + Math.hypot(path[2][0] - path[1][0], path[2][1] - path[1][1]) || 1;
+  return [s + 2 * g, s + 1.5 * g, s + g, g + s - first, g, g / 2, 0].map((mm) => mm / (s + 2 * g));
+}
+
 // The book at rest as `stacks` gives it ({ left, right }, null where a side is empty), bound at the spine.
 export function restBinding({ left, right }) {
   const one = left ?? right; // none while the only leaf turns
