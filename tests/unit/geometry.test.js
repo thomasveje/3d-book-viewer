@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { boardExtent, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
+import { boardExtent, boardLine, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, thickness, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -329,5 +329,40 @@ describe('a hardcover', () => {
     close(left.flat(), [-12.127, 0, -9.127, 1.25]);
     close(right.flat(), [12.127, 0, 9.127, 1.25]);
     close(at(0, 1)[0].flat(), [0, 9.754, 0, 9.754]); // the front board turning: on neither side, no hinge
+  });
+
+  it('turns a board straight, its hinge following its joint', () => {
+    const st = stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5, 1); // the front board off the closed book
+    const extent = { from: 6, to: 151 };
+    const bd = turnBinding(thickness(st.left), thickness(st.right), 2.5, 0.5, 148);
+    const line = boardLine(bd, 0.5, extent);
+    expect(line).toHaveLength(LEAF_SEGMENTS + 1);
+    expect(line[0][0]).toBeCloseTo(0); // upright halfway
+    expect(line.at(-1)[0]).toBeCloseTo(0);
+    expect(line[20][1]).toBeCloseTo((line[0][1] + line.at(-1)[1]) / 2); // straight: board doesn't bend
+    close(line.at(-1), [0, leafBase(bd, 151, 0.5) + 151]); // its fore-edge turning like a leaf's
+    close(boardLine(bd, 0, extent)[0], [6, leafBase(bd, 6, 0)]); // flat on the right to start with
+    // Its hinge runs to the board's outer face, sunk half a board toward the block, as at rest: no jump as a
+    // turn starts or ends. 60 leaves, 2 flyleaves: the front turns item 0, the back item 63.
+    const T = { width: 148, height: 210 };
+    const hingeOf = (name, s, b, turning) => hingePoints(b, s.layers, name, spinePath(b)[name === 'front' ? 0 : 2], 6, 2.5, turning).flat();
+    const resting = (name, a) => {
+      const s = stacks(T, 62, 0.117, a, 2.5);
+      return hingeOf(name, s, restBinding(s));
+    };
+    const turning = (name, t) => {
+      const s = name === 'front' ? st : stacks(T, 62, 0.117, 63, 2.5, 64);
+      const b = turnBinding(thickness(s.left), thickness(s.right), 2.5, t, 148);
+      return hingeOf(name, s, b, { joint: boardLine(b, t, extent)[0], t });
+    };
+    close(turning('front', 0), resting('front', 0));
+    close(turning('front', 1), resting('front', 1));
+    close(turning('back', 1), resting('back', 64)); // the closed back
+    close(turning('back', 0), resting('back', 63));
+    close(turning('front', 0.5).slice(0, 2), [line[0][0] - 1.25, line[0][1]]); // upright: halfway through the board
+    const sb = stacks({ width: 148, height: 210 }, 62, 0.117, 63, 2.5, 64); // the back board off the closed back
+    const bb = turnBinding(thickness(sb.left), thickness(sb.right), 2.5, 0.5, 148);
+    const back = { joint: boardLine(bb, 0.5, extent)[0], t: 0.5 };
+    close(hingeOf('front', sb, bb, back), hingeOf('front', sb, bb, null)); // the front one stays with its board
   });
 });

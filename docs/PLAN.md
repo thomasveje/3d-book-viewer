@@ -307,7 +307,8 @@ inside front cover on the **left**, inside back cover on the **right**, its
 regions measured on its own trim size and bleed, which a file may give
 different from page 1's (reported as mixed page sizes). A cover bleed typed in
 the panel applies to page 2 only when it is the same size as page 1. Without an inside spread the
-inside of the cover is plain (paper white for paperback, endpaper for hardcover).
+inside of the cover is plain (paper white for paperback; on a hardcover the
+endpaper pastedown, with the wrap's turn-ins round it, section 5).
 Hardcover board edges are textured from the wrap strip just outside each board
 (that's the material that physically folds around the edge).
 
@@ -371,9 +372,13 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   0.7 s, eased at both ends; while more turns are queued each runs faster, up
   to four times. The slider, Home and End jump without turning the leaves in
   between; so do the keys and buttons when the system asks for reduced motion.
-  Covers use the same code with no curl (hardcover) or a third of the curl
-  (paperback card), and the card's thickness. A turn back to the right uses the opposite curl, so the
-  fore-edge leads that way too.
+  Covers use the same code with a third of the curl (paperback card) and the
+  card's thickness; a hardcover's board turns straight, as board doesn't bend,
+  board-sized where it lies, its hinge following its joint (drawn as one
+  surface while it turns, not a block board thick: its upper face, the outer
+  one as it lifts and the inner one as it lands; the hinge still runs to the
+  outer face, sunk as at rest, so it doesn't jump as a turn starts or ends). A curled leaf turning back
+  to the right curls the other way, so the fore-edge leads that way too.
 - **Modules:** the stacks and their layers, the binding at the spine, the
   cover's spine panel and the turning leaf's curve are pure functions in
   `geometry.js`; which faces each item carries (pages, or the four cover
@@ -394,7 +399,11 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   hinge past the spine to a square past the fore-edge: it stands past the
   pages at head, tail and fore-edge. Its faces show the board regions
   (section 4) and its edges the wrap folded round them, the strips of the
-  spread just outside each board, as thick as the board.
+  spread just outside each board, as thick as the board. Inside, each board
+  shows its pastedown, plain endpaper, and round it the turn-ins it leaves
+  bare, a square wide at head, tail and fore-edge: the wrap folded over the
+  board, beyond the strip round its edge (`cover.js` gives the rectangles,
+  drawn from the outside's artwork into one texture of both insides).
 - **Spine:** the cover's spine panel follows the glued edge of the block, from
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,

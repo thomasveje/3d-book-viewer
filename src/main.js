@@ -8,7 +8,7 @@ import { CARD_CURL, CURL, leafShade, stacks, withSquares } from './geometry.js';
 import { createScene } from './scene.js';
 import { classify, coverPages, flags, interiorSizes, isCaseWrap, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { BOARD_EDGES, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus } from './cover.js';
+import { BOARD_EDGES, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus, turnIns } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -196,6 +196,7 @@ function update() {
   state.shownBound = bound();
   if (!book) {
     scene?.setLeaf(null);
+    setCaseInside(null);
     return scene?.setBook(null);
   }
   const { pages, view, bleed } = book;
@@ -247,17 +248,59 @@ function drawBook() {
   // A hardcover's spine panel takes in its hinges, and its boards' edges show the wrap round them.
   const bd = binding();
   const outside = ['back', 'spinePanel', 'front', ...(bd.hard ? BOARD_EDGES : [])];
+  const regionsOf = (map) => coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders
   for (const [n, map, names] of [[1, coverMaps?.outside, outside], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
-    const regions = coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders
+    const regions = regionsOf(map);
     for (const name of names) uv[name] = { x: regions[name].x.map(map.u), y: regions[name].y.map(map.v) };
   }
   const hard = cover && bd.hard ? bd : null;
-  scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: coverMaps?.inside?.texture ?? null, uv, case: hard });
+  // A hardcover's boards inside: the pastedowns and the turn-ins round them, drawn from the outside's artwork.
+  let inside = null;
+  if (hard && coverMaps?.outside) {
+    inside = caseInside(coverMaps.outside, regionsOf(coverMaps.outside), bd);
+    Object.assign(uv, { insideFront: { x: [0, 0.5], y: [0, 1] }, insideBack: { x: [0.5, 1], y: [0, 1] } });
+  } else setCaseInside(null);
+  scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: inside ?? coverMaps?.inside?.texture ?? null, uv, case: hard });
+  showPages(); // a new cover face, or the boards' insides drawn again, on the turning leaf
   // The views frame the boards, which stand past the pages.
   const framed = hard ? withSquares(end, hard.square) : end;
   scene.setBook(st, framed, Boolean(leaf || (st.left && st.right)), st.layers, trim); // a turn opens the book, if only partly
   drawLeaf();
+}
+
+// The inside of a hardcover's case (cover.js turnIns) as a texture, the boards side by side, from the outside's
+// texture `map` (withBorder) and its `regions` (cover.js coverRegions): drawn again only when they change.
+let caseInsideNow = null; // { map, key, texture }
+function setCaseInside(now) {
+  if (caseInsideNow && caseInsideNow.texture !== now?.texture) caseInsideNow.texture.dispose();
+  caseInsideNow = now;
+}
+function caseInside(map, regions, b) {
+  const { width, height, bands } = turnIns(regions, b);
+  const key = JSON.stringify(bands);
+  if (caseInsideNow?.map === map && caseInsideNow.key === key) return caseInsideNow.texture;
+  const k = map.pxPerMm;
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, Math.round(width * k));
+  canvas.height = Math.max(1, Math.round(height * k));
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#fff'; // the endpaper: times the paper's colour, as a page is
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  const source = map.texture.image;
+  for (const { from, to, flipX, flipY } of bands) {
+    const [sx, sy] = map.px(from.x[0], from.y[1]); // top left
+    const [sw, sh] = [(from.x[1] - from.x[0]) * k, (from.y[1] - from.y[0]) * k];
+    const [dx, dy] = [to.x[0] * k, canvas.height - to.y[1] * k];
+    const [dw, dh] = [(to.x[1] - to.x[0]) * k, (to.y[1] - to.y[0]) * k];
+    ctx.save();
+    ctx.translate(dx + (flipX ? dw : 0), dy + (flipY ? dh : 0));
+    ctx.scale(flipX ? -1 : 1, flipY ? -1 : 1);
+    ctx.drawImage(source, sx, sy, sw, sh, 0, 0, dw, dh);
+    ctx.restore();
+  }
+  setCaseInside({ map, key, texture: scene.texture(canvas) });
+  return caseInsideNow.texture;
 }
 
 // The loose leaf alone: each frame of a turn moves the leaf, and the stacks only bend to the gutter.
@@ -268,7 +311,8 @@ function drawLeaf() {
   const trim = trimSize(book.view, book.bleed);
   const cover = isCard(leaf.leaf);
   const sheet = cover ? card() : sheetMm(); // mm
-  scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, count(), leaf.t), curl: cover ? CARD_CURL : CURL });
+  const board = cover && binding().hard ? (leaf.leaf === 0 ? 'front' : 'back') : null; // a hardcover's board doesn't bend
+  scene.setLeaf({ t: leaf.t, trim, sheet, back: leaf.back, shade: leafShade(leaf.leaf, count(), leaf.t), curl: cover ? CARD_CURL : CURL, board });
 }
 
 // The leaf off its stack, { leaf, t, back } (geometry.js leafCurve; back for a turn back to the right), or
@@ -525,7 +569,9 @@ function withBorder(page, trimHeight) {
   ctx.drawImage(page, BORDER_PX, BORDER_PX);
   const pxPerMm = page.height / trimHeight; // the page is rendered cropped to its trim
   const along = (px) => (mm) => (mm * pxPerMm + BORDER_PX) / px;
-  return { texture: scene.texture(canvas), u: along(canvas.width), v: along(canvas.height) };
+  // `px`: mm from the bottom left of the trim → canvas pixels from the top left, and pixels per mm.
+  const px = (x, y) => [x * pxPerMm + BORDER_PX, canvas.height - (y * pxPerMm + BORDER_PX)];
+  return { texture: scene.texture(canvas), u: along(canvas.width), v: along(canvas.height), px, pxPerMm };
 }
 
 // The cover's pages as textures, rendered afresh for a new cover or cover bleed. The old ones stay on the book
@@ -564,7 +610,6 @@ async function renderCover() {
     $('scene').dataset.cover = 'failed';
   }
   update();
-  if (state.book) showPages(); // the cover's faces on the turning leaf, if it is a cover
 }
 
 // A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.

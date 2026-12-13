@@ -176,15 +176,27 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 
 // A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
 // `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
-// sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them.
-export function hingePoints(b, layers, name, p, hinge, board) {
+// sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them. A board on
+// neither side is turning: `turning` is { joint, t }, the joint's edge of the turning board (boardLine's first
+// point) `t` into its turn, and its hinge runs straight to the outer face there, or has no length without it.
+export function hingePoints(b, layers, name, p, hinge, board, turning = null) {
   const side = layers.left[name] ? 'left' : layers.right[name] ? 'right' : null;
-  if (!side) return [p, p]; // shortcut: a turning board (on neither side) has a hinge of no length; turning boards draws it
+  const middle = (q, [nx, nz]) => [(q[0] + p[0]) / 2 - (nx * board) / 2, (q[1] + p[1]) / 2 - (nz * board) / 2];
+  if (!side) {
+    if (!turning) return [p, p];
+    // The board is drawn by its upper face, its outer one at the start of the turn and its inner one at the
+    // end; `n` points out of its outer face.
+    const { joint, t } = turning;
+    const [dir, over] = name === 'front' ? [1, t] : [-1, 1 - t];
+    const n = [-dir * Math.sin(Math.PI * t), dir * Math.cos(Math.PI * t)];
+    const q = [joint[0] + over * board * n[0], joint[1] + over * board * n[1]];
+    return [q, middle(q, n)];
+  }
   const [z0, z1] = layers[side][name];
   const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
   const [x, z] = sidePoint(b.g, b[side], hinge, outer / b[side].h);
   const q = [side === 'left' ? -x : x, z];
-  return [q, [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2 + ((outer ? -1 : 1) * board) / 2]];
+  return [q, middle(q, [0, outer ? 1 : -1])];
 }
 
 // Texture u at each point of the spine panel (scene.js): the front board's end of its hinge, the hinge's
@@ -212,6 +224,17 @@ export function restBinding({ left, right }) {
 // (leafBase).
 export const turnBinding = (left, right, sheet, t, width) =>
   binding(left + t * sheet, right + (1 - t) * sheet, width);
+
+// Cross-section of a hardcover's board turning on binding `b` (turnBinding), `t` into its turn, lying where
+// boardExtent puts it ({ from, to } mm from the spine): turning about the gutter like a leaf with no curl
+// (leafCurve, on leafBase) at its joint and its fore-edge, and straight between them, as board doesn't bend.
+// LEAF_SEGMENTS + 1 points [x, z], joint first.
+export function boardLine(b, t, { from, to }) {
+  const [c, s] = [Math.cos(Math.PI * t), Math.sin(Math.PI * t)];
+  const end = (d) => [d * c, leafBase(b, d, t) + d * s];
+  const [p, q] = [end(from), end(to)];
+  return Array.from({ length: LEAF_SEGMENTS + 1 }, (_, i) => p.map((v, k) => v + ((q[k] - v) * i) / LEAF_SEGMENTS));
+}
 
 // Height of the turning leaf `s` mm from its hinge, `t` into its turn (leafCurve), on the book as
 // turnBinding gives it: the top page on the right, blended into the top page on the left. Its hinge stays
