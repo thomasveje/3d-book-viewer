@@ -375,8 +375,8 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   Covers use the same code with a third of the curl (paperback card) and the
   card's thickness; a hardcover's board turns straight, as board doesn't bend,
   board-sized where it lies, its hinge following its joint (drawn as one
-  surface while it turns, not a block board thick). A turn back to the right uses the opposite curl, so the
-  fore-edge leads that way too.
+  surface while it turns, not a block board thick). A curled leaf turning back
+  to the right curls the other way, so the fore-edge leads that way too.
 - **Modules:** the stacks and their layers, the binding at the spine, the
   cover's spine panel and the turning leaf's curve are pure functions in
   `geometry.js`; which faces each item carries (pages, or the four cover
