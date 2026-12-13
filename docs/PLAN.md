@@ -571,7 +571,12 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   an inside spread without bleed (the same as with), and a cover shorter
   than the trim (bare card at head and tail); and the panel's spine check in
   its colours; and a combined file, whose inside front cover and page 1 look
-  exactly as from the two files.
+  exactly as from the two files. A hardcover: its front, spine and back
+  boards, the squares and the wrap round the boards at head and tail, the
+  inside front cover (pastedown and turn-ins) with its flyleaf, the front
+  board mid-turn, and the wrong-spine case wrap from the front and the spine,
+  from the paper (its spine artwork creeping onto the boards) and from the
+  cover's spine (no creep).
 - The wizard: every fixture case (A in either order, B, C with one or two cover
   pages, odd page count, mixed page sizes, a cover alone) is classified and
   flagged; it opens again only when the case changes; roles change in step 1;
