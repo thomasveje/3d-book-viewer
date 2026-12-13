@@ -10,12 +10,14 @@ const memory = () => {
 const blocked = () => { throw new DOMException('blocked', 'SecurityError'); };
 
 it('starts from the defaults', () => {
-  expect(loadSettings(memory())).toEqual({ grammage: 90, volume: 1.3, caliper: 117, card: 0.3, spineOk: 0.5, spineWarn: 1 });
+  expect(loadSettings(memory())).toEqual({
+    grammage: 90, volume: 1.3, caliper: 117, card: 0.3, board: 2.5, square: 3, hinge: 7, wrap: 15, allowance: 0, spineOk: 0.5, spineWarn: 1,
+  });
 });
 
 it('remembers what was saved', () => {
   const storage = memory();
-  const mine = { grammage: 80, volume: 1.8, caliper: 144, card: 0.25, spineOk: 0, spineWarn: 0.75 };
+  const mine = { grammage: 80, volume: 1.8, caliper: 144, card: 0.25, board: 3, square: 0, hinge: 6, wrap: 18, allowance: 0.5, spineOk: 0, spineWarn: 0.75 };
   saveSettings(storage, mine);
   expect(loadSettings(storage)).toEqual(mine);
   forgetSettings(storage);

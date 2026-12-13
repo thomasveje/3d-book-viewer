@@ -305,6 +305,7 @@ if __name__ == "__main__":
     # Case C: cover and interior in one file, the cover first (outside only, or outside and inside)
     concatenate(f"{out}/combined.pdf", f"{out}/cover.pdf", f"{out}/interior.pdf")
     concatenate(f"{out}/combined_outside_only.pdf", f"{out}/cover_wrong_spine.pdf", f"{out}/interior.pdf")
+    concatenate(f"{out}/combined_hardcover.pdf", f"{out}/cover_hardcover.pdf", f"{out}/interior.pdf")
     replace_page(f"{out}/interior.pdf", f"{out}/interior_170x240_5mm.pdf", f"{out}/interior_mixed.pdf", 6)  # page 7 larger
     inset_trimbox(f"{out}/interior.pdf", f"{out}/interior_mixed_trim.pdf", 6, 5 * mm)  # page 7 trimmed 10 mm smaller
     # Page 1's 5 mm bleed applies to the pages without a TrimBox, not the 3 mm default: not mixed sizes

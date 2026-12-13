@@ -20,13 +20,17 @@ const flyleaves = (caliperUm, b) => (b.hard ? (2 * caliperUm) / 1000 : 0);
 // case wrap, the wraps, boards and hinges).
 export const designedSpine = (cover, trim, b = PLAIN) => cover.width - 2 * b.wrap - 2 * (trim.width + b.square);
 
-// The spine the paper gives: the block, the flyleaves, the card or boards on either side and the allowance.
-export const expectedSpine = (pages, caliperUm, b) => blockThickness(pages, caliperUm) + flyleaves(caliperUm, b) + 2 * b.board + b.allowance;
+// The spine of a block `block` mm thick: the block, the flyleaves, the card or boards on either side and the
+// allowance.
+export const spineFor = (block, caliperUm, b) => block + flyleaves(caliperUm, b) + 2 * b.board + b.allowance;
 
-// The block as thick as the cover's designed spine leaves it, mm: the spine less what expectedSpine adds to
-// the block, or null when that leaves no room for a block.
+// The spine the paper gives.
+export const expectedSpine = (pages, caliperUm, b) => spineFor(blockThickness(pages, caliperUm), caliperUm, b);
+
+// The block as thick as the cover's designed spine leaves it, mm: the spine less what spineFor adds to the
+// block, or null when that leaves no room for a block.
 export function blockFromCover(designed, caliperUm, b) {
-  const block = designed - 2 * b.board - b.allowance - flyleaves(caliperUm, b);
+  const block = designed - spineFor(0, caliperUm, b);
   return block > 0 ? block : null;
 }
 
@@ -61,7 +65,7 @@ export function spineCheck(cover, trim, pages, caliperUm, b, ok, warn) {
 export function coverRegions(cover, trim, spine, b = PLAIN) {
   const xc = cover.width / 2;
   const height = trim.height + 2 * b.square;
-  const width = trim.width + b.square - b.hinge;
+  const width = Math.max(0, trim.width + b.square - b.hinge); // a hinge wider than the boards leaves them none
   const y = [(cover.height - height) / 2, (cover.height + height) / 2];
   const box = (x0, x1) => ({ x: [x0, x1], y });
   const [s0, s1] = [xc - spine / 2, xc + spine / 2];

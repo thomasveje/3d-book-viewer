@@ -1,5 +1,5 @@
 // Settings that belong to the user or their printer, not to a file, remembered in this browser (PLAN.md
-// section 2): paper, card and the printer's spine tolerance. Storage may be missing, blocked or full; then
+// section 2): paper, card, a hardcover's case and the printer's spine tolerance. Storage may be missing, blocked or full; then
 // the viewer just starts from the defaults and forgets, never fails. `storage` is a function returning it,
 // since merely reading `localStorage` throws where it is blocked.
 import { caliper, DEFAULTS } from './book.js';
@@ -8,9 +8,10 @@ const KEY = '3d-book-viewer/settings';
 
 export const defaults = () => ({
   grammage: DEFAULTS.grammage, volume: DEFAULTS.volume, caliper: caliper(DEFAULTS.grammage, DEFAULTS.volume), card: DEFAULTS.card,
+  board: DEFAULTS.board, square: DEFAULTS.square, hinge: DEFAULTS.hinge, wrap: DEFAULTS.wrap, allowance: DEFAULTS.allowance,
   spineOk: DEFAULTS.spineOk, spineWarn: DEFAULTS.spineWarn,
 });
-const ZERO_OK = ['card', 'spineOk', 'spineWarn']; // may be 0; the rest must be more
+const ZERO_OK = ['card', 'board', 'square', 'hinge', 'wrap', 'allowance', 'spineOk', 'spineWarn']; // may be 0; the rest must be more
 
 // What is remembered; a value that isn't a positive number (or zero, for ZERO_OK) is dropped.
 function stored(storage) {

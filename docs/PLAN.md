@@ -110,20 +110,23 @@ taken as ("Interior and cover (case A).").
 2. **Detected geometry:** the interior's and the cover's measurements with
    their flags (odd page count, mixed page sizes, the spine check), trim size
    and bleed.
-3. **Binding:** paperback: card thickness, spine in 3D from paper or cover,
-   and the tolerance. Hardcover joins this step in M6. Without a cover, a line
-   says binding applies once a cover is added.
+3. **Binding:** paperback or hardcover, guessed from the cover (section 3)
+   and said to be guessed; paperback: card thickness; hardcover: board
+   thickness, square, hinge, wrap and the printer's spine allowance; then spine
+   in 3D from paper or cover, and the tolerance. Without a cover, a line says
+   binding applies once a cover is added.
 4. **Paper:** preset, g/m² and volume, or caliper in µm directly, with the
    interior's measurements, block thickness included. Without an interior, a
    line says paper applies once one is added.
 5. **Result:** the check report (section 3) and **Show the book**.
 
 **Remembered settings:** the paper (g/m², volume, caliper), the card
-thickness and the spine tolerance belong to the user and their printer, not to a file, so they are
-kept in this browser's `localStorage` (`settings.js`) and the panel has a
+thickness, the hardcover's case (board, square, hinge, wrap, allowance) and
+the spine tolerance belong to the user and their printer, not to a file, so
+they are kept in this browser's `localStorage` (`settings.js`) and the panel has a
 **Reset to defaults** button. Storage that is missing, blocked or full just
 means the defaults: the viewer works without it. Not remembered: bleed and
-trim (detected per file), the reader's place, and the spine in 3D, which
+trim (detected per file), the binding (guessed per cover), the reader's place, and the spine in 3D, which
 starts on the paper calculation every time so a cover that doesn't fit shows
 as it will print.
 
@@ -159,6 +162,11 @@ not replace the printer.
      boards would stand hinge + square past the fore-edge); the boards
      are trim height + 2 × square tall, the cover that plus 2 × wrap. Printers'
      numbers differ, so each is a setting.
+   - The binding is guessed from the cover (`classify.js`) and can be changed:
+     a cover spread more than 10 mm taller than the trim is a case wrap, so a
+     hardcover. A cover with an inside spread is a paperback's, never a
+     hardcover's: a case wrap is one page, as the endpapers cover the inside
+     of the case (decision 2026-12-12, Thomas), and the panel says so.
 2. **Expected spine** is calculated from page count × paper caliper.
    A hardcover's endpapers are plain for now (decision 2026-12-12, Thomas:
    simple first): one folded sheet of the interior's paper at each end, a
@@ -172,9 +180,11 @@ not replace the printer.
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
    - *cover spine*, to see the design as intended: the block is drawn
-     designed spine − 2 × card thick, and the panel says the block thickness
+     designed spine − 2 × card thick (a hardcover's less its flyleaves and
+     allowance too), and the panel says the block thickness
      in 3D comes from the cover. The check itself stays the paper's. Without a
-     cover the paper is used; with one whose spine is too narrow for the card,
+     cover the paper is used; with one whose spine is too narrow for the card
+     (or a hardcover's boards),
      too, and the panel says why.
 
    A switch under the cover settings, "Spine in 3D from", picks between them.
@@ -216,7 +226,8 @@ not replace the printer.
   (to refuse rotated ones) and keeps each page's size. A page is a **cover
   spread** for an interior of trim w × h when its trim (by its own TrimBox, or
   the 3 mm default) is more than 0.5 mm wider than 2 × w, leaving a spine, and within 10 mm of h
-  in height; how well it fits is the spine check's to say. A file whose first
+  in height, or 10 to 80 mm taller (a hardcover's case wrap, taller by its
+  squares and wraps); how well it fits is the spine check's to say. A file whose first
   page, or first two pages, are cover spreads for the page after them is
   combined (case C): those pages are its cover, the rest its interior. Otherwise
   a file of one or two pages wider than tall is a cover, and any other file an
@@ -376,8 +387,10 @@ block (paper colour, fine stripe pattern like the other edges).
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
   folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block + 2 × card), the width of the spine region
-  it shows. It hides the faces of the layers at the spine.
+  long as the book is thick (block + 2 × card). The spine region it shows is
+  that block's spine as the check counts it (`cover.js`), on a hardcover wider
+  by its flyleaves and allowance until the boards are drawn. It hides the faces
+  of the layers at the spine.
 - **Reader's place:** adding a cover keeps the same leaves turned, and a closed
   book stays closed on the same side; removing it does the reverse, so a book
   open on the inside front cover closes on page 1.
@@ -462,8 +475,9 @@ is not offered.
   error first, in words and colour, with how much the cover's spine is too wide
   or too narrow, then the designed and expected spine and the cover's height
   against the trim (same tolerance). The settings follow, in the wizard's
-  groups: interior (trim size, bleed), cover (its own bleed), binding (card
-  thickness in mm, 0.3 mm default, Thomas 2026-12-10, spine in 3D from, and
+  groups: interior (trim size, bleed), cover (its own bleed), binding (paperback
+  or hardcover; card thickness in mm, 0.3 mm default, Thomas 2026-12-10, or
+  the hardcover's case, section 2; spine in 3D from, and
   the tolerance: OK within and warning up to, in mm) and paper.
 - Side panel: everything from the wizard (section 2), editable live, plus the
   **check report:** trim size, page count, sheets, designed vs expected spine,
@@ -514,7 +528,7 @@ Touch (pinch/drag) on tablets is nice to have, not required for v1.
   same with the outside spread only (case C), and an interior whose page 7 is
   another size, and one whose page 7 is the same size with a smaller TrimBox
   (both mixed page sizes), and a 5 mm bleed interior with a TrimBox on page 1
-  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). Hardcover case wraps for the A5 interior: one with the right 12.25 mm spine (7.02 mm block + 2 × 0.117 mm flyleaf + 2 × 2.5 mm board) and one with an 18 mm spine. CI generates them before the tests.
+  only (not mixed). Further interiors: an odd page count (121), a non-ISO trim with 5 mm bleed (170×240), no bleed, bleed on the outer edge only (none at the gutter), one saved with compressed object streams and an xref stream, and one whose TrimBox was added by an incremental update, one with a rotated page (must be rejected), a file with no pages (refused), a 1000-page one (rendered on demand, must stay smooth), and a two-page one (a single leaf; loaded as a cover, it is too narrow to have a spine). Hardcover case wraps for the A5 interior: one with the right 12.25 mm spine (7.02 mm block + 2 × 0.117 mm flyleaf + 2 × 2.5 mm board) and one with an 18 mm spine, and the right one in front of the interior in one file (case C). CI generates them before the tests.
 - Unit tests for detection, classification and its flags, the spine check and the cover regions, paperback and hardcover.
 - Headless Firefox has no WebGL on Linux, so Firefox runs headed there, under
   `xvfb-run` (CI and `tests/e2e/update_baselines.sh`).
