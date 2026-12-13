@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, stacks, turnBinding } from '../../src/geometry.js';
+import { boardExtent, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -287,5 +287,47 @@ describe('a book with covers', () => {
     for (const [l, r] of [[0, 7.62], [0.3, 7.32], [2, 5.62], [3.81, 3.81], [7.62, 0]]) {
       expect(length(spinePath(binding(l, r, 148)))).toBeCloseTo(7.62);
     }
+  });
+
+  it("maps the cover's spine region onto the spine panel and its hinges", () => {
+    close(spineU(spinePath(binding(0, 7.62, 148)), null), [1, 1, 1, 1, 0, 0, 0]); // a paperback, closed: no hinges, upright
+    // A 3 + 7 mm spine with 1 mm hinges and 2 mm allowance: 14 mm of the region, front board's end (u 1) to the back's (u 0).
+    close(spineU([[0, 0], [0, 3], [7, 3]], { hinge: 1, allowance: 2 }), [14, 13, 12, 9, 2, 1, 0].map((mm) => mm / 14));
+  });
+});
+
+describe('a hardcover', () => {
+  const close = (actual, expected) => actual.forEach((v, i) => expect(v).toBeCloseTo(expected[i]));
+  it('frames the boards, which stand a square past the pages at head, tail and fore-edge', () => {
+    const st = stacks({ width: 148, height: 210 }, 62, 0.117, 2, 2.5);
+    const f = withSquares(st, 3);
+    expect(f.left.min).toEqual([-151, -108, 0]);
+    expect(f.left.max).toEqual([0, 108, st.left.max[2]]);
+    expect(f.right.min).toEqual([0, -108, 0]);
+    expect(f.right.max).toEqual([151, 108, st.right.max[2]]);
+    expect(withSquares(stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5), 3).left).toBeNull();
+  });
+
+  it('lays each board from its hinge to a square past the fore-edge', () => {
+    const trim = { width: 148, height: 210 };
+    expect(boardExtent(trim, { hinge: 6, square: 3 })).toEqual({ from: 6, to: 151, height: 216 });
+    expect(boardExtent(trim, { hinge: 160, square: 3 })).toEqual({ from: 160, to: 160, height: 216 }); // no width left
+  });
+
+  it('runs each hinge from the spine to its board, sunk half a board into the joint', () => {
+    // 60 leaves, 2 flyleaves, 2.5 mm boards (12.254 mm), 6 mm hinges.
+    const at = (a, b = a) => {
+      const st = stacks({ width: 148, height: 210 }, 62, 0.117, a, 2.5, b);
+      const bd = restBinding(st);
+      const p = spinePath(bd);
+      return [hingePoints(bd, st.layers, 'front', p[0], 6, 2.5), hingePoints(bd, st.layers, 'back', p[2], 6, 2.5)];
+    };
+    const [front, back] = at(0); // closed: the front board on top sinks down, the back one on the table up
+    close(front.flat(), [6, 12.254, 3, 11.004]);
+    close(back.flat(), [6, 0, 3, 1.25]);
+    const [left, right] = at(32); // open in the middle: both on the table, the front one on the left
+    close(left.flat(), [-12.127, 0, -9.127, 1.25]);
+    close(right.flat(), [12.127, 0, 9.127, 1.25]);
+    close(at(0, 1)[0].flat(), [0, 9.754, 0, 9.754]); // the front board turning: on neither side, no hinge
   });
 });

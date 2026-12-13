@@ -86,6 +86,20 @@ export function stacks(trim, leaves, sheet, a, card = null, b = a) {
   return { left: side(-trim.width, 0, s.left.h), right: side(0, trim.width, s.right.h), layers: s };
 }
 
+// The stacks as the views frame them with a hardcover's boards, which stand `square` mm past the pages at
+// head, tail and fore-edge.
+export function withSquares(st, square) {
+  const grow = (b, out) => b && {
+    min: [b.min[0] - (out < 0 ? square : 0), b.min[1] - square, b.min[2]],
+    max: [b.max[0] + (out > 0 ? square : 0), b.max[1] + square, b.max[2]],
+  };
+  return { ...st, left: grow(st.left, -1), right: grow(st.right, 1) };
+}
+
+// Where a hardcover's board lies on book `trim`, case `c` (cover.js hardcover): { from, to } mm from the spine
+// across and its height. A hinge wider than the board leaves it no width, as in cover.js coverRegions.
+export const boardExtent = (trim, c) => ({ from: c.hinge, to: Math.max(c.hinge, trim.width + c.square), height: trim.height + 2 * c.square });
+
 export const LEAF_SEGMENTS = 40;
 export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-turn
 export const CARD_CURL = CURL / 3; // a paperback cover: card is stiffer than paper
@@ -159,6 +173,32 @@ export function sidePoint(g, s, d, u) {
 // first point is the front cover's edge and its last the back cover's; it is as long as the book is thick.
 // Closed, one side is empty and its arm has no length: the panel stands upright at the spine.
 export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB, b.right.zB]];
+
+// A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
+// `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
+// sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them.
+export function hingePoints(b, layers, name, p, hinge, board) {
+  const side = layers.left[name] ? 'left' : layers.right[name] ? 'right' : null;
+  if (!side) return [p, p]; // shortcut: a turning board (on neither side) has a hinge of no length; turning boards draws it
+  const [z0, z1] = layers[side][name];
+  const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
+  const [x, z] = sidePoint(b.g, b[side], hinge, outer / b[side].h);
+  const q = [side === 'left' ? -x : x, z];
+  return [q, [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2 + ((outer ? -1 : 1) * board) / 2]];
+}
+
+// Texture u at each point of the spine panel (scene.js): the front board's end of its hinge, the hinge's
+// middle, the three points of spinePath `path`, the back hinge's middle and its board's end, across the
+// region cover.js coverRegions gives as spinePanel, back cover's side (u 0) to the front's. The spine shows
+// at true size along its length; each hinge of a hardcover's case `c` (cover.js hardcover; null for a
+// paperback) its own width and half the printer's allowance, the case's slack at the joints: the region's
+// spine counts the allowance, the path does not.
+export function spineU(path, c) {
+  const g = c ? c.hinge + c.allowance / 2 : 0;
+  const first = Math.hypot(path[1][0] - path[0][0], path[1][1] - path[0][1]);
+  const s = first + Math.hypot(path[2][0] - path[1][0], path[2][1] - path[1][1]) || 1;
+  return [s + 2 * g, s + 1.5 * g, s + g, g + s - first, g, g / 2, 0].map((mm) => mm / (s + 2 * g));
+}
 
 // The book at rest as `stacks` gives it ({ left, right }, null where a side is empty), bound at the spine.
 export function restBinding({ left, right }) {

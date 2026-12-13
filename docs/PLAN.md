@@ -389,15 +389,24 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   calculation, a cover designed for other paper shows its spine artwork on the
   front and back, or front and back artwork on the spine; from the cover's
   spine, it lands as designed. A click on a cover turns it like a page.
+- **Cover (hardcover):** each board is a layer of its side like a card, but
+  board thick, trim + 2 × square tall and trim + square − hinge wide, from a
+  hinge past the spine to a square past the fore-edge: it stands past the
+  pages at head, tail and fore-edge. Its faces show the board regions
+  (section 4) and its edges the wrap folded round them, the strips of the
+  spread just outside each board, as thick as the board.
 - **Spine:** the cover's spine panel follows the glued edge of the block, from
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
   folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block, a hardcover's flyleaves and 2 × card). The
+  long as the book is thick (block, a hardcover's flyleaves and 2 × card or
+  board), and as tall as the boards. The
   spine region it shows is that book's spine as the check counts it
-  (`cover.js`), the flyleaves as thick as the sheets drawn, on a hardcover
-  wider by its allowance until the boards are drawn. It hides the faces
-  of the layers at the spine.
+  (`cover.js`), the flyleaves as thick as the sheets drawn, at true size. It
+  hides the faces of the layers at the spine. On a hardcover it runs on over
+  each hinge to the board's edge, sunk half a board into the joint on the
+  way, and the hinges show their regions plus half the printer's allowance
+  each: the case's slack at the joints.
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it
   does the reverse, so a book open on the inside front cover or a flyleaf
@@ -464,8 +473,8 @@ is not offered.
 - **View presets:** **Front** (square on to page 1, under the left stack once
   the book is open), **Spine** (only while closed), **Back** (the last page) and
   **Open** (straight down on the whole book). Each frames the book as it is
-  bent at the spine: open in the middle it is as wide as both pages plus the
-  block thickness. While leaves turn, a preset frames
+  bent at the spine, a hardcover's boards included: open in the middle it is as wide as both pages plus the
+  block thickness, and a square each side on a hardcover. While leaves turn, a preset frames
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).

@@ -11,6 +11,8 @@ export const paperback = (card) => ({ hard: false, board: card, square: 0, hinge
 export const hardcover = (b = {}) => ({
   hard: true, board: DEFAULTS.board, square: DEFAULTS.square, hinge: DEFAULTS.hinge, wrap: DEFAULTS.wrap, allowance: DEFAULTS.allowance, ...b,
 });
+// The regions of a hardcover's board edges, the wrap round them (coverRegions).
+export const BOARD_EDGES = ['frontFore', 'frontHead', 'frontTail', 'backFore', 'backHead', 'backTail'];
 const PLAIN = paperback(0); // where only the layout of the spread counts, not the card's thickness
 
 // The flyleaves' thickness, mm: one leaf of the interior's paper on either side of a hardcover's block.
@@ -60,7 +62,8 @@ export function spineCheck(cover, trim, pages, caliperUm, b, ok, warn) {
 // and a cover taller than the book is cut at head and tail, never stretched. A wider spine or a shorter cover
 // takes the rectangles past the cover's artwork (below 0 or beyond its size): there the card is bare, as in print.
 // The back and front are the card, or the boards (trim + square − hinge wide, trim + 2 × square tall), with
-// the hinges between them and the spine; a paperback's hinges have no width.
+// the hinges between them and the spine; a paperback's hinges have no width. A board's edges are the strips
+// of the wrap just outside it (frontFore, frontHead, frontTail and the back's).
 // The inside spread (page 2) is the outside mirrored: the inside front cover in the back's place on its left,
 // the inside back in the front's on its right. Pass page 2's own trim size as `cover` for it: a file may give
 // it another size or bleed.
@@ -73,7 +76,15 @@ export function coverRegions(cover, trim, spine, b = PLAIN) {
   const [s0, s1] = [xc - spine / 2, xc + spine / 2];
   const back = box(s0 - b.hinge - width, s0 - b.hinge);
   const front = box(s1 + b.hinge, s1 + b.hinge + width);
-  return { back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front };
+  // The strips of the wrap just outside each board, as wide as it is thick: the material folded round its
+  // fore-edge, head and tail.
+  const t = b.board;
+  const edges = (name, x, fore) => ({ [`${name}Fore`]: { x: fore, y }, [`${name}Head`]: { x, y: [y[1], y[1] + t] }, [`${name}Tail`]: { x, y: [y[0] - t, y[0]] } });
+  return {
+    back, backHinge: box(s0 - b.hinge, s0), spine: box(s0, s1), frontHinge: box(s1, s1 + b.hinge), front, insideFront: back, insideBack: front,
+    spinePanel: box(s0 - b.hinge, s1 + b.hinge), // what the 3D spine panel shows: the spine and its hinges
+    ...edges('front', front.x, [front.x[1], front.x[1] + t]), ...edges('back', back.x, [back.x[0] - t, back.x[0]]),
+  };
 }
 
 // The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`

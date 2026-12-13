@@ -113,3 +113,77 @@ test('shows the inside front cover and the flyleaf', async ({ page }) => {
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   await shot(page, 'endpapers-to-paperback.png');
 });
+
+// The case round the block, closed: the boards stand past the pages by the square at head, tail and fore-edge,
+// with the wrap round their edges, and the hinges sink into the joints beside the spine.
+const cased = async (page) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+};
+
+test('shows the front board', async ({ page }) => {
+  await cased(page);
+  await shot(page, 'hardcover-front.png');
+});
+
+test('shows the case spine with its hinges', async ({ page }) => {
+  await cased(page);
+  await view(page, 'Spine');
+  await shot(page, 'hardcover-spine.png');
+});
+
+test('shows the back board', async ({ page }) => {
+  await cased(page);
+  await view(page, 'Back');
+  await shot(page, 'hardcover-back.png');
+});
+
+// While a board turns it is on neither side, so the hinge beside it has no board to run to.
+test('turns the boards', async ({ page }) => {
+  const errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.addInitScript(() => {
+    window.frames_ = [];
+    window.requestAnimationFrame = (f) => window.frames_.push(f);
+  });
+  await cased(page);
+  await page.keyboard.press('ArrowRight'); // the front board, from the closed book
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft'); // the back board, from the closed back
+  await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
+  expect(errors).toEqual([]);
+});
+
+// From above or below the spine (as block.spec.js looks at the head): the boards' squares and the wrap round
+// their head or tail, its pale mark at each board's hinge end on the half toward the block.
+const fromSpine = async (page, from, to) => {
+  await view(page, 'Spine');
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  await page.mouse.move(x + width / 2, y + height * from);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2, y + height * to, { steps: 10 });
+  await page.mouse.up();
+};
+
+test('shows the squares at the head', async ({ page }) => {
+  await cased(page);
+  await fromSpine(page, 0.2, 0.8);
+  await shot(page, 'hardcover-head.png');
+});
+
+test('shows the squares at the tail', async ({ page }) => {
+  await cased(page);
+  await fromSpine(page, 0.8, 0.2);
+  await shot(page, 'hardcover-tail.png');
+});
+
+// Closed at the back, both boards lie on the left, the front one at the bottom.
+test('shows the head of the boards on the left', async ({ page }) => {
+  await cased(page);
+  await page.locator('#turn').fill('64');
+  await expect(page.locator('#spread')).toHaveText('Back cover');
+  await fromSpine(page, 0.2, 0.8);
+  await shot(page, 'hardcover-head-left.png');
+});
