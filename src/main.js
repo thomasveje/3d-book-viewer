@@ -186,10 +186,12 @@ function update() {
   $('hint').hidden = !book || !scene || state.turned;
   showCover();
   // The reader keeps their place as the cover comes, goes or changes binding: the same leaves turned
-  // (book.js coverPlace). A turn under way lands at once.
+  // (book.js coverPlace), whatever changed it (a file, the binding, a bleed that changes the guess). A turn
+  // under way lands at once, and the pages there and near are asked for.
   if (book && bound() !== state.shownBound) {
     state.k = state.target = coverPlace(state.target, book.pages, state.shownBound, bound());
     state.turn = null;
+    if (scene) wantPages();
   }
   state.shownBound = bound();
   if (!book) {
@@ -498,7 +500,6 @@ function removeCover() {
   listFiles();
   renderCover();
   update();
-  if (state.book && scene) wantPages(); // page 1 and the last page show again under the stacks
   // The button just hid itself: keep the keyboard where a cover is added, or in the wizard, outside which
   // nothing takes focus while it is open.
   ($('wizard').open ? $('wizard-next') : $('file')).focus();
@@ -597,7 +598,6 @@ for (const k of ['card', ...CASE_FIELDS]) {
 $('in-binding').addEventListener('change', (e) => {
   state.binding = e.target.value;
   update();
-  if (state.book && scene) wantPages(); // the place in the book may have moved
 });
 $('in-cover-bleed').addEventListener('input', (e) => {
   if (typeBleed(state.cover, e.target.value)) renderCover(); // the crop to the cover's trim changed
