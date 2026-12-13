@@ -69,6 +69,7 @@ const state = {
   turn: null, // the leaf turning now: { leaf, forward, p } with p the share of the turn done, 0 → 1
   turned: false, // a page has been turned: the hint on how to turn pages has done its job
   loading: 0, // only the most recent load may change the state
+  bound: null, // the cover as the book was last shown with it (bound()), to keep the reader's place when it changes
   files: [], // the files of the last drop, { name, info, sizes, role } (load), kept open while the wizard may change their roles
 };
 
@@ -154,9 +155,12 @@ function showBinding() {
 }
 
 // The book's items and their thickness (PLAN.md section 5): with a cover, a card (or, until they are drawn,
-// a hardcover's board) on either side of the leaves.
+// a hardcover's board) on either side of the leaves, and a hardcover's flyleaf between it and them.
 const covered = () => !!state.cover;
-const count = () => items(state.book.pages, covered());
+const bound = () => (state.cover ? bindingKind() : null); // the cover as book.js counts items
+const count = () => items(state.book.pages, bound());
+// The paper leaves drawn: the block's, and a hardcover's flyleaves, which are paper too.
+const paperLeaves = () => sheets(state.book.pages) + (bound() === 'hardcover' ? 2 : 0);
 const card = () => (covered() ? binding().board : null);
 const isCard = (i) => covered() && (i === 0 || i === count() - 1);
 // The cover's designed spine, or null without a cover and interior.
@@ -184,6 +188,13 @@ function update() {
   $('views').hidden = $('pager').hidden = !book || !scene;
   $('hint').hidden = !book || !scene || state.turned;
   showCover();
+  // The reader keeps their place as the cover comes, goes or changes binding: the same leaves turned
+  // (book.js coverPlace). A turn under way lands at once.
+  if (book && bound() !== state.bound) {
+    state.k = state.target = coverPlace(state.target, book.pages, state.bound, bound());
+    state.turn = null;
+  }
+  state.bound = bound();
   if (!book) {
     scene?.setLeaf(null);
     return scene?.setBook(null);
@@ -207,7 +218,7 @@ function update() {
     : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet${noRoom})`;
   $('turn').max = count();
   $('turn').value = state.target;
-  $('spread').textContent = spreadLabel(state.target, pages, covered());
+  $('spread').textContent = spreadLabel(state.target, pages, bound());
   $('turn').setAttribute('aria-valuetext', $('spread').textContent); // screen readers say the pages, not the leaf count
   $('prev').disabled = state.target === 0;
   $('next').disabled = state.target === count();
@@ -219,7 +230,7 @@ function drawBook() {
   if (!scene) return;
   const { pages, view, bleed } = state.book;
   const trim = trimSize(view, bleed);
-  const leaves = sheets(pages);
+  const leaves = paperLeaves();
   const sheet = sheetMm();
   // The views frame the book as it lies at the target, so a view picked mid-turn fits once the leaves land;
   // Spine is disabled by those stacks, the rule presets uses: no spine preset while both stacks are there.
@@ -231,7 +242,7 @@ function drawBook() {
   // The cover wrapped round the block as it is drawn (PLAN.md section 3): its spine region as wide as the spine
   // of that block, so from the paper a spine designed for other paper shows its artwork creeping onto front or back.
   const { cover, coverMaps } = state;
-  const spine = spineFor(leaves * sheet, state.caliper, binding());
+  const spine = spineFor(sheets(pages) * sheet, state.caliper, binding());
   // Each panel's place on its page's texture (cover.js coverRegions, each page measured on its own size).
   const uv = {};
   for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
@@ -283,7 +294,7 @@ const cache = scene && pageCache({
 function facesNow() {
   const leaf = loose();
   const { pages } = state.book;
-  return leaf ? faces(leaf.leaf, pages, leaf.leaf + 1, covered()) : faces(state.k, pages, state.k, covered());
+  return leaf ? faces(leaf.leaf, pages, leaf.leaf + 1, bound()) : faces(state.k, pages, state.k, bound());
 }
 
 // Put whatever is rendered on the book; the rest stays bare paper until it arrives.
@@ -297,7 +308,7 @@ function showPages() {
 // Ask for the pages in view and the ones around them, then show what is ready.
 function wantPages() {
   const f = facesNow();
-  const near = pagesNear(state.target, state.book.pages, covered());
+  const near = pagesNear(state.target, state.book.pages, bound());
   cache.want([...Object.values(f), ...near].filter((n) => typeof n === 'number')); // repeats are harmless
   showPages();
 }
@@ -396,7 +407,6 @@ function setBook(p, name) {
 
 // The cover from `p` (part), added to or replacing the one there; the reader keeps their place.
 function setCover(p, name) {
-  if (!state.cover) place(true);
   state.cover = coverOf(p, name);
   state.binding = null; // guessed again for this cover
   setCoverMaps(null); // bare card until its own pages arrive, not the old cover's
@@ -412,7 +422,6 @@ function apply(files) {
   // Given again with other roles (wizard step 1), these files first give up what they were taken as.
   const mine = files.map((f) => f.info.doc);
   if (mine.includes(state.cover?.doc)) {
-    place(false);
     state.cover = null;
     renderCover();
   }
@@ -482,7 +491,6 @@ async function load(list) {
 }
 
 function removeCover() {
-  if (state.cover) place(false);
   const old = state.cover?.doc;
   state.cover = null;
   if (old !== state.book?.doc) state.files = state.files.filter((f) => f.info.doc !== old); // the wizard can't give it a role
@@ -499,13 +507,6 @@ function removeCover() {
   ($('wizard').open ? $('wizard-next') : $('file')).focus();
 }
 
-// Keep the reader's place as a cover comes (`on`) or goes: the same leaves turned (book.js coverPlace). A turn
-// under way lands at once.
-function place(on) {
-  if (!state.book) return;
-  state.k = state.target = coverPlace(state.target, state.book.pages, on);
-  state.turn = null;
-}
 
 // A cover page's texture, with a border of bare card round the artwork: where a panel reaches past the page
 // (a cover shorter than the trim, or a spine far wider than designed), the edge pixels the texture repeats are

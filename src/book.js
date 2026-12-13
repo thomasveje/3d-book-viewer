@@ -108,17 +108,24 @@ export function leafPages(i, pages) {
   return { front: page(2 * i + 1), back: page(2 * i + 2) };
 }
 
-// The items of a book of `pages` from the front: with a cover the front cover, the leaves and the back cover;
-// without one the leaves alone (PLAN.md section 5).
-export const items = (pages, cover = false) => sheets(pages) + (cover ? 2 : 0);
+// `cover` throughout: falsy for a book without a cover, 'hardcover' for a hardcover, any other value for a
+// paperback. A hardcover's endpapers put a flyleaf between each board and the block; the pastedown is glued
+// to the board, a face of it (PLAN.md section 5).
+// How many items each end of the book has besides the leaves: the cover, and a hardcover's flyleaf.
+const ends = (cover) => (cover === 'hardcover' ? 2 : cover ? 1 : 0);
+
+// The items of a book of `pages` from the front: with a cover the front cover, a hardcover's front flyleaf,
+// the leaves, its back flyleaf and the back cover; without one the leaves alone (PLAN.md section 5).
+export const items = (pages, cover = false) => sheets(pages) + 2 * ends(cover);
 
 // The two faces of item `i`: its front faces up while it lies on the right. A leaf's are page numbers, null
-// for a blank one; a cover's are 'front' and 'insideFront', 'insideBack' and 'back'.
+// for a blank one; a cover's are 'front' and 'insideFront', 'insideBack' and 'back'; a flyleaf's 'flyleaf'.
 export function itemFaces(i, pages, cover = false) {
-  if (!cover) return leafPages(i, pages);
-  if (i === 0) return { front: 'front', back: 'insideFront' };
-  if (i === items(pages, cover) - 1) return { front: 'insideBack', back: 'back' };
-  return leafPages(i - 1, pages);
+  const n = items(pages, cover);
+  if (cover && i === 0) return { front: 'front', back: 'insideFront' };
+  if (cover && i === n - 1) return { front: 'insideBack', back: 'back' };
+  if (ends(cover) === 2 && (i === 1 || i === n - 2)) return { front: 'flyleaf', back: 'flyleaf' };
+  return leafPages(i - ends(cover), pages);
 }
 
 // The faces up with `k` items turned (0 = closed front up, items(pages, cover) = closed back up).
@@ -128,9 +135,9 @@ export const spread = (k, pages, cover = false) => ({
   right: k < items(pages, cover) ? itemFaces(k, pages, cover).front : null,
 });
 
-const COVER = { front: 'Front cover', insideFront: 'Inside front cover', insideBack: 'Inside back cover', back: 'Back cover' };
-// "p. 1", "pp. 42–43", "p. 120", "Inside front cover · p. 1", "Back cover"; an odd book without a cover closed
-// back up shows its last leaf's blank back.
+const COVER = { front: 'Front cover', insideFront: 'Inside front cover', insideBack: 'Inside back cover', back: 'Back cover', flyleaf: 'Endpaper' };
+// "p. 1", "pp. 42–43", "p. 120", "Inside front cover · p. 1", "Endpaper · p. 1", "Back cover"; an odd book
+// without a cover closed back up shows its last leaf's blank back.
 export function spreadLabel(k, pages, cover = false) {
   const { left, right } = spread(k, pages, cover);
   if (typeof left === 'number' && typeof right === 'number') return `pp. ${left}–${right}`;
@@ -169,11 +176,12 @@ export function faces(a, pages, b = a, cover = false) {
   };
 }
 
-// The same place in the book once a cover is added (`on`) or removed: the same leaves turned, and a closed
-// book stays closed on the same side. Open on the inside front cover, removing it closes the book front up,
-// still on page 1; open on the inside back cover, back up.
-export function coverPlace(k, pages, on) {
+// The same place in a book with `k` items turned once its cover changes from `from` to `to` (added, removed, or
+// another binding): the same leaves turned, and a closed book stays closed on the same side. Open on the inside
+// front cover or a flyleaf, removing the cover closes the book front up, still on page 1; at the back, back up.
+export function coverPlace(k, pages, from, to) {
   const n = sheets(pages);
-  if (on) return k === 0 ? 0 : k === n ? n + 2 : k + 1;
-  return k === n + 2 ? n : Math.max(0, Math.min(n, k - 1));
+  if (k === 0 || k === n + 2 * ends(from)) return k && n + 2 * ends(to);
+  const leaves = Math.max(0, Math.min(n, k - ends(from)));
+  return leaves + ends(to);
 }

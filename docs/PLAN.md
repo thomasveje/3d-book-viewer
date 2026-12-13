@@ -319,7 +319,12 @@ The book is a stack of **items**: `0 = front cover`, `1…N = paper leaves`,
 `N+1 = back cover`. State `k` = how many items have been turned to the left.
 In case B (no cover) items 0 and N+1 are simply absent: the outer faces of the
 block are page 1 and the last page, and the spine is the glued edge of the
-block (paper colour, fine stripe pattern like the other edges).
+block (paper colour, fine stripe pattern like the other edges). A hardcover
+has a plain **flyleaf** (its endpaper, section 3) between each board and the
+block: items 1 and N+2 of N+4, paper leaves with blank faces, drawn and turned
+like the others; the pastedown is the inside face of the board. The spread
+label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
+"Endpaper · p. 1").
 
 - k = 0: closed, front cover up. k = N+2: closed, back cover up.
 - Unturned items stack on the right (back cover at the bottom, front cover on
@@ -372,7 +377,7 @@ block (paper colour, fine stripe pattern like the other edges).
   cover's spine panel and the turning leaf's curve are pure functions in
   `geometry.js`; which faces each item carries (pages, or the four cover
   faces), which show on each face of the book (settled or mid-turn), the
-  spread label and where the reader is once a cover is added or removed are in
+  spread label and where the reader is once a cover is added, removed or bound another way are in
   `book.js`. Both count items, covers included when there is one. Both are
   unit-tested without WebGL.
 - **Cover (paperback):** each cover is a card as large as the trim, a layer of
@@ -391,9 +396,10 @@ block (paper colour, fine stripe pattern like the other edges).
   that block's spine as the check counts it (`cover.js`), on a hardcover wider
   by its flyleaves and allowance until the boards are drawn. It hides the faces
   of the layers at the spine.
-- **Reader's place:** adding a cover keeps the same leaves turned, and a closed
-  book stays closed on the same side; removing it does the reverse, so a book
-  open on the inside front cover closes on page 1.
+- **Reader's place:** adding a cover, or changing the binding, keeps the same
+  leaves turned, and a closed book stays closed on the same side; removing it
+  does the reverse, so a book open on the inside front cover or a flyleaf
+  closes on page 1.
 - **Edges:** the cut edges of the block show fine lines parallel to the pages
   0.5 mm apart (one line per 0.1 mm sheet would blur to flat colour at
   normal viewing distance).

@@ -68,11 +68,46 @@ describe('with a cover', () => {
 
   it('keeps the reader in place when a cover is added or removed', () => {
     for (const [without, withCover] of [[0, 0], [1, 2], [21, 22], [60, 62]]) {
-      expect(coverPlace(without, 120, true)).toBe(withCover);
-      expect(coverPlace(withCover, 120, false)).toBe(without);
-      expect(spreadLabel(coverPlace(without, 120, true), 120, true)).toBe(without % 60 ? spreadLabel(without, 120) : without ? 'Back cover' : 'Front cover');
+      expect(coverPlace(without, 120, false, true)).toBe(withCover);
+      expect(coverPlace(withCover, 120, true, false)).toBe(without);
+      expect(spreadLabel(coverPlace(without, 120, false, true), 120, true)).toBe(without % 60 ? spreadLabel(without, 120) : without ? 'Back cover' : 'Front cover');
     }
-    expect(coverPlace(1, 120, false)).toBe(0); // inside front cover · p. 1 → closed on p. 1
-    expect(coverPlace(61, 120, false)).toBe(60); // p. 120 · inside back cover → closed on p. 120
+    expect(coverPlace(1, 120, true, false)).toBe(0); // inside front cover · p. 1 → closed on p. 1
+    expect(coverPlace(61, 120, true, false)).toBe(60); // p. 120 · inside back cover → closed on p. 120
+  });
+
+  describe('hardcover', () => {
+    const hc = 'hardcover';
+    it('puts a flyleaf between each board and the block', () => {
+      expect(items(120, hc)).toBe(64);
+      expect(itemFaces(0, 120, hc)).toEqual({ front: 'front', back: 'insideFront' });
+      expect(itemFaces(1, 120, hc)).toEqual({ front: 'flyleaf', back: 'flyleaf' });
+      expect(itemFaces(2, 120, hc)).toEqual({ front: 1, back: 2 });
+      expect(itemFaces(62, 120, hc)).toEqual({ front: 'flyleaf', back: 'flyleaf' });
+      expect(itemFaces(63, 120, hc)).toEqual({ front: 'insideBack', back: 'back' });
+    });
+    it('names the endpapers in the spread', () => {
+      expect(spreadLabel(0, 120, hc)).toBe('Front cover');
+      expect(spreadLabel(1, 120, hc)).toBe('Inside front cover · Endpaper');
+      expect(spreadLabel(2, 120, hc)).toBe('Endpaper · p. 1');
+      expect(spreadLabel(3, 120, hc)).toBe('pp. 2–3');
+      expect(spreadLabel(62, 120, hc)).toBe('p. 120 · Endpaper');
+      expect(spreadLabel(63, 120, hc)).toBe('Endpaper · Inside back cover');
+      expect(spreadLabel(64, 120, hc)).toBe('Back cover');
+    });
+    it('renders pages only, not the endpapers', () => {
+      expect(pagesNear(1, 120, hc)).toEqual([1, 2]);
+      expect(pagesNear(3, 120, hc)).toEqual(pagesNear(1, 120)); // pp. 2–3 either way
+    });
+    it('keeps the reader in place across bindings', () => {
+      expect(coverPlace(0, 120, false, hc)).toBe(0);
+      expect(coverPlace(60, 120, false, hc)).toBe(64); // closed back up stays so
+      expect(coverPlace(21, 120, false, hc)).toBe(23);
+      expect(coverPlace(23, 120, hc, true)).toBe(22); // the same leaves turned as a paperback
+      expect(coverPlace(22, 120, true, hc)).toBe(23);
+      expect(coverPlace(1, 120, hc, true)).toBe(1); // on the inside front cover: there too
+      expect(coverPlace(2, 120, hc, false)).toBe(0); // flyleaf turned, the cover removed: closed on p. 1
+      expect(coverPlace(63, 120, hc, true)).toBe(61); // at the back flyleaf: p. 120 · inside back cover
+    });
   });
 });

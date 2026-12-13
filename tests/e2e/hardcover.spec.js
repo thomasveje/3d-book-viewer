@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { pick } from './helpers.js';
+import { pick, shot, view } from './helpers.js';
 
 // Fixtures from tests/fixtures/make_test_pdfs.py: case wraps for the 120-page A5 interior, 12.25 mm (right) and
 // 18 mm spine, and the right one in front of the interior in one file.
@@ -78,4 +78,34 @@ test('shows the case settings', async ({ page }) => {
   await page.goto('/');
   await pick(page, 'interior', 'cover_hardcover');
   await expect(page.locator('#binding')).toHaveScreenshot('hardcover-binding.png', { maxDiffPixels: 50 });
+});
+
+// The endpapers: a plain flyleaf between each board and the block, the pastedown plain on the board.
+test('pages through the endpapers', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  const label = page.locator('#spread');
+  await expect(label).toHaveText('Front cover');
+  await page.locator('#turn').fill('1');
+  await expect(label).toHaveText('Inside front cover · Endpaper');
+  await page.locator('#turn').fill('2');
+  await expect(label).toHaveText('Endpaper · p. 1');
+  await binding(page).selectOption('paperback'); // the same leaves turned: none
+  await expect(label).toHaveText('Inside front cover · p. 1');
+  await binding(page).selectOption('hardcover'); // page 1 still on the right
+  await expect(label).toHaveText('Endpaper · p. 1');
+  await page.locator('#turn').fill('64'); // 60 leaves, 2 flyleaves, 2 boards
+  await expect(label).toHaveText('Back cover');
+  await page.locator('#turn').fill('63');
+  await expect(label).toHaveText('Endpaper · Inside back cover');
+});
+
+test('shows the inside front cover and the flyleaf', async ({ page }) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+  await page.locator('#turn').fill('1');
+  await view(page, 'Open');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+  await shot(page, 'endpapers.png');
 });
