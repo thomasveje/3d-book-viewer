@@ -208,19 +208,24 @@ describe('hardcover', () => {
     const r = coverRegions({ width: 344.25, height: 246 }, A5, 12.25, hc);
     const { width, height, bands } = turnIns(r, hc);
     close([width, height], [288, 216]); // two 144 × 216 mm boards
-    const [frontFore, backFore, frontHead, frontTail, backHead] = bands;
-    close(frontFore.from.x, [331.75, 334.75]); // past the 2.5 mm round the fore-edge, 3 mm square
-    close(frontFore.to.x, [0, 3]); // seen from inside, the front's fore-edge is on the left
-    expect([frontFore.flipX, frontFore.flipY]).toEqual([false, false]);
-    close(backFore.from.x, [9.5, 12.5]);
-    close(backFore.to.x, [285, 288]);
-    close(frontHead.from.y, [233.5, 236.5]);
-    close(frontHead.to.y, [213, 216]);
-    close(frontHead.to.x, [0, 144]);
-    expect([frontHead.flipX, frontHead.flipY]).toEqual([true, true]);
-    close(frontTail.from.y, [9.5, 12.5]);
-    close(frontTail.to.y, [0, 3]);
-    close(backHead.to.x, [144, 288]);
+    // The boards lie at x 185.25 … 329.25 (front) and 15 … 159 (back), y 15 … 231; 2.5 mm board, 3 mm square.
+    // Seen from inside, the front's fore-edge is on the left, the back's on the right, and the wrap's outer edge
+    // lies furthest in: the fore-edge strips keep their sides, head and tail turn over both ways.
+    const [front, back, head, tail, all] = [[185.25, 329.25], [15, 159], [233.5, 236.5], [9.5, 12.5], [15, 231]];
+    const expected = [
+      [[331.75, 334.75], all, [0, 3], [0, 216], false], // the front's fore-edge
+      [[9.5, 12.5], all, [285, 288], [0, 216], false], // the back's
+      [front, head, [0, 144], [213, 216], true],
+      [front, tail, [0, 144], [0, 3], true],
+      [back, head, [144, 288], [213, 216], true],
+      [back, tail, [144, 288], [0, 3], true],
+    ];
+    expect(bands).toHaveLength(expected.length);
+    bands.forEach((band, i) => {
+      const [fx, fy, tx, ty, flip] = expected[i];
+      close([...band.from.x, ...band.from.y, ...band.to.x, ...band.to.y], [...fx, ...fy, ...tx, ...ty]);
+      expect([band.flipX, band.flipY]).toEqual([flip, flip]);
+    });
   });
   it('shifts the boards when the spine in 3D is narrower than designed', () => {
     const r = coverRegions({ width: 350, height: 246 }, A5, 12.25, hc); // an 18 mm design

@@ -143,7 +143,8 @@ def case_wrap(path, spine_mm, square=3 * mm, hinge=7 * mm, wrap=15 * mm):
     wrap, with 3 mm bleed beyond the wrap. Hinge and board together are trim + square wide, the boards trim +
     2 x square tall. Thin lines mark the board edges and hinges, so where they land in 3D shows, and a pale mark
     on the wrap over each board's head and under its tail, at its hinge end and on the far half of the default
-    2.5 mm board's thickness, shows which way the wrap runs round the board's edges."""
+    2.5 mm board's thickness, shows which way the wrap runs round the board's edges; pale blue marks on the
+    turn-ins show which way each is folded in."""
     S = spine_mm * mm
     TW, TH = 2 * wrap + 2 * (TRIM_W + square) + S, 2 * wrap + TRIM_H + 2 * square  # the cover's trim
     W, H = TW + 2 * BLEED, TH + 2 * BLEED
@@ -162,6 +163,14 @@ def case_wrap(path, spine_mm, square=3 * mm, hinge=7 * mm, wrap=15 * mm):
     for x in (back_x + board_w - 30 * mm, front_x):
         for y in (y0 + board_h + 1.25 * mm, y0 - 2.5 * mm):
             c.rect(x, y, 30 * mm, 1.25 * mm, fill=1, stroke=0)
+    # The turn-ins, a square past the board's 2.5 mm edge: a pale mark on their outer half at the hinge end of
+    # head and tail, and at the head end of the fore-edge, so a turn-in mirrored the wrong way shows.
+    c.setFillColor(HexColor("#c7d8e8"))
+    for x in (back_x + board_w - 30 * mm, front_x):
+        for y in (y0 + board_h + 4 * mm, y0 - 5.5 * mm):
+            c.rect(x, y, 30 * mm, 1.5 * mm, fill=1, stroke=0)
+    for x in (back_x - 5.5 * mm, front_x + board_w + 4 * mm):
+        c.rect(x, y0 + board_h - 30 * mm, 1.5 * mm, 30 * mm, fill=1, stroke=0)
     c.setStrokeColor(white)
     c.setLineWidth(0.5)
     for x in (back_x, back_x + board_w, front_x, front_x + board_w):
