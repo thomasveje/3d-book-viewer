@@ -156,14 +156,34 @@ test('turns the boards', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-// From above the spine (as block.spec.js looks at the head): the boards' squares and the wrap round their head.
-test('shows the squares at the head', async ({ page }) => {
-  await cased(page);
+// From above or below the spine (as block.spec.js looks at the head): the boards' squares and the wrap round
+// their head or tail, its pale mark at each board's hinge end on the half toward the block.
+const fromSpine = async (page, from, to) => {
   await view(page, 'Spine');
   const { x, y, width, height } = await page.locator('#scene').boundingBox();
-  await page.mouse.move(x + width / 2, y + height * 0.2);
+  await page.mouse.move(x + width / 2, y + height * from);
   await page.mouse.down();
-  await page.mouse.move(x + width / 2, y + height * 0.8, { steps: 10 });
+  await page.mouse.move(x + width / 2, y + height * to, { steps: 10 });
   await page.mouse.up();
+};
+
+test('shows the squares at the head', async ({ page }) => {
+  await cased(page);
+  await fromSpine(page, 0.2, 0.8);
   await shot(page, 'hardcover-head.png');
+});
+
+test('shows the squares at the tail', async ({ page }) => {
+  await cased(page);
+  await fromSpine(page, 0.8, 0.2);
+  await shot(page, 'hardcover-tail.png');
+});
+
+// Closed at the back, both boards lie on the left, the front one at the bottom.
+test('shows the head of the boards on the left', async ({ page }) => {
+  await cased(page);
+  await page.locator('#turn').fill('64');
+  await expect(page.locator('#spread')).toHaveText('Back cover');
+  await fromSpine(page, 0.2, 0.8);
+  await shot(page, 'hardcover-head-left.png');
 });
