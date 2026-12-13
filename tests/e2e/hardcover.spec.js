@@ -159,7 +159,7 @@ test('turns the boards', async ({ page }) => {
 // The front board most of the way up, from straight above: straight and board-sized, its hinge running to its
 // joint. The page clock drives the frames, as in open.spec.js. (endpapers.png shows its inside once it lies open:
 // the pastedown, and the turn-ins round it.)
-test('turns the front board straight', async ({ page }) => {
+const turnFront = async (page, ms) => {
   await page.clock.install();
   await cased(page);
   await view(page, 'Open');
@@ -167,9 +167,20 @@ test('turns the front board straight', async ({ page }) => {
   await page.clock.runFor(16 - ((await page.evaluate(() => performance.now())) % 16));
   await page.keyboard.press('ArrowRight');
   await page.clock.runFor(16); // the first frame starts the turn
-  await page.clock.runFor(250); // most of the way up
+  await page.clock.runFor(ms);
   await expect(page.locator('#spread')).toHaveText('Inside front cover · Endpaper');
+};
+test('turns the front board straight', async ({ page }) => {
+  await turnFront(page, 250); // most of the way up
   await shot(page, 'board-turning.png');
+});
+
+// Past upright, its inside up: the turn-ins as wide as the square typed mid-turn.
+test("follows the case on the turning board's inside", async ({ page }) => {
+  await turnFront(page, 450);
+  await page.locator('#in-square').fill('6');
+  await page.clock.runFor(16);
+  await shot(page, 'board-turning-edited.png');
 });
 
 // From above or below the spine (as block.spec.js looks at the head): the boards' squares and the wrap round

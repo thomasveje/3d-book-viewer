@@ -257,6 +257,7 @@ function drawBook() {
   const inside = hard && coverMaps?.outside ? caseInside(coverMaps.outside, coverRegions(coverMaps.outside.trim, trim, spine, bd), bd) : (setCaseInside(null), null);
   if (inside) Object.assign(uv, { insideFront: { x: [0, 0.5], y: [0, 1] }, insideBack: { x: [0.5, 1], y: [0, 1] } });
   scene.setCover(cover && { outside: coverMaps?.outside.texture, inside: inside ?? coverMaps?.inside?.texture ?? null, uv, case: hard });
+  showPages(); // a new cover face, or the boards' insides drawn again, on the turning leaf
   // The views frame the boards, which stand past the pages.
   const framed = hard ? withSquares(end, hard.square) : end;
   scene.setBook(st, framed, Boolean(leaf || (st.left && st.right)), st.layers, trim); // a turn opens the book, if only partly
@@ -604,7 +605,6 @@ async function renderCover() {
     $('scene').dataset.cover = 'failed';
   }
   update();
-  if (state.book) showPages(); // the cover's faces on the turning leaf, if it is a cover
 }
 
 // A bleed typed for every edge of `doc`, the book or the cover; false while it is no bleed yet.
