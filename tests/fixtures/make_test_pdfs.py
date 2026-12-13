@@ -141,7 +141,9 @@ def cover(path, spine_mm, inside=False, trimbox=True, trim_h=TRIM_H, extra_pages
 def case_wrap(path, spine_mm, square=3 * mm, hinge=7 * mm, wrap=15 * mm):
     """A hardcover case wrap for the A5 interior, one page: wrap, back board, hinge, spine, hinge, front board,
     wrap, with 3 mm bleed beyond the wrap. Hinge and board together are trim + square wide, the boards trim +
-    2 x square tall. Thin lines mark the board edges and hinges, so where they land in 3D shows."""
+    2 x square tall. Thin lines mark the board edges and hinges, so where they land in 3D shows, and a pale mark
+    on the wrap over each board's head, at its hinge end and on the far half of the default 2.5 mm board's
+    thickness, shows which way the wrap runs round the board's edge."""
     S = spine_mm * mm
     TW, TH = 2 * wrap + 2 * (TRIM_W + square) + S, 2 * wrap + TRIM_H + 2 * square  # the cover's trim
     W, H = TW + 2 * BLEED, TH + 2 * BLEED
@@ -156,6 +158,9 @@ def case_wrap(path, spine_mm, square=3 * mm, hinge=7 * mm, wrap=15 * mm):
     c.rect(0, 0, W, H, fill=1, stroke=0)
     c.setFillColor(HexColor("#d9a441"))
     c.rect(spine_x, 0, S, H, fill=1, stroke=0)
+    c.setFillColor(HexColor("#e8d9b0"))
+    for x in (back_x + board_w - 30 * mm, front_x):
+        c.rect(x, y0 + board_h + 1.25 * mm, 30 * mm, 1.25 * mm, fill=1, stroke=0)
     c.setStrokeColor(white)
     c.setLineWidth(0.5)
     for x in (back_x, back_x + board_w, front_x, front_x + board_w):
