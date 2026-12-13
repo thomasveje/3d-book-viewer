@@ -216,3 +216,40 @@ test('shows the head of the boards on the left', async ({ page }) => {
   await fromSpine(page, 0.2, 0.8);
   await shot(page, 'hardcover-head-left.png');
 });
+
+// The case wrap designed for an 18 mm spine on a block the paper makes 12.25 mm with its boards: wrapped round
+// the block as it will be printed, its spine artwork (and its hinges') creeps onto the boards; drawn from the
+// cover's spine (12.58 mm of block, as 'reports a case wrap with the wrong spine' says), it lands as designed
+// (PLAN.md section 3).
+const wrongCase = async (page, from) => {
+  await page.goto('/');
+  await pick(page, 'interior', 'cover_hardcover_wrong_spine');
+  await expect(page.locator('#scene')).toHaveAttribute('data-cover', 'done');
+  if (from === 'cover') {
+    await page.getByRole('radio', { name: 'cover' }).check();
+    await expect(page.locator('#block')).toHaveText("12.58 mm in 3D, from the cover's spine (the paper gives 7.02 mm)");
+  }
+};
+
+test('shows a case spine designed for other paper creeping onto the front board', async ({ page }) => {
+  await wrongCase(page, 'paper');
+  await shot(page, 'wrong-case-front.png');
+});
+
+test('shows only the middle of a case spine designed for other paper', async ({ page }) => {
+  await wrongCase(page, 'paper');
+  await view(page, 'Spine');
+  await shot(page, 'wrong-case-spine.png');
+});
+
+test('draws a hardcover as thick as its case says, when asked', async ({ page }) => {
+  await wrongCase(page, 'cover');
+  await expect(page.locator('#spine-difference')).toHaveAttribute('data-status', 'error'); // the check stays the paper's
+  await shot(page, 'case-from-cover-front.png');
+});
+
+test("fits a case's spine designed for other paper when drawn from the cover", async ({ page }) => {
+  await wrongCase(page, 'cover');
+  await view(page, 'Spine');
+  await shot(page, 'case-from-cover-spine.png');
+});
