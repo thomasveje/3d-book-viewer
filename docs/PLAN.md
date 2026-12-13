@@ -474,7 +474,7 @@ is not offered.
   the book is open), **Spine** (only while closed), **Back** (the last page) and
   **Open** (straight down on the whole book). Each frames the book as it is
   bent at the spine, a hardcover's boards included: open in the middle it is as wide as both pages plus the
-  block thickness. While leaves turn, a preset frames
+  block thickness, and a square each side on a hardcover. While leaves turn, a preset frames
   the book as it lies once they reach the target. The camera only moves when the
   user moves it or picks a preset, never because a page turned (Thomas,
   2026-11-30).
