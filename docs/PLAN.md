@@ -326,7 +326,7 @@ like the others; the pastedown is the inside face of the board. The spread
 label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
 "Endpaper · p. 1").
 
-- k = 0: closed, front cover up. k = N+2: closed, back cover up.
+- k = 0: closed, front cover up. k = last (N+2, or N+4 on a hardcover): closed, back cover up.
 - Unturned items stack on the right (back cover at the bottom, front cover on
   top while the book is closed), turned ones on the left (front cover at the
   bottom, back cover on top once the book is closed back up). Stack heights
