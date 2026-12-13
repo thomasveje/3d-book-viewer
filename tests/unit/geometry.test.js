@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { boardExtent, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
+import { boardExtent, boardLine, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, thickness, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -329,5 +329,22 @@ describe('a hardcover', () => {
     close(left.flat(), [-12.127, 0, -9.127, 1.25]);
     close(right.flat(), [12.127, 0, 9.127, 1.25]);
     close(at(0, 1)[0].flat(), [0, 9.754, 0, 9.754]); // the front board turning: on neither side, no hinge
+  });
+
+  it('turns a board straight, its hinge following its joint', () => {
+    const st = stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5, 1); // the front board off the closed book
+    const extent = { from: 6, to: 151 };
+    const bd = turnBinding(thickness(st.left), thickness(st.right), 2.5, 0.5, 148);
+    const line = boardLine(bd, 0.5, extent);
+    expect(line).toHaveLength(LEAF_SEGMENTS + 1);
+    expect(line[0][0]).toBeCloseTo(0); // upright halfway
+    expect(line.at(-1)[0]).toBeCloseTo(0);
+    expect(line[20][1]).toBeCloseTo((line[0][1] + line.at(-1)[1]) / 2); // straight: board doesn't bend
+    close(line.at(-1), [0, leafBase(bd, 151, 0.5) + 151]); // its fore-edge turning like a leaf's
+    close(boardLine(bd, 0, extent)[0], [6, leafBase(bd, 6, 0)]); // flat on the right to start with
+    const p = spinePath(bd)[0];
+    const [joint, middle] = hingePoints(bd, st.layers, 'front', p, 6, 2.5, line[0]);
+    close(joint, line[0]);
+    close(middle, [(line[0][0] + p[0]) / 2, (line[0][1] + p[1]) / 2]);
   });
 });

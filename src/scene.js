@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOARD_EDGES } from './cover.js';
-import { boardExtent, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
+import { boardExtent, boardLine, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -168,9 +168,10 @@ export function createScene(canvas) {
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
   let hard = null; // a hardcover's case (cover.js hardcover), mm, or null for a paperback
+  let turningBoard = null; // { name, joint }: the board turning, 'front' or 'back', and its joint's edge [x, z]
   function shapeSpine(b, layers) {
     const path = spinePath(b);
-    const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board) : [p, p]);
+    const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board, turningBoard?.name === name ? turningBoard.joint : null) : [p, p]);
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
     const points = [front, frontSunk, ...path, backSunk, back];
@@ -354,18 +355,23 @@ export function createScene(canvas) {
     // stacks setBook bent are bent again, every frame), or hide it for null. `back` for a turn back to the right, which
     // curls the other way so the fore-edge leads. Trim size in mm. `shade`: how much of the gutter shading the
     // leaf takes (geometry.js leafShade). `curl`: as geometry.js leafCurve takes it, the paper's or the card's.
+    // `board`: the leaf is a hardcover's board, 'front' or 'back': straight, where its board lies and as large
+    // (geometry.js boardLine and boardExtent), its hinge running to it.
     setLeaf(leaf) {
       for (const m of leafMeshes) m.visible = !!leaf;
+      turningBoard = null;
       if (leaf) {
-        const { t, trim, sheet, back, shade, curl } = leaf;
+        const { t, trim, sheet, back, shade, curl, board } = leaf;
         const bound = turnBinding(thickness(shown.b?.left), thickness(shown.b?.right), sheet, t, trim.width);
         bend(bound);
-        const points = leafCurve(t, trim.width, back ? -curl : curl);
+        const extent = board && hard ? boardExtent(trim, hard) : { from: 0, to: trim.width, height: trim.height };
+        const points = board && hard ? boardLine(bound, t, extent) : leafCurve(t, trim.width, back ? -curl : curl);
+        if (board && hard) turningBoard = { name: board, joint: points[0] };
         points.forEach(([x, z], i) => {
-          const s = (i * trim.width) / LEAF_SEGMENTS; // the points are evenly spaced from the hinge
-          const zi = leafBase(bound, s, t) + z;
-          leafPositions.setXYZ(2 * i, x, -trim.height / 2, zi);
-          leafPositions.setXYZ(2 * i + 1, x, trim.height / 2, zi);
+          const s = extent.from + (i * (extent.to - extent.from)) / LEAF_SEGMENTS; // the points are evenly spaced
+          const zi = board && hard ? z : leafBase(bound, s, t) + z;
+          leafPositions.setXYZ(2 * i, x, -extent.height / 2, zi);
+          leafPositions.setXYZ(2 * i + 1, x, extent.height / 2, zi);
           const f = 1 - shade * (1 - gutterShade(s));
           leafColors.setXYZ(2 * i, f, f, f);
           leafColors.setXYZ(2 * i + 1, f, f, f);

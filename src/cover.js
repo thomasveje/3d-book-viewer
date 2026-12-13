@@ -87,6 +87,36 @@ export function coverRegions(cover, trim, spine, b = PLAIN) {
   };
 }
 
+// The inside of a hardcover's case `b` as seen from inside, both boards side by side as an inside spread: the
+// inside front cover on the left, the inside back on the right, each board's size, mm from the bottom left.
+// Plain endpaper (the pastedown, trim size, glued from the joint) but for the turn-ins it leaves bare, a square
+// wide at head, tail and fore-edge: the wrap folded over the board, beyond the strip round its edge. `regions`:
+// coverRegions of the case's outside. { width, height, bands }: each band copies rectangle `from` of the
+// outside spread to `to` of this one, mirrored across (flipX) and up (flipY) as the fold turns it over.
+export function turnIns(regions, b) {
+  const { front, back } = regions;
+  const [w, h, t, s] = [front.x[1] - front.x[0], front.y[1] - front.y[0], b.board, b.square];
+  const [y0, y1] = front.y;
+  const head = [y1 + t, y1 + t + s];
+  const tail = [y0 - t - s, y0 - t];
+  // Over the head or tail the fold turns the wrap upside down and, seen from inside, the fore-edge changes side;
+  // over the fore-edge the one undoes the other.
+  const ends = (x, to) => [
+    { from: { x, y: head }, to: { x: to, y: [h - s, h] }, flipX: true, flipY: true },
+    { from: { x, y: tail }, to: { x: to, y: [0, s] }, flipX: true, flipY: true },
+  ];
+  return {
+    width: 2 * w,
+    height: h,
+    bands: [
+      { from: { x: [front.x[1] + t, front.x[1] + t + s], y: front.y }, to: { x: [0, s], y: [0, h] }, flipX: false, flipY: false },
+      { from: { x: [back.x[0] - t - s, back.x[0] - t], y: back.y }, to: { x: [2 * w - s, 2 * w], y: [0, h] }, flipX: false, flipY: false },
+      ...ends(front.x, [0, w]),
+      ...ends(back.x, [w, 2 * w]),
+    ],
+  };
+}
+
 // The bleed of page `n` of a cover { view, insideView, trimBoxes, bleed }: `view` is page 1's, `insideView`
 // page 2's, and `bleed` page 1's, detected or entered. Page 2 of the same size shares page 1's bleed when it
 // was entered or page 2 has no TrimBox; otherwise page 2 is measured on its own size and TrimBox (a file may
