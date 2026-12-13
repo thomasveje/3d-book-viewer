@@ -412,7 +412,13 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   board), and as tall as the boards. The
   spine region it shows is that book's spine as the check counts it
   (`cover.js`), the flyleaves as thick as the sheets drawn, at true size. It
-  hides the faces of the layers at the spine. On a hardcover it runs on over
+  hides the faces of the layers at the spine. A hardcover's case is stiff and
+  the block hangs free in it (a hollow back), so its spine panel doesn't follow
+  the block: it is straight, centred between the block's edges at the spine
+  and lying along the line between them (never below the table), upright when
+  closed and flat under an open book, where the block's own spine shows above
+  it (decision 2026-12-13, Thomas: folded into the gutter with the block, the
+  case looked like two halves joined by a strip of paper). It runs on over
   each hinge to the board's edge, sunk half a board into the joint on the
   way, and the hinges show their regions plus half the printer's allowance
   each: the case's slack at the joints.

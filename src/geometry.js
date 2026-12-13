@@ -174,6 +174,23 @@ export function sidePoint(g, s, d, u) {
 // Closed, one side is empty and its arm has no length: the panel stands upright at the spine.
 export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB, b.right.zB]];
 
+// A hardcover's case spine on binding `b`, seen from the tail as spinePath is: the case is stiff and the block
+// hangs free in it (a hollow back), so it doesn't bend with the block's spine. A straight panel as long as the
+// book is thick (spinePath's length), centred between spinePath's ends (raised off the table if need be) and
+// along the line from one to the other: upright at the spine when the book is closed, as spinePath is, and flat under the gutter when it lies
+// open, the block's spine curving above it. Three points, front cover's edge first, as spinePath gives.
+export function caseSpine(b) {
+  const path = spinePath(b);
+  const length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+  const s = length(path[0], path[1]) + length(path[1], path[2]);
+  const [p, q] = [path[0], path[2]];
+  const chord = length(p, q);
+  const [dx, dz] = chord ? [(q[0] - p[0]) / chord, (q[1] - p[1]) / chord] : [0, -1];
+  // Centred between the ends, but never below the table.
+  const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + Math.max(0, (Math.abs(dz) * s) / 2 - (p[1] + q[1]) / 2)];
+  return [[m[0] - (dx * s) / 2, m[1] - (dz * s) / 2], m, [m[0] + (dx * s) / 2, m[1] + (dz * s) / 2]];
+}
+
 // A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
 // `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
 // sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them. A board on
