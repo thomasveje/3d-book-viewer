@@ -600,6 +600,7 @@ for (const k of ['card', ...CASE_FIELDS]) {
 $('in-binding').addEventListener('change', (e) => {
   state.binding = e.target.value;
   update();
+  if (state.book && scene) wantPages(); // the place in the book may have moved
 });
 $('in-cover-bleed').addEventListener('input', (e) => {
   if (typeBleed(state.cover, e.target.value)) renderCover(); // the crop to the cover's trim changed

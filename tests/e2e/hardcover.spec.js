@@ -108,4 +108,8 @@ test('shows the inside front cover and the flyleaf', async ({ page }) => {
   await view(page, 'Open');
   await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
   await shot(page, 'endpapers.png');
+  await binding(page).selectOption('paperback'); // the same leaves turned: page 1 where the flyleaf was
+  await expect(page.locator('#spread')).toHaveText('Inside front cover · p. 1');
+  await expect(page.locator('#scene')).toHaveAttribute('data-pages', 'done');
+  await shot(page, 'endpapers-to-paperback.png');
 });
