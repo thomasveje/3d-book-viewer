@@ -176,8 +176,8 @@ export function createScene(canvas) {
     const points = [front, frontSunk, ...path, backSunk, back];
     // Each hinge shows its g mm of the region and half the printer's allowance, the case's slack at the joints.
     const u = spineU(path, hard ? hard.hinge + hard.allowance / 2 : 0);
+    const height = trim.height + 2 * (hard?.square ?? 0);
     points.forEach(([x, z], i) => {
-      const height = trim.height + 2 * (hard?.square ?? 0);
       spinePositions.setXYZ(2 * i, x, -height / 2, z);
       spinePositions.setXYZ(2 * i + 1, x, height / 2, z);
       spineUv.setXY(2 * i, u[i], 0);
@@ -321,7 +321,7 @@ export function createScene(canvas) {
   return {
     // Show the book as geometry.js stacks gives it ({ left, right } boxes, null where a side is empty), or nothing
     // for null, drawn as its `layers` (geometry.js sides); the views frame `f`. `open`: the pages on top run
-    // down into a gutter. `trim`: the page size. The camera stays where it is.
+    // down into a gutter. `pageSize`: the trim of a page. The camera stays where it is.
     setBook(b, f, open, layers, pageSize) {
       shown = { b, open, layers };
       trim = pageSize ?? { width: 0, height: 0 };
