@@ -346,5 +346,11 @@ describe('a hardcover', () => {
     const [joint, middle] = hingePoints(bd, st.layers, 'front', p, 6, 2.5, line[0]);
     close(joint, line[0]);
     close(middle, [(line[0][0] + p[0]) / 2, (line[0][1] + p[1]) / 2]);
+    const sb = stacks({ width: 148, height: 210 }, 62, 0.117, 63, 2.5, 64); // the back board off the closed back
+    const bb = turnBinding(thickness(sb.left), thickness(sb.right), 2.5, 0.5, 148);
+    const back = boardLine(bb, 0.5, extent);
+    close(hingePoints(bb, sb.layers, 'back', spinePath(bb)[2], 6, 2.5, back[0])[0], back[0]);
+    const front = (turning) => hingePoints(bb, sb.layers, 'front', spinePath(bb)[0], 6, 2.5, turning).flat();
+    close(front(back[0]), front(null)); // the front one stays with its board
   });
 });
