@@ -11,6 +11,8 @@ export const paperback = (card) => ({ hard: false, board: card, square: 0, hinge
 export const hardcover = (b = {}) => ({
   hard: true, board: DEFAULTS.board, square: DEFAULTS.square, hinge: DEFAULTS.hinge, wrap: DEFAULTS.wrap, allowance: DEFAULTS.allowance, ...b,
 });
+// The regions of a hardcover's board edges, the wrap round them (coverRegions).
+export const BOARD_EDGES = ['frontFore', 'frontHead', 'frontTail', 'backFore', 'backHead', 'backTail'];
 const PLAIN = paperback(0); // where only the layout of the spread counts, not the card's thickness
 
 // The flyleaves' thickness, mm: one leaf of the interior's paper on either side of a hardcover's block.

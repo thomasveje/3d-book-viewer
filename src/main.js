@@ -8,7 +8,7 @@ import { CARD_CURL, CURL, leafShade, stacks, withSquares } from './geometry.js';
 import { createScene } from './scene.js';
 import { classify, coverPages, flags, interiorSizes, isCaseWrap, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { coverPageBleed, coverRegions, designedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus } from './cover.js';
+import { BOARD_EDGES, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -246,7 +246,7 @@ function drawBook() {
   const uv = {};
   // A hardcover's spine panel takes in its hinges, and its boards' edges show the wrap round them.
   const bd = binding();
-  const outside = ['back', 'spine', 'front', ...(bd.hard ? ['frontFore', 'frontHead', 'frontTail', 'backFore', 'backHead', 'backTail'] : [])];
+  const outside = ['back', 'spine', 'front', ...(bd.hard ? BOARD_EDGES : [])];
   for (const [n, map, names] of [[1, coverMaps?.outside, outside], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {
     if (!map) continue;
     const regions = coverRegions(map.trim, trim, spine, bd); // the trim it was rendered for, as a new one renders

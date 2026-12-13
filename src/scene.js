@@ -1,6 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { BOARD_EDGES } from './cover.js';
 import { boardExtent, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
@@ -211,7 +212,6 @@ export function createScene(canvas) {
     }
   }
   // Each card's faces: up (+z) and down (−z), lying where it lies. A board's edges: the wrap round it.
-  const BOARD_EDGES = ['frontFore', 'frontHead', 'frontTail', 'backFore', 'backHead', 'backTail'];
   const CARD_FACES = { leftFront: ['insideFront', 'front'], leftBack: ['back', 'insideBack'], rightBack: ['insideBack', 'back'], rightFront: ['front', 'insideFront'] };
   function showPanels() {
     for (const [card, [up, down]] of Object.entries(CARD_FACES)) {
