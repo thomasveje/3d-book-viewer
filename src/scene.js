@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { gutterShade, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
+import { gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -167,26 +167,11 @@ export function createScene(canvas) {
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
   let hard = null; // a hardcover's { board, square, hinge, allowance }, mm, or null for a paperback
-  // The board `name` ('front' or 'back') of the book shown as `layers` (geometry.js sides): its side and layer,
-  // or null while it turns (on neither side).
-  const boardOf = (layers, name) =>
-    layers.left[name] ? ['left', layers.left[name]] : layers.right[name] ? ['right', layers.right[name]] : null;
   // Where a hardcover's board lies: { from, to } mm from the spine across, and its height (shape's extent).
   const boardExtent = () => hard && { from: hard.hinge, to: trim.width + hard.square, height: trim.height + 2 * hard.square };
   function shapeSpine(b, layers) {
     const path = spinePath(b);
-    // A hinge from the spine's end `p` to the joint's edge of the board `name`, on its outer face, sunk half
-    // the board's thickness toward the block halfway: [x, z] points from the board to the spine.
-    const hinge = (name, p) => {
-      const found = hard && boardOf(layers, name);
-      if (!found) return [p, p]; // shortcut: a turning board's hinge has no length; turning boards draws it
-      const [side, [z0, z1]] = found;
-      const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
-      const [x, z] = sidePoint(b.g, b[side], hard.hinge, outer / b[side].h);
-      const q = [side === 'left' ? -x : x, z];
-      const sink = (outer ? -1 : 1) * hard.board / 2;
-      return [q, [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2 + sink]];
-    };
+    const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board) : [p, p]);
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
     const points = [front, frontSunk, ...path, backSunk, back];

@@ -170,6 +170,19 @@ export function sidePoint(g, s, d, u) {
 // Closed, one side is empty and its arm has no length: the panel stands upright at the spine.
 export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB, b.right.zB]];
 
+// A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
+// `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
+// sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them.
+export function hingePoints(b, layers, name, p, hinge, board) {
+  const side = layers.left[name] ? 'left' : layers.right[name] ? 'right' : null;
+  if (!side) return [p, p]; // shortcut: a turning board (on neither side) has a hinge of no length; turning boards draws it
+  const [z0, z1] = layers[side][name];
+  const outer = z0 === 0 ? 0 : z1; // a board at the bottom of its side faces the table, one on top faces up
+  const [x, z] = sidePoint(b.g, b[side], hinge, outer / b[side].h);
+  const q = [side === 'left' ? -x : x, z];
+  return [q, [(q[0] + p[0]) / 2, (q[1] + p[1]) / 2 + ((outer ? -1 : 1) * board) / 2]];
+}
+
 // Texture u at each point of the spine panel (scene.js): the front board's end of its hinge, the hinge's
 // middle, the three points of spinePath `path`, the back hinge's middle and its board's end. The region runs
 // from the back cover's side (u 0) to the front's: the spine at true size along its length, each hinge `g` mm.

@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
+import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -297,6 +297,7 @@ describe('a book with covers', () => {
 });
 
 describe('a hardcover', () => {
+  const close = (actual, expected) => actual.forEach((v, i) => expect(v).toBeCloseTo(expected[i]));
   it('frames the boards, which stand a square past the pages at head, tail and fore-edge', () => {
     const st = stacks({ width: 148, height: 210 }, 62, 0.117, 2, 2.5);
     const f = withSquares(st, 3);
@@ -305,5 +306,22 @@ describe('a hardcover', () => {
     expect(f.right.min).toEqual([0, -108, 0]);
     expect(f.right.max).toEqual([151, 108, st.right.max[2]]);
     expect(withSquares(stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5), 3).left).toBeNull();
+  });
+
+  it('runs each hinge from the spine to its board, sunk half a board into the joint', () => {
+    // 60 leaves, 2 flyleaves, 2.5 mm boards (12.254 mm), 6 mm hinges.
+    const at = (a, b = a) => {
+      const st = stacks({ width: 148, height: 210 }, 62, 0.117, a, 2.5, b);
+      const bd = restBinding(st);
+      const p = spinePath(bd);
+      return [hingePoints(bd, st.layers, 'front', p[0], 6, 2.5), hingePoints(bd, st.layers, 'back', p[2], 6, 2.5)];
+    };
+    const [front, back] = at(0); // closed: the front board on top sinks down, the back one on the table up
+    close(front.flat(), [6, 12.254, 3, 11.004]);
+    close(back.flat(), [6, 0, 3, 1.25]);
+    const [left, right] = at(32); // open in the middle: both on the table, the front one on the left
+    close(left.flat(), [-12.127, 0, -9.127, 1.25]);
+    close(right.flat(), [12.127, 0, 9.127, 1.25]);
+    close(at(0, 1)[0].flat(), [0, 9.754, 0, 9.754]); // the front board turning: on neither side, no hinge
   });
 });
