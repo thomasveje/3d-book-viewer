@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
+import { boardExtent, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -306,6 +306,12 @@ describe('a hardcover', () => {
     expect(f.right.min).toEqual([0, -108, 0]);
     expect(f.right.max).toEqual([151, 108, st.right.max[2]]);
     expect(withSquares(stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5), 3).left).toBeNull();
+  });
+
+  it('lays each board from its hinge to a square past the fore-edge', () => {
+    const trim = { width: 148, height: 210 };
+    expect(boardExtent(trim, { hinge: 6, square: 3 })).toEqual({ from: 6, to: 151, height: 216 });
+    expect(boardExtent(trim, { hinge: 160, square: 3 })).toEqual({ from: 160, to: 160, height: 216 }); // no width left
   });
 
   it('runs each hinge from the spine to its board, sunk half a board into the joint', () => {

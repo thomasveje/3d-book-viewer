@@ -96,6 +96,10 @@ export function withSquares(st, square) {
   return { ...st, left: grow(st.left, -1), right: grow(st.right, 1) };
 }
 
+// Where a hardcover's board lies on book `trim`, case `c` (cover.js hardcover): { from, to } mm from the spine
+// across and its height. A hinge wider than the board leaves it no width, as in cover.js coverRegions.
+export const boardExtent = (trim, c) => ({ from: c.hinge, to: Math.max(c.hinge, trim.width + c.square), height: trim.height + 2 * c.square });
+
 export const LEAF_SEGMENTS = 40;
 export const CURL = 0.6; // radians the fore-edge runs ahead of the hinge mid-turn
 export const CARD_CURL = CURL / 3; // a paperback cover: card is stiffer than paper

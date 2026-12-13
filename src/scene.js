@@ -1,7 +1,7 @@
 // The 3D view: three.js scene, camera and orbit controls. Built from the pure geometry in geometry.js.
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
+import { boardExtent, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -167,8 +167,6 @@ export function createScene(canvas) {
   scene.add(spinePanel);
   let trim = { width: 0, height: 0 }; // of the book shown
   let hard = null; // a hardcover's { board, square, hinge, allowance }, mm, or null for a paperback
-  // Where a hardcover's board lies: { from, to } mm from the spine across, and its height (shape's extent).
-  const boardExtent = () => hard && { from: hard.hinge, to: trim.width + hard.square, height: trim.height + 2 * hard.square };
   function shapeSpine(b, layers) {
     const path = spinePath(b);
     const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board) : [p, p]);
@@ -245,7 +243,7 @@ export function createScene(canvas) {
     const set = (stack, side, layer, extent) => stack.set(b?.[side] ?? null, layer, pending.g, pending[side], open, covered, extent);
     set(left, 'left', layers?.left.leaves ?? null);
     set(right, 'right', layers?.right.leaves ?? null);
-    const board = boardExtent();
+    const board = hard && boardExtent(trim, hard); // shape's extent
     set(cards.leftFront, 'left', covered && layers?.left.front, board);
     set(cards.leftBack, 'left', covered && layers?.left.back, board);
     set(cards.rightBack, 'right', covered && layers?.right.back, board);
