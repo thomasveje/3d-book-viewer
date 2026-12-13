@@ -8,7 +8,7 @@ import { CARD_CURL, CURL, leafShade, stacks } from './geometry.js';
 import { createScene } from './scene.js';
 import { classify, coverPages, flags, interiorSizes, isCaseWrap, mixedText, pagesText, pageSizes, part } from './classify.js';
 import { defaults, forgetSettings, loadSettings, saveSettings } from './settings.js';
-import { blockFromCover, coverPageBleed, coverRegions, designedSpine, hardcover, paperback, spineCheck, spineFor, spineStatus } from './cover.js';
+import { coverPageBleed, coverRegions, designedSpine, hardcover, paperback, sheetFromCover, spineCheck, spineFor, spineStatus } from './cover.js';
 import { blockThickness, bleedFor, caliper, coverPlace, DEFAULTS, detectBleed, faces, items, pageBleed, pagesNear, PAPERS, paperName, sheets, spreadLabel, TRIM_SIZES, namedTrim, trimSize } from './book.js';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
@@ -170,13 +170,10 @@ function designed() {
 }
 // Whether the book's thickness in 3D is asked to come from a cover there is.
 const askedCover = () => state.spineFrom === 'cover' && covered();
-// The block's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
-const coverBlock = () => (askedCover() ? blockFromCover(designed(), state.caliper, binding()) : null);
-// A sheet's thickness in 3D, mm: the paper's caliper, or what the cover's spine leaves each sheet.
-function sheetMm() {
-  const block = coverBlock();
-  return block === null ? state.caliper / 1000 : block / sheets(state.book.pages);
-}
+// A sheet's thickness in 3D from the cover's spine, mm: null unless asked for and the cover leaves room for it.
+const coverSheet = () => (askedCover() ? sheetFromCover(designed(), sheets(state.book.pages), binding()) : null);
+// A sheet's thickness in 3D, mm: what the cover's spine leaves each sheet, or the paper's caliper.
+const sheetMm = () => coverSheet() ?? state.caliper / 1000;
 
 // Show the state. Inputs are written by load() and the handlers, not here, so typing isn't overwritten; the
 // slider excepted, which follows the leaves turned by the keys and buttons.
@@ -211,10 +208,10 @@ function update() {
   $('bleed').textContent = bleedText(bleed);
   $('sheets').textContent = sheets(pages);
   const thickness = blockThickness(pages, state.caliper);
-  const block = coverBlock();
+  const sheet = coverSheet();
   const noRoom = askedCover() ? `; the cover's spine is too narrow for the ${binding().hard ? 'boards' : 'card'}` : '';
-  $('block').textContent = block !== null
-    ? `${fmt(block, 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
+  $('block').textContent = sheet !== null
+    ? `${fmt(sheets(pages) * sheet, 2)} mm in 3D, from the cover's spine (the paper gives ${fmt(thickness, 2)} mm)`
     : `${fmt(thickness, 2)} mm (${fmt(state.caliper)} µm per sheet${noRoom})`;
   $('turn').max = count();
   $('turn').value = state.target;
@@ -242,7 +239,7 @@ function drawBook() {
   // The cover wrapped round the block as it is drawn (PLAN.md section 3): its spine region as wide as the spine
   // of that block, so from the paper a spine designed for other paper shows its artwork creeping onto front or back.
   const { cover, coverMaps } = state;
-  const spine = spineFor(sheets(pages) * sheet, state.caliper, binding());
+  const spine = spineFor(sheets(pages) * sheet, sheet * 1000, binding()); // flyleaves as thick as the sheets drawn
   // Each panel's place on its page's texture (cover.js coverRegions, each page measured on its own size).
   const uv = {};
   for (const [n, map, names] of [[1, coverMaps?.outside, ['back', 'spine', 'front']], [2, coverMaps?.inside, ['insideFront', 'insideBack']]]) {

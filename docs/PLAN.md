@@ -179,9 +179,10 @@ not replace the printer.
      **physical** block, so a wrong spine shows up exactly as it would in print:
      spine artwork creeping onto the front/back, or front artwork wrapping onto
      the spine.
-   - *cover spine*, to see the design as intended: the block is drawn
-     designed spine − 2 × card thick (a hardcover's less its flyleaves and
-     allowance too), and the panel says the block thickness
+   - *cover spine*, to see the design as intended: the paper is drawn
+     designed spine − 2 × card thick (a hardcover's less its allowance too,
+     shared by the block's sheets and its flyleaves), and the panel says the
+     block thickness
      in 3D comes from the cover. The check itself stays the paper's. Without a
      cover the paper is used; with one whose spine is too narrow for the card
      (or a hardcover's boards),
@@ -392,9 +393,10 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   the left side's bottom leaf up to the gutter and down to the right side's,
   front cover's edge first: upright at the spine when the book is closed,
   folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block + 2 × card). The spine region it shows is
-  that block's spine as the check counts it (`cover.js`), on a hardcover wider
-  by its flyleaves and allowance until the boards are drawn. It hides the faces
+  long as the book is thick (block, a hardcover's flyleaves and 2 × card). The
+  spine region it shows is that book's spine as the check counts it
+  (`cover.js`), the flyleaves as thick as the sheets drawn, on a hardcover
+  wider by its allowance until the boards are drawn. It hides the faces
   of the layers at the spine.
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it

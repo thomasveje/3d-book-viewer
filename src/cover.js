@@ -27,11 +27,13 @@ export const spineFor = (block, caliperUm, b) => block + flyleaves(caliperUm, b)
 // The spine the paper gives.
 export const expectedSpine = (pages, caliperUm, b) => spineFor(blockThickness(pages, caliperUm), caliperUm, b);
 
-// The block as thick as the cover's designed spine leaves it, mm: the spine less what spineFor adds to the
-// block, or null when that leaves no room for a block.
-export function blockFromCover(designed, caliperUm, b) {
-  const block = designed - spineFor(0, caliperUm, b);
-  return block > 0 ? block : null;
+// A sheet as thick as the cover's designed spine leaves each leaf of paper, mm: the spine less the card or
+// boards and the allowance, shared by the block's sheets and a hardcover's flyleaves (flyleaves of 1 mm sheets
+// is their count), so spineFor(sheets × it, it in µm, b) gives back the designed spine. Null when that leaves
+// no room for paper.
+export function sheetFromCover(designed, sheets, b) {
+  const paper = designed - spineFor(0, 0, b);
+  return paper > 0 ? paper / (sheets + flyleaves(1000, b)) : null;
 }
 
 // 'ok', 'warn' or 'error' for a spine `difference` mm off: within ±`ok` mm, within ±`warn` mm, beyond.
