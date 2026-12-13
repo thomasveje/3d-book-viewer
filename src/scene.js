@@ -60,8 +60,8 @@ export function createScene(canvas) {
   const page = () => new THREE.MeshStandardMaterial({ color: PAPER, roughness: 0.9 });
   const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter's shape and shading
   // A layer of a side whose spine is at local x = `spine` (+0.5 for the left side, −0.5 for the right): the
-  // leaves, with striped edges, or a cover `card`, whose edges are plain card. Its face at the spine is hidden
-  // under the cover's spine panel when the book has a cover.
+  // leaves, with striped edges, or a cover `card`, whose edges are plain card, or on a hardcover the wrap round
+  // the board. Its face at the spine is hidden under the cover's spine panel when the book has a cover.
   // `turned`: a card whose head and tail show their panels the other way round (the front board once it lies on
   // the left, the back board while it lies on the right): those faces map u and v the same way on both sides.
   function stack(spine, card = false, turned = false) {
