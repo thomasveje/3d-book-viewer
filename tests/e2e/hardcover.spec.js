@@ -148,6 +148,8 @@ test('turns the boards', async ({ page }) => {
     window.requestAnimationFrame = (f) => window.frames_.push(f);
   });
   await cased(page);
+  await page.locator('#in-square').fill('0'); // no turn-ins to draw
+  await page.locator('#in-square').blur(); // the keys turn the book, not the field
   await page.keyboard.press('ArrowRight'); // the front board, from the closed book
   await page.evaluate(() => window.frames_.splice(0).forEach((f) => f(1000)));
   await page.keyboard.press('End');
