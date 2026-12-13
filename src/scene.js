@@ -362,14 +362,15 @@ export function createScene(canvas) {
       turningBoard = null;
       if (leaf) {
         const { t, trim, sheet, back, shade, curl, board } = leaf;
+        const straight = board && hard; // a board, not a leaf
         const bound = turnBinding(thickness(shown.b?.left), thickness(shown.b?.right), sheet, t, trim.width);
         bend(bound);
-        const extent = board && hard ? boardExtent(trim, hard) : { from: 0, to: trim.width, height: trim.height };
-        const points = board && hard ? boardLine(bound, t, extent) : leafCurve(t, trim.width, back ? -curl : curl);
-        if (board && hard) turningBoard = { name: board, joint: points[0] };
+        const extent = straight ? boardExtent(trim, hard) : { from: 0, to: trim.width, height: trim.height };
+        const points = straight ? boardLine(bound, t, extent) : leafCurve(t, trim.width, back ? -curl : curl);
+        if (straight) turningBoard = { name: board, joint: points[0] };
         points.forEach(([x, z], i) => {
           const s = extent.from + (i * (extent.to - extent.from)) / LEAF_SEGMENTS; // the points are evenly spaced
-          const zi = board && hard ? z : leafBase(bound, s, t) + z;
+          const zi = straight ? z : leafBase(bound, s, t) + z;
           leafPositions.setXYZ(2 * i, x, -extent.height / 2, zi);
           leafPositions.setXYZ(2 * i + 1, x, extent.height / 2, zi);
           const f = 1 - shade * (1 - gutterShade(s));
