@@ -177,8 +177,9 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 // A hardcover's case spine on binding `b`, seen from the tail as spinePath is: the case is stiff and the block
 // hangs free in it (a hollow back), so it doesn't bend with the block's spine. A straight panel as long as the
 // book is thick (spinePath's length), centred between spinePath's ends (raised off the table if need be) and
-// along the line from one to the other: upright at the spine when the book is closed, as spinePath is, and flat under the gutter when it lies
-// open, the block's spine curving above it. Three points, front cover's edge first, as spinePath gives.
+// along the line from one to the other: upright at the spine when the book is closed, as spinePath is, and
+// flat under the gutter when it lies open, the block's spine curving above it. Three points, front cover's
+// edge first, as spinePath gives.
 export function caseSpine(b) {
   const path = spinePath(b);
   const length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
