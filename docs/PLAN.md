@@ -404,24 +404,25 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   bare, a square wide at head, tail and fore-edge: the wrap folded over the
   board, beyond the strip round its edge (`cover.js` gives the rectangles,
   drawn from the outside's artwork into one texture of both insides).
-- **Spine:** the cover's spine panel follows the glued edge of the block, from
-  the left side's bottom leaf up to the gutter and down to the right side's,
-  front cover's edge first: upright at the spine when the book is closed,
-  folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block, a hardcover's flyleaves and 2 × card or
-  board), and as tall as the boards. The
-  spine region it shows is that book's spine as the check counts it
-  (`cover.js`), the flyleaves as thick as the sheets drawn, at true size. It
-  hides the faces of the layers at the spine. A hardcover's case is stiff and
-  the block hangs free in it (a hollow back), so its spine panel doesn't follow
-  the block: it is straight, centred between the block's edges at the spine
-  and lying along the line between them (never below the table), upright when
-  closed and flat under an open book, where the block's own spine shows above
-  it (decision 2026-12-13, Thomas: folded into the gutter with the block, the
-  case looked like two halves joined by a strip of paper). It runs on over
-  each hinge to the board's edge, sunk half a board into the joint on the
-  way, and the hinges show their regions plus half the printer's allowance
-  each: the case's slack at the joints.
+- **Spine:** the cover's spine panel is always as long as the book is thick
+  (block, a hardcover's flyleaves and 2 × card or board), front cover's edge
+  first, and as tall as the boards. The spine region it shows is that book's
+  spine as the check counts it (`cover.js`), the flyleaves as thick as the
+  sheets drawn, at true size. A paperback's panel follows the glued edge of
+  the block, from the left side's bottom leaf up to the gutter and down to the
+  right side's: upright at the spine when the book is closed, folded flat under
+  the gutter when it lies open in the middle. It hides the faces of the layers
+  at the spine.
+- **Case spine:** a hardcover's case is stiff and the block hangs free in it (a
+  hollow back), so its spine panel doesn't follow the block: it is straight,
+  centred between the block's edges at the spine and lying along the line
+  between them (never below the table), upright when closed and flat under an
+  open book, where the block's own spine shows above it (decision 2026-12-13,
+  Thomas: folded into the gutter with the block, the case looked like two
+  halves joined by a strip of paper). Closed, it hides the block's spine. It
+  runs on over each hinge to the board's edge, sunk half a board into the
+  joint on the way, and the hinges show their regions plus half the printer's
+  allowance each: the case's slack at the joints.
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it
   does the reverse, so a book open on the inside front cover or a flyleaf

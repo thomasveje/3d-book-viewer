@@ -192,7 +192,7 @@ export function caseSpine(b) {
   return [[m[0] - (dx * s) / 2, m[1] - (dz * s) / 2], m, [m[0] + (dx * s) / 2, m[1] + (dz * s) / 2]];
 }
 
-// A hardcover's hinge on binding `b`, from the spine panel's end `p` (spinePath) to the joint's edge of board
+// A hardcover's hinge on binding `b`, from the spine panel's end `p` (caseSpine) to the joint's edge of board
 // `name` ('front' or 'back'), `hinge` mm from the spine on its outer face: that edge and the hinge's middle,
 // sunk half the board's thickness `board` toward the block, [x, z]. `layers` as sides gives them. A board on
 // neither side is turning: `turning` is { joint, t }, the joint's edge of the turning board (boardLine's first

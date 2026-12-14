@@ -149,8 +149,8 @@ export function createScene(canvas) {
   const sideOf = new Map([[left.mesh, 'left'], [right.mesh, 'right'], [cards.leftFront.mesh, 'left'], [cards.leftBack.mesh, 'left'],
     [cards.rightBack.mesh, 'right'], [cards.rightFront.mesh, 'right']]);
 
-  // The cover's spine panel: a strip along geometry.js spinePath, the front cover's edge first, with a
-  // hardcover's hinges on either end: from the front board's edge, sunk into the joint, to the spine, and from
+  // The cover's spine panel: a strip along geometry.js spinePath (a hardcover's along caseSpine), the front
+  // cover's edge first, with a hardcover's hinges on either end: from the front board's edge, sunk into the joint, to the spine, and from
   // the spine to the back board. A paperback's hinges have no length.
   const SPINE_POINTS = 7;
   const spineGeometry = new THREE.BufferGeometry();
