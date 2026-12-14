@@ -186,10 +186,9 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 // by placing the boards from the case.
 export function caseSpine(b) {
   const path = spinePath(b);
-  const length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
-  const s = length(path[0], path[1]) + length(path[1], path[2]);
+  const s = b.left.h + b.right.h; // spinePath's length: each arm is as long as its side is thick
   const [p, q] = [path[0], path[2]];
-  const chord = length(p, q);
+  const chord = Math.hypot(q[0] - p[0], q[1] - p[1]);
   const [dx, dz] = chord ? [(q[0] - p[0]) / chord, (q[1] - p[1]) / chord] : [0, -1];
   // Centred between the ends, but never below the table.
   const m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + Math.max(0, (Math.abs(dz) * s) / 2 - (p[1] + q[1]) / 2)];
