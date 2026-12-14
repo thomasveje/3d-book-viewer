@@ -128,8 +128,8 @@ export function createScene(canvas) {
       edges: { fore: xEdge, head: yEdge, tail: tailEdge },
       // Show layer [z0, z1] (geometry.js sides) of the side box `b` (geometry.js stacks), bent at the spine as
       // `side` of binding `g` gives it, or hide it when either is null. `open`: the book lies open, so the
-      // page on top darkens toward the gutter. `covered`: the face at the spine is hidden (bent: under the cover's
-  // spine panel, but not an open hardcover's).
+      // page on top darkens toward the gutter. `covered`: the face at the spine is hidden under the cover's spine
+      // panel (bent: except an open hardcover's).
       // `extent`: a hardcover's board (shape).
       set(b, layer, g, side, open, covered, extent) {
         mesh.visible = !!(b && layer);
