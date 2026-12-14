@@ -181,8 +181,9 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 // flat under the gutter when it lies open, the block's spine curving above it. Three points, front cover's
 // edge first, as spinePath gives.
 // shortcut: the boards are placed from the block, not the case, so open off the middle an end can pass a
-// board's joint, by up to about 15% of the book's thickness less the hinge, into the board's face on the table
-// (PLAN.md section 5, Case spine). Upgrade by placing the boards from the case.
+// board's joint, by up to about 15% of the book's thickness less the hinge, into the board's face on the table,
+// and the hinges' artwork stretches or squeezes with the gap they span (PLAN.md section 5, Case spine). Upgrade
+// by placing the boards from the case.
 export function caseSpine(b) {
   const path = spinePath(b);
   const length = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
