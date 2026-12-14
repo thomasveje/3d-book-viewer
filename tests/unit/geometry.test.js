@@ -350,7 +350,7 @@ describe('a hardcover', () => {
     const [, m, end] = caseSpine(at(60)); // near the end the block's spine folds over (spinePath); the case doesn't
     const ends = spinePath(at(60));
     expect(m[0]).toBeCloseTo((ends[0][0] + ends[2][0]) / 2); // centred between the block's edges
-    expect(end[0]).toBeGreaterThan(0);
+    close(end, [1.747, 0.913]); // tilted up toward the thin side, its front end on the table
   });
 
   // A known limit (PLAN.md section 5, Case spine): the boards hang from the block, so off the middle the case
@@ -360,9 +360,10 @@ describe('a hardcover', () => {
     for (let a = 1; a < 62; a++) {
       const st = stacks({ width: 148, height: 210 }, 62, 1, a, 2.5); // a 67 mm book
       const b = restBinding(st);
-      const [p] = caseSpine(b);
+      const [p, , r] = caseSpine(b);
       const [q] = hingePoints(b, st.layers, 'front', p, 0, 2.5);
-      worst = Math.max(worst, q[0] - p[0]);
+      const [s] = hingePoints(b, st.layers, 'back', r, 0, 2.5);
+      worst = Math.max(worst, q[0] - p[0], r[0] - s[0]);
     }
     const t = thickness(stacks({ width: 148, height: 210 }, 62, 1, 0, 2.5).right);
     expect(worst).toBeGreaterThan(0.1 * t);
