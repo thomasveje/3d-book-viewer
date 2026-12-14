@@ -253,3 +253,21 @@ test("fits a case's spine designed for other paper when drawn from the cover", a
   await view(page, 'Spine');
   await shot(page, 'case-from-cover-spine.png');
 });
+
+// Open near the end, seen low from the tail and close up: the case is one stiff piece, its spine straight from
+// one hinge to the other, the block's own spine curving free above it (a hollow back), not a strip folded into
+// the gutter with the block.
+test('keeps the case spine stiff under an open book', async ({ page }) => {
+  await cased(page);
+  await page.locator('#turn').fill('63');
+  await expect(page.locator('#spread')).toHaveText('Endpaper · Inside back cover');
+  await view(page, 'Open');
+  const { x, y, width, height } = await page.locator('#scene').boundingBox();
+  await page.mouse.move(x + width * 0.02, y + height * 0.5); // off the pages, so the press only rotates
+  await page.mouse.down();
+  await page.mouse.move(x + width * 0.02, y + height * 0.5 - 170, { steps: 8 });
+  await page.mouse.up();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  for (let i = 0; i < 9; i++) await page.mouse.wheel(0, -200);
+  await shot(page, 'case-spine-open.png');
+});

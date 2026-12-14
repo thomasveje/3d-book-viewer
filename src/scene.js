@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { BOARD_EDGES } from './cover.js';
-import { boardExtent, boardLine, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
+import { boardExtent, boardLine, caseSpine, gutterShade, hingePoints, LEAF_SEGMENTS, leafBase, leafCurve, presets, restBinding, sidePoint, size, spinePath, spineU, thickness, turnBinding } from './geometry.js';
 
 const FOV = 30; // degrees, vertical; narrow enough that the book isn't distorted
 const PAPER = 0xf7f5f0;
@@ -61,7 +61,8 @@ export function createScene(canvas) {
   const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter's shape and shading
   // A layer of a side whose spine is at local x = `spine` (+0.5 for the left side, −0.5 for the right): the
   // leaves, with striped edges, or a cover `card`, whose edges are plain card, or on a hardcover the wrap round
-  // the board. Its face at the spine is hidden under the cover's spine panel when the book has a cover.
+  // the board. Its face at the spine is hidden under the cover's spine panel when the book has a cover, except
+  // an open hardcover's (bent).
   // `turned`: a card whose head and tail show their panels the other way round (the front board once it lies on
   // the left, the back board while it lies on the right): those faces map u and v the same way on both sides.
   function stack(spine, card = false, turned = false) {
@@ -127,7 +128,8 @@ export function createScene(canvas) {
       edges: { fore: xEdge, head: yEdge, tail: tailEdge },
       // Show layer [z0, z1] (geometry.js sides) of the side box `b` (geometry.js stacks), bent at the spine as
       // `side` of binding `g` gives it, or hide it when either is null. `open`: the book lies open, so the
-      // page on top darkens toward the gutter. `covered`: the cover's spine panel hides the face at the spine.
+      // page on top darkens toward the gutter. `covered`: the face at the spine is hidden under the cover's spine
+      // panel (bent: except an open hardcover's).
       // `extent`: a hardcover's board (shape).
       set(b, layer, g, side, open, covered, extent) {
         mesh.visible = !!(b && layer);
@@ -149,9 +151,9 @@ export function createScene(canvas) {
   const sideOf = new Map([[left.mesh, 'left'], [right.mesh, 'right'], [cards.leftFront.mesh, 'left'], [cards.leftBack.mesh, 'left'],
     [cards.rightBack.mesh, 'right'], [cards.rightFront.mesh, 'right']]);
 
-  // The cover's spine panel: a strip along geometry.js spinePath, the front cover's edge first, with a
-  // hardcover's hinges on either end: from the front board's edge, sunk into the joint, to the spine, and from
-  // the spine to the back board. A paperback's hinges have no length.
+  // The cover's spine panel: a strip along geometry.js spinePath (a hardcover's along caseSpine), the front
+  // cover's edge first, with a hardcover's hinges on either end: from the front board's edge, sunk into the
+  // joint, to the spine, and from the spine to the back board. A paperback's hinges have no length.
   const SPINE_POINTS = 7;
   const spineGeometry = new THREE.BufferGeometry();
   const spinePositions = new THREE.Float32BufferAttribute(new Float32Array(SPINE_POINTS * 2 * 3), 3);
@@ -170,7 +172,7 @@ export function createScene(canvas) {
   let hard = null; // a hardcover's case (cover.js hardcover), mm, or null for a paperback
   let turningBoard = null; // { name, joint, t }: the board turning, 'front' or 'back', its joint's edge [x, z] t into its turn
   function shapeSpine(b, layers) {
-    const path = spinePath(b);
+    const path = hard ? caseSpine(b) : spinePath(b); // a case is stiff; a paperback's card is glued to the block
     const hinge = (name, p) => (hard ? hingePoints(b, layers, name, p, hard.hinge, hard.board, turningBoard?.name === name ? turningBoard : null) : [p, p]);
     const [front, frontSunk] = hinge('front', path[0]);
     const [back, backSunk] = hinge('back', path[2]);
@@ -243,9 +245,11 @@ export function createScene(canvas) {
     if (!pending) return;
     const { b, open, layers } = shown;
     const covered = !!coverMaps;
-    const set = (stack, side, layer, extent) => stack.set(b?.[side] ?? null, layer, pending.g, pending[side], open, covered, extent);
-    set(left, 'left', layers?.left.leaves ?? null);
-    set(right, 'right', layers?.right.leaves ?? null);
+    // A hardcover's case spine lies flat under an open book, so the block's own spine shows above it.
+    const hidden = covered && !(hard && b?.left && b?.right);
+    const set = (stack, side, layer, extent, spine = covered) => stack.set(b?.[side] ?? null, layer, pending.g, pending[side], open, spine, extent);
+    set(left, 'left', layers?.left.leaves ?? null, undefined, hidden);
+    set(right, 'right', layers?.right.leaves ?? null, undefined, hidden);
     const board = hard && boardExtent(trim, hard); // shape's extent
     set(cards.leftFront, 'left', covered && layers?.left.front, board);
     set(cards.leftBack, 'left', covered && layers?.left.back, board);

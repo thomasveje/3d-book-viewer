@@ -404,18 +404,39 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   bare, a square wide at head, tail and fore-edge: the wrap folded over the
   board, beyond the strip round its edge (`cover.js` gives the rectangles,
   drawn from the outside's artwork into one texture of both insides).
-- **Spine:** the cover's spine panel follows the glued edge of the block, from
-  the left side's bottom leaf up to the gutter and down to the right side's,
-  front cover's edge first: upright at the spine when the book is closed,
-  folded flat under the gutter when it lies open in the middle. It is always as
-  long as the book is thick (block, a hardcover's flyleaves and 2 × card or
-  board), and as tall as the boards. The
-  spine region it shows is that book's spine as the check counts it
-  (`cover.js`), the flyleaves as thick as the sheets drawn, at true size. It
-  hides the faces of the layers at the spine. On a hardcover it runs on over
-  each hinge to the board's edge, sunk half a board into the joint on the
-  way, and the hinges show their regions plus half the printer's allowance
-  each: the case's slack at the joints.
+- **Spine:** the cover's spine panel is always as long as the book is thick
+  (block, a hardcover's flyleaves and 2 × card or board), front cover's edge
+  first, and as tall as the boards. The spine region it shows is that book's
+  spine as the check counts it (`cover.js`), the flyleaves as thick as the
+  sheets drawn, at true size. A paperback's panel follows the glued edge of
+  the block, from the left side's bottom leaf up to the gutter and down to the
+  right side's: upright at the spine when the book is closed, folded flat under
+  the gutter when it lies open in the middle. It hides the faces of the layers
+  at the spine.
+- **Case spine:** a hardcover's case is stiff and the block hangs free in it (a
+  hollow back), so its spine panel doesn't follow the block: it is straight,
+  centred between the block's edges at the spine and lying along the line
+  between them (never below the table), upright when closed and flat under an
+  open book, where the block's own spine shows above it (decision 2026-12-13,
+  Thomas: folded into the gutter with the block, the case looked like two
+  halves joined by a strip of paper). Closed, it hides the block's spine. It
+  runs on over each hinge to the board's edge, sunk half a board into the
+  joint on the way, and the hinges show their regions plus half the printer's
+  allowance each: the case's slack at the joints. The boards are placed from
+  the block, not the case, so open off the middle the case spine can run past
+  a board's joint, by up to about 15% of the book's thickness less the hinge
+  (from about 48 mm thick with the default hinge). That strip lies under the
+  board on the table, in its outer face, and the hinges' artwork stretches or
+  squeezes with the gap they span (a 7 mm hinge on a 67 mm book from almost
+  nothing to about 13 mm). Barely open, the panel is lifted to stay above the
+  table, off the line between the block's edges, so they poke through it (up
+  to 0.3 mm on a 12 mm book, 3 mm on a 67 mm one); sliding it along that line
+  instead would double the overshoot at the other end. All three are left as
+  they are (decision 2026-12-14, Thomas: no warning about the hinge and no
+  wider hinge drawn, as real hinges would be flagged and the artwork moved;
+  cutting the strip made the panel jump mid-turn, and drawing it behind the
+  board changed nothing visible. Open to change, e.g. by placing the boards
+  from the case).
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it
   does the reverse, so a book open on the inside front cover or a flyleaf

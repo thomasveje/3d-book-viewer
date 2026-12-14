@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import * as pdfjs from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { readInterior } from '../../src/pdf/read.js';
 import { caliper, DEFAULTS, detectBleed, sheets, trimSize } from '../../src/book.js';
-import { boardExtent, boardLine, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, thickness, turnBinding, withSquares } from '../../src/geometry.js';
+import { boardExtent, boardLine, caseSpine, center, CURL, fitDistance, GUTTER_DARK, GUTTER_MM, binding, gutterShade, hingePoints, leafBase, LEAF_SEGMENTS, leafCurve, leafShade, sidePoint, presets, restBinding, sides, size, spinePath, spineU, stacks, thickness, turnBinding, withSquares } from '../../src/geometry.js';
 
 it('models the A5, 120-page fixture at 148 × 210 × 7.02 mm', async () => {
   const info = await readInterior(pdfjs, new Uint8Array(readFileSync('tests/fixtures/out/interior.pdf')));
@@ -329,6 +329,44 @@ describe('a hardcover', () => {
     close(left.flat(), [-12.127, 0, -9.127, 1.25]);
     close(right.flat(), [12.127, 0, 9.127, 1.25]);
     close(at(0, 1)[0].flat(), [0, 9.754, 0, 9.754]); // the front board turning: on neither side, no hinge
+  });
+
+  it('keeps the case spine straight and as wide as the book is thick', () => {
+    const at = (a) => restBinding(stacks({ width: 148, height: 210 }, 62, 0.117, a, 2.5));
+    const len = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const closed = at(0);
+    const path = spinePath(closed);
+    const shut = caseSpine(closed);
+    close(shut[0], path[0]); // closed: upright at the spine, as the block's
+    close(shut[2], path[2]);
+    for (const a of [32, 60]) { // open in the middle, and near the end
+      const [p, m, q] = caseSpine(at(a));
+      expect(len(p, q)).toBeCloseTo(12.254); // the thickness drawn: block, flyleaves and boards
+      close(m, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]); // straight
+      expect(Math.min(p[1], q[1])).toBeGreaterThan(-1e-9); // never below the table
+    }
+    const [p, , q] = caseSpine(at(32));
+    expect(q[1]).toBeCloseTo(p[1]); // flat under a book open in the middle
+    const [, m, end] = caseSpine(at(60)); // near the end the block's spine folds over (spinePath); the case doesn't
+    const ends = spinePath(at(60));
+    expect(m[0]).toBeCloseTo((ends[0][0] + ends[2][0]) / 2); // centred between the block's edges
+    close(end, [1.747, 0.913]); // tilted up toward the thin side, its front end on the table
+  });
+
+  // A known limit (PLAN.md section 5, Case spine): the boards hang from the block, so off the middle the case
+  // spine can pass a board's joint, by up to about 15% of the book's thickness less the hinge.
+  it("lets the case spine pass a board's joint by up to 15% of the book's thickness", () => {
+    let worst = 0;
+    for (let a = 1; a < 62; a++) {
+      const st = stacks({ width: 148, height: 210 }, 62, 1, a, 2.5); // a 67 mm book
+      const b = restBinding(st);
+      const [p, , r] = caseSpine(b);
+      const [q] = hingePoints(b, st.layers, 'front', p, 0, 2.5);
+      const [s] = hingePoints(b, st.layers, 'back', r, 0, 2.5);
+      worst = Math.max(worst, q[0] - p[0], r[0] - s[0]);
+    }
+    const t = thickness(stacks({ width: 148, height: 210 }, 62, 1, 0, 2.5).right);
+    expect(worst).toBeLessThan(0.15 * t);
   });
 
   it('turns a board straight, its hinge following its joint', () => {
