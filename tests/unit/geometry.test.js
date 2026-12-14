@@ -353,6 +353,22 @@ describe('a hardcover', () => {
     expect(end[0]).toBeGreaterThan(0);
   });
 
+  // A known limit (PLAN.md section 5, Case spine): the boards hang from the block, so off the middle the case
+  // spine can pass a board's joint, by up to about 15% of the book's thickness less the hinge.
+  it("lets the case spine pass a board's joint by up to 15% of the book's thickness", () => {
+    let worst = 0;
+    for (let a = 1; a < 62; a++) {
+      const st = stacks({ width: 148, height: 210 }, 62, 1, a, 2.5); // a 67 mm book
+      const b = restBinding(st);
+      const [p] = caseSpine(b);
+      const [q] = hingePoints(b, st.layers, 'front', p, 0, 2.5);
+      worst = Math.max(worst, q[0] - p[0]);
+    }
+    const t = thickness(stacks({ width: 148, height: 210 }, 62, 1, 0, 2.5).right);
+    expect(worst).toBeGreaterThan(0.1 * t);
+    expect(worst).toBeLessThan(0.15 * t);
+  });
+
   it('turns a board straight, its hinge following its joint', () => {
     const st = stacks({ width: 148, height: 210 }, 62, 0.117, 0, 2.5, 1); // the front board off the closed book
     const extent = { from: 6, to: 151 };

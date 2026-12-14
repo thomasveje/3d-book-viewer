@@ -422,7 +422,15 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   halves joined by a strip of paper). Closed, it hides the block's spine. It
   runs on over each hinge to the board's edge, sunk half a board into the
   joint on the way, and the hinges show their regions plus half the printer's
-  allowance each: the case's slack at the joints.
+  allowance each: the case's slack at the joints. The boards are placed from
+  the block, not the case, so open off the middle the case spine can run past
+  a board's joint, by up to about 15% of the book's thickness less the hinge
+  (from about 48 mm thick with the default hinge). That strip lies under the
+  board on the table, in its outer face, and is left as it is (decision
+  2026-12-14, Thomas: no warning about the hinge and no wider hinge drawn, as
+  real hinges would be flagged and the artwork moved; cutting the strip made
+  the panel jump mid-turn, and drawing it behind the board changed nothing
+  visible. Open to change, e.g. by placing the boards from the case).
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it
   does the reverse, so a book open on the inside front cover or a flyleaf
