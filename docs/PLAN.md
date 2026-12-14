@@ -428,11 +428,15 @@ label calls a flyleaf's faces "Endpaper" ("Inside front cover · Endpaper",
   (from about 48 mm thick with the default hinge). That strip lies under the
   board on the table, in its outer face, and the hinges' artwork stretches or
   squeezes with the gap they span (a 7 mm hinge on a 67 mm book from almost
-  nothing to about 13 mm). Both are left as they are (decision
-  2026-12-14, Thomas: no warning about the hinge and no wider hinge drawn, as
-  real hinges would be flagged and the artwork moved; cutting the strip made
-  the panel jump mid-turn, and drawing it behind the board changed nothing
-  visible. Open to change, e.g. by placing the boards from the case).
+  nothing to about 13 mm). Barely open, the panel is lifted to stay above the
+  table, off the line between the block's edges, so they poke through it (up
+  to 0.3 mm on a 12 mm book, 3 mm on a 67 mm one); sliding it along that line
+  instead would double the overshoot at the other end. All three are left as
+  they are (decision 2026-12-14, Thomas: no warning about the hinge and no
+  wider hinge drawn, as real hinges would be flagged and the artwork moved;
+  cutting the strip made the panel jump mid-turn, and drawing it behind the
+  board changed nothing visible. Open to change, e.g. by placing the boards
+  from the case).
 - **Reader's place:** adding a cover, or changing the binding, keeps the same
   leaves turned, and a closed book stays closed on the same side; removing it
   does the reverse, so a book open on the inside front cover or a flyleaf

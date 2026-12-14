@@ -182,8 +182,8 @@ export const spinePath = (b) => [[-b.left.xB, b.left.zB], [0, b.g], [b.right.xB,
 // edge first, as spinePath gives.
 // shortcut: the boards are placed from the block, not the case, so open off the middle an end can pass a
 // board's joint, by up to about 15% of the book's thickness less the hinge, into the board's face on the table,
-// and the hinges' artwork stretches or squeezes with the gap they span (PLAN.md section 5, Case spine). Upgrade
-// by placing the boards from the case.
+// the hinges' artwork stretches or squeezes with the gap they span, and barely open, lifted off the table, the
+// block's edges poke through it (PLAN.md section 5, Case spine). Upgrade by placing the boards from the case.
 export function caseSpine(b) {
   const path = spinePath(b);
   const s = b.left.h + b.right.h; // spinePath's length: each arm is as long as its side is thick
