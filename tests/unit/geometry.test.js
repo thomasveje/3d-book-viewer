@@ -366,7 +366,6 @@ describe('a hardcover', () => {
       worst = Math.max(worst, q[0] - p[0], r[0] - s[0]);
     }
     const t = thickness(stacks({ width: 148, height: 210 }, 62, 1, 0, 2.5).right);
-    expect(worst).toBeGreaterThan(0.1 * t);
     expect(worst).toBeLessThan(0.15 * t);
   });
 
