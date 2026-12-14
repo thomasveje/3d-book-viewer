@@ -61,7 +61,8 @@ export function createScene(canvas) {
   const GUTTER_SEGMENTS = 128; // across the page: vertices about 1 mm apart, for the gutter's shape and shading
   // A layer of a side whose spine is at local x = `spine` (+0.5 for the left side, −0.5 for the right): the
   // leaves, with striped edges, or a cover `card`, whose edges are plain card, or on a hardcover the wrap round
-  // the board. Its face at the spine is hidden under the cover's spine panel when the book has a cover.
+  // the board. Its face at the spine is hidden under the cover's spine panel when the book has a cover, except
+  // an open hardcover's (bent).
   // `turned`: a card whose head and tail show their panels the other way round (the front board once it lies on
   // the left, the back board while it lies on the right): those faces map u and v the same way on both sides.
   function stack(spine, card = false, turned = false) {
@@ -127,7 +128,8 @@ export function createScene(canvas) {
       edges: { fore: xEdge, head: yEdge, tail: tailEdge },
       // Show layer [z0, z1] (geometry.js sides) of the side box `b` (geometry.js stacks), bent at the spine as
       // `side` of binding `g` gives it, or hide it when either is null. `open`: the book lies open, so the
-      // page on top darkens toward the gutter. `covered`: the cover's spine panel hides the face at the spine.
+      // page on top darkens toward the gutter. `covered`: the face at the spine is hidden (bent: under the cover's
+  // spine panel, but not an open hardcover's).
       // `extent`: a hardcover's board (shape).
       set(b, layer, g, side, open, covered, extent) {
         mesh.visible = !!(b && layer);
@@ -150,8 +152,8 @@ export function createScene(canvas) {
     [cards.rightBack.mesh, 'right'], [cards.rightFront.mesh, 'right']]);
 
   // The cover's spine panel: a strip along geometry.js spinePath (a hardcover's along caseSpine), the front
-  // cover's edge first, with a hardcover's hinges on either end: from the front board's edge, sunk into the joint, to the spine, and from
-  // the spine to the back board. A paperback's hinges have no length.
+  // cover's edge first, with a hardcover's hinges on either end: from the front board's edge, sunk into the
+  // joint, to the spine, and from the spine to the back board. A paperback's hinges have no length.
   const SPINE_POINTS = 7;
   const spineGeometry = new THREE.BufferGeometry();
   const spinePositions = new THREE.Float32BufferAttribute(new Float32Array(SPINE_POINTS * 2 * 3), 3);
